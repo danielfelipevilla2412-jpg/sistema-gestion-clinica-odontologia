@@ -366,9 +366,10 @@ const renderAppointmentsTable = () => {
     const startIndex = (currentPageNumber - 1) * DEFAULT_ITEMS_PER_PAGE;
     const pageData = filteredData.slice(startIndex, startIndex + DEFAULT_ITEMS_PER_PAGE);
 
+    const canInvoice = document.getElementById('main-content')?.dataset.canInvoice === 'true';
     tableBody.innerHTML = pageData.map(appointment => {
         const status = statusLabelsProxy[appointment.status] || statusLabelsProxy.programada;
-        const invoiceButton = ['atendida', 'completada', 'finalizada'].includes(String(status.label).toLowerCase())
+        const invoiceButton = canInvoice && ['atendida', 'completada', 'finalizada'].includes(String(status.label).toLowerCase())
             ? `<button class="action-btn btn-secondary btn-invoice" aria-label="Generar factura de ${escapeHtml(appointment.patient)}" data-id="${appointment.id}" title="Generar factura">
                   <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span><span class="btn-text">Facturar</span>
                </button>`

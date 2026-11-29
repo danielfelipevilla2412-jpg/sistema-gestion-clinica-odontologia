@@ -58,7 +58,7 @@
         }
 
         [HttpGet]
-        [Authorize(Roles = "Administrador,Recepcionista")]
+        [Authorize(Roles = "Recepcionista")]
         [Route("facturacion-y-pagos/st-rec-04-generar-factura")]
         public async Task<IActionResult> Strec04GenerarFactura()
         {

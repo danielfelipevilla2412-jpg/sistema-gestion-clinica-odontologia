@@ -1,0 +1,33 @@
+.payment-workspace { padding: clamp(1rem, 3vw, 2rem); }
+.payment-workspace .payment-panel { padding: clamp(1rem, 3vw, 1.5rem); margin-block: 1rem; border-radius: 12px; border: 1px solid var(--border); }
+.payment-workspace .page-header { padding: 1.25rem; }
+.payment-panel h2 { margin-block: .5rem 1rem; }
+.payment-panel p { margin-block: .75rem; }
+.payment-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .75rem; }
+.payment-totals div { padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }
+.payment-totals dt { color: var(--text-muted); }
+.payment-totals dd { margin: .4rem 0 0; font-weight: 700; }
+.payment-panel progress { width: 100%; accent-color: #3274df; }
+.payment-form { display: grid; gap: .75rem; max-width: 42rem; }
+.payment-form fieldset { display: grid; gap: .5rem; border: 1px solid var(--border); border-radius: 8px; padding: .85rem; }
+.payment-form fieldset[hidden] { display: none; }
+.payment-form :is(input:not([type="hidden"]), select, textarea) { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
+.payment-badge { display: inline-block; padding: .25rem .65rem; border: 1px solid var(--border); border-radius: 2rem; }
+.payment-badge.aprobado { background: #124235; color: #d3fae6; }
+.payment-badge.rechazado { background: #632d36; color: #ffe1e5; }
+.payment-badge.pendiente { background: #57401f; color: #ffebc6; }
+.payment-panel .payment-qr img { display: block; margin-block: .75rem; border-radius: 6px; }
+.payment-panel td form { display: flex; gap: .4rem; flex-wrap: wrap; }
+[data-st-theme="dark"] .payment-panel a { color: var(--st-link); }
+
+/* Keep the receipt beside the payment form on wide screens. */
+.payment-workspace { max-width: 78rem; }
+.payment-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; margin-block: 1rem; }
+.payment-columns > .payment-panel { margin: 0; }
+.payment-columns .payment-form { max-width: none; }
+.payment-columns .payment-form p { margin-block: .35rem; }
+.payment-columns .payment-form > button { justify-self: start; }
+.payment-columns .payment-qr img { max-width: 100%; height: auto; }
+@media (min-width: 960px) {
+  .payment-columns:has(.payment-form):has(.payment-qr) { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); }
+}

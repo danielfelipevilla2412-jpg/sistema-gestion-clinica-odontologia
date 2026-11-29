@@ -56,6 +56,8 @@ services:
     environment:
       ASPNETCORE_URLS: "http://+:80"
       ASPNETCORE_ENVIRONMENT: "Production"
+      Facturacion__PagosAcademicos: "${FACTURACION_PAGOS_ACADEMICOS:-false}"
+      Facturacion__UrlPublica: "${FACTURACION_URL_PUBLICA:-}"
       Security__RedirectHttpToHttps: "${REDIRECT_HTTP_TO_HTTPS:-true}"
       KnownProxies__0: "${KNOWN_PROXY_IP:-}"
       Storage__ClinicalDocumentsPath: "/app/App_Data/clinical-documents"

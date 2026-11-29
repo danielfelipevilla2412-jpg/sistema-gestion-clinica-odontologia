@@ -42,7 +42,7 @@ public sealed class ViewComponentsTests
         var resultado = new AccesosRapidosViewComponent().Invoke(accesos, titulo: "Accesos", columnas: "3");
 
         var viewResult = Assert.IsType<ViewViewComponentResult>(resultado);
-        var modelo = Assert.IsType<AccesosRapidosViewModel>(viewResult.ViewData.Model);
+        var modelo = Assert.IsType<AccesosRapidosViewModel>(ObtenerViewData(viewResult).Model);
         Assert.Equal(2, modelo.Accesos.Count);
         Assert.Equal("Agenda", modelo.Accesos[0].Titulo);
         Assert.Equal("Accesos", modelo.Titulo);
@@ -55,7 +55,7 @@ public sealed class ViewComponentsTests
         var resultado = new AccesosRapidosViewComponent().Invoke(null!);
 
         var modelo = Assert.IsType<AccesosRapidosViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Empty(modelo.Accesos);
         Assert.Equal("auto", modelo.Columnas);
     }
@@ -68,10 +68,10 @@ public sealed class ViewComponentsTests
         var resultado = new BuscadorTiempoRealViewComponent()
             .Invoke(placeholder: "Buscar cita", targetSelector: ".searchable-item", id: "buscadorCitas");
 
-        var viewResult = Assert.IsType<ViewViewComponentResult>(resultado);
-        Assert.Equal("Buscar cita", viewResult.ViewData["Placeholder"]);
-        Assert.Equal(".searchable-item", viewResult.ViewData["TargetSelector"]);
-        Assert.Equal("buscadorCitas", viewResult.ViewData["InputId"]);
+        var viewData = ObtenerViewData(resultado);
+        Assert.Equal("Buscar cita", viewData["Placeholder"]);
+        Assert.Equal(".searchable-item", viewData["TargetSelector"]);
+        Assert.Equal("buscadorCitas", viewData["InputId"]);
     }
 
     [Fact]
@@ -79,10 +79,10 @@ public sealed class ViewComponentsTests
     {
         var resultado = new BuscadorTiempoRealViewComponent().Invoke();
 
-        var viewResult = Assert.IsType<ViewViewComponentResult>(resultado);
-        Assert.Equal("Buscar...", viewResult.ViewData["Placeholder"]);
-        Assert.Equal(".searchable-item", viewResult.ViewData["TargetSelector"]);
-        Assert.Equal("searchRealTime", viewResult.ViewData["InputId"]);
+        var viewData = ObtenerViewData(resultado);
+        Assert.Equal("Buscar...", viewData["Placeholder"]);
+        Assert.Equal(".searchable-item", viewData["TargetSelector"]);
+        Assert.Equal("searchRealTime", viewData["InputId"]);
     }
 
     // ─────────────────────────── IndicadoresTiempo ───────────────────────────
@@ -98,7 +98,7 @@ public sealed class ViewComponentsTests
         var resultado = new IndicadoresTiempoViewComponent().Invoke(indicadores);
 
         var modelo = Assert.IsType<IndicadoresTiempoViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Single(modelo.Indicadores);
         Assert.Equal("En espera", modelo.Indicadores[0].Etiqueta);
     }
@@ -109,7 +109,7 @@ public sealed class ViewComponentsTests
         var resultado = new IndicadoresTiempoViewComponent().Invoke();
 
         var modelo = Assert.IsType<IndicadoresTiempoViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Empty(modelo.Indicadores);
     }
 
@@ -128,7 +128,7 @@ public sealed class ViewComponentsTests
         var resultado = await componente.InvokeAsync(notificacionesPersonalizadas: personalizadas);
 
         var modelo = Assert.IsType<NotificacionesViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Single(modelo.Notificaciones);
         Assert.Equal("Mensaje manual", modelo.Notificaciones[0].Titulo);
         Assert.True(modelo.TieneNotificaciones);
@@ -155,7 +155,7 @@ public sealed class ViewComponentsTests
         var resultado = await componente.InvokeAsync(tipo: "profesional", idProfesional: 1);
 
         var modelo = Assert.IsType<NotificacionesViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Contains(modelo.Notificaciones, n => n.Id == "citasSinConfirmar");
     }
 
@@ -178,7 +178,7 @@ public sealed class ViewComponentsTests
         var resultado = await componente.InvokeAsync(tipo: "paciente", idPaciente: 7);
 
         var modelo = Assert.IsType<NotificacionesViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Contains(modelo.Notificaciones, n => n.Id == "proximasCitas");
     }
 
@@ -196,7 +196,7 @@ public sealed class ViewComponentsTests
             .Invoke(estadisticas, titulo: "KPIs del día", claseAdicional: "mb-4");
 
         var modelo = Assert.IsType<PanelEstadisticasViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Single(modelo.Estadisticas);
         Assert.Equal(12, modelo.Estadisticas[0].Valor);
         Assert.Equal("KPIs del día", modelo.Titulo);
@@ -209,7 +209,7 @@ public sealed class ViewComponentsTests
         var resultado = new PanelEstadisticasViewComponent().Invoke(null!);
 
         var modelo = Assert.IsType<PanelEstadisticasViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Empty(modelo.Estadisticas);
     }
 
@@ -221,7 +221,7 @@ public sealed class ViewComponentsTests
         var resultado = new PanelRendimientoViewComponent().Invoke(85);
 
         var modelo = Assert.IsType<PanelRendimientoViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Equal(85, modelo.Porcentaje);
         Assert.Equal("Excelente avance", modelo.Mensaje);
     }
@@ -232,7 +232,7 @@ public sealed class ViewComponentsTests
         var resultado = new PanelRendimientoViewComponent().Invoke(150);
 
         var modelo = Assert.IsType<PanelRendimientoViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Equal(100, modelo.Porcentaje);
         Assert.Equal("Excelente avance", modelo.Mensaje);
     }
@@ -243,7 +243,7 @@ public sealed class ViewComponentsTests
         var resultado = new PanelRendimientoViewComponent().Invoke(30);
 
         var modelo = Assert.IsType<PanelRendimientoViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Equal(30, modelo.Porcentaje);
         Assert.Equal("Requiere seguimiento", modelo.Mensaje);
     }
@@ -274,7 +274,7 @@ public sealed class ViewComponentsTests
         var resultado = await componente.InvokeAsync(idPaciente: 1);
 
         var modelo = Assert.IsType<ProximaCitaWidgetViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.True(modelo.TieneCita);
         Assert.Equal(5, modelo.IdCita);
         Assert.Equal("Juan Pérez", modelo.NombrePaciente);
@@ -293,7 +293,7 @@ public sealed class ViewComponentsTests
         var resultado = await componente.InvokeAsync();
 
         var modelo = Assert.IsType<ProximaCitaWidgetViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.False(modelo.TieneCita);
         Assert.Null(modelo.IdCita);
     }
@@ -306,7 +306,7 @@ public sealed class ViewComponentsTests
         var resultado = new ToggleVistasViewComponent().Invoke();
 
         var modelo = Assert.IsType<ToggleVistasViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Equal("lista", modelo.VistaActiva);
         Assert.Equal(3, modelo.Vistas.Count);
         Assert.Contains(modelo.Vistas, v => v.Id == "semana");
@@ -325,9 +325,16 @@ public sealed class ViewComponentsTests
         var resultado = new ToggleVistasViewComponent().Invoke(vistaActiva: "mes", vistas: vistas);
 
         var modelo = Assert.IsType<ToggleVistasViewModel>(
-            Assert.IsType<ViewViewComponentResult>(resultado).ViewData.Model);
+            ObtenerViewData(resultado).Model);
         Assert.Equal("mes", modelo.VistaActiva);
         Assert.Single(modelo.Vistas);
         Assert.Equal("Mes", modelo.Vistas[0].Etiqueta);
+    }
+
+    private static Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary ObtenerViewData(IViewComponentResult resultado)
+    {
+        var datos = Assert.IsType<ViewViewComponentResult>(resultado).ViewData;
+        Assert.NotNull(datos);
+        return datos;
     }
 }

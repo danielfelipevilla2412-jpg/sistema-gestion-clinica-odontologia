@@ -14,5 +14,6 @@ public interface IFacturacionService
     Task<bool> EliminarAsync(int id, int idUsuario, CancellationToken ct);
     Task<IReadOnlyList<PagoDto>?> ListarPagosAsync(int id, CancellationToken ct);
     Task<FacturaDto?> RegistrarPagoAsync(int id, RegistrarPagoRequest request, int idUsuario, CancellationToken ct);
+    Task<bool> ResolverPagoAsync(int id, int pagoId, EstadoPago resultado, int usuario, CancellationToken ct);
     Task<FacturaDto?> AnularAsync(int id, AnularFacturaRequest? request, int idUsuario, CancellationToken ct);
 }

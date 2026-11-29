@@ -2,8 +2,12 @@ using System;
 using System.Collections.Generic;
 namespace SmileTrack_MVC.Models.Entities;
 
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 public class Factura
 {
+    [Key]
     public int IdFactura { get; set; }
     public string NumeroFactura { get; set; } = string.Empty;
     public DateTime FechaFactura { get; set; } = DateTime.Now;
@@ -19,6 +23,9 @@ public class Factura
      public decimal MontoPagado { get; set; }
      public DateTime? FechaPago { get; set; }
  
+    [NotMapped]
+    public decimal SaldoPendiente => Math.Max(Total - MontoPagado, 0);
+
     public Paciente? Paciente { get; set; }
     public Cita? Cita { get; set; }
     public Profesional? Profesional { get; set; }

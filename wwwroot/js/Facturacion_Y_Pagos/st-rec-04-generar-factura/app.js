@@ -86,90 +86,6 @@ const showToast = (message, type = 'success') => {
   toast._autoCloseTimeout = autoCloseTimeout;
 };
 
-// Actualiza solo la etiqueta textual del botón de pago, preservando su icono.
-const setBtnPayLabel = (btn, text) => {
-  if (!btn) return;
-  const label = btn.querySelector('.btn-pay-label');
-  if (label) label.textContent = text;
-  else btn.textContent = text;
-};
-
-const setPaymentError = (elementId, message = '') => {
-  const element = document.getElementById(elementId);
-  if (!element) return;
-  element.textContent = message;
-  element.hidden = !message;
-};
-
-const getPaymentPendingAmount = () => {
-  const totalEl = safeGetElement('invoiceTotal');
-  const total = totalEl ? parseCurrency(totalEl.textContent) : 0;
-  return window.currentInvoiceId ? window.currentInvoicePending : total;
-};
-
-const getPaymentPercentage = () => {
-  const percentageInput = document.getElementById('paymentPercentage');
-  if (!percentageInput || !percentageInput.value.trim()) return null;
-  const percentage = Number(percentageInput.value);
-  return Number.isFinite(percentage) && percentage > 0 && percentage <= 100
-    ? percentage
-    : null;
-};
-
-const validatePaymentPercentage = () => {
-  const input = document.getElementById('paymentPercentage');
-  if (!input || !input.value.trim()) {
-    setPaymentError('paymentPercentageError');
-    input?.setAttribute('aria-invalid', 'false');
-    return true;
-  }
-
-  const percentage = Number(input.value);
-  const message = !Number.isFinite(percentage) || percentage <= 0 || percentage > 100
-    ? 'Ingrese un porcentaje mayor que 0 y hasta 100.'
-    : '';
-  setPaymentError('paymentPercentageError', message);
-  input.setAttribute('aria-invalid', String(Boolean(message)));
-  return !message;
-};
-
-const validatePaymentAmount = (amount) => {
-  const input = safeGetElement('amountReceived');
-  let message = '';
-  if (amount <= 0) {
-    message = 'El monto del abono debe ser mayor que cero.';
-  } else {
-    const pending = getPaymentPendingAmount();
-    if (amount > pending) {
-      message = `El abono ingresado (${formatCurrency(amount)}) supera el saldo pendiente (${formatCurrency(pending)}). Ajusta el valor e inténtalo de nuevo.`;
-    }
-  }
-
-  setPaymentError('paymentAmountError', message);
-  input?.setAttribute('aria-invalid', String(Boolean(message)));
-  return !message;
-};
-
-const updatePaymentCalculation = () => {
-  const amountInput = document.getElementById('amountReceived');
-  const calculation = document.getElementById('paymentCalculation');
-  const button = document.getElementById('btnPay');
-  if (!amountInput || !calculation) return;
-
-  const pending = getPaymentPendingAmount();
-  const amount = parseCurrency(amountInput.value);
-  const percentage = getPaymentPercentage();
-  const paymentText = percentage === null
-    ? `Abono: ${formatCurrency(amount)}.`
-    : `Abono (${percentage}% del saldo): ${formatCurrency(amount)}.`;
-  calculation.textContent = `${paymentText} Saldo después del abono: ${formatCurrency(Math.max(pending - amount, 0))}.`;
-
-  if (button && !window.isPaid) {
-    setBtnPayLabel(button, `Registrar abono — ${formatCurrency(amount)}`);
-    button.setAttribute('aria-label', `Registrar abono de ${formatCurrency(amount)}`);
-  }
-};
-
 // Recalcula subtotal, descuentos y total de la factura
 const recalculateInvoice = () => {
   let subtotal = 0;
@@ -191,22 +107,12 @@ const recalculateInvoice = () => {
   const discountEl = safeGetElement('invoiceDiscount');
   const ivaEl = safeGetElement('invoiceIva');
   const totalEl = safeGetElement('invoiceTotal');
-  const amountReceived = safeGetElement('amountReceived');
-  const btnPay = safeGetElement('btnPay');
 
   if (subtotalEl) subtotalEl.textContent = formatCurrency(subtotal);
   if (discountEl) discountEl.textContent = totalDiscount > 0 ? `- ${formatCurrency(totalDiscount)}` : '$0 COP';
   if (ivaEl) ivaEl.textContent = '$0 COP';
   if (totalEl) totalEl.textContent = formatCurrency(total);
 
-  if (amountReceived && btnPay && !window.isPaid) {
-    const pending = window.currentInvoiceId ? window.currentInvoicePending : total;
-    const percentage = getPaymentPercentage();
-    amountReceived.value = formatCurrency(
-      percentage === null ? pending : Math.round(pending * percentage / 100)
-    );
-    updatePaymentCalculation();
-  }
 };
 
 // Crea fila de tabla para un servicio con datos y atributos ARIA
@@ -342,33 +248,6 @@ const initProfessionalSelect = () => {
 };
 
 // Normaliza el abono y valida que esté dentro del saldo pendiente.
-const initAmountValidation = () => {
-  const amountReceived = safeGetElement('amountReceived');
-  const percentageInput = safeGetElement('paymentPercentage');
-
-  amountReceived?.addEventListener('blur', (e) => {
-    const val = parseCurrency(e.target.value);
-    e.target.value = formatCurrency(val);
-
-    if (!window.isPaid) {
-      validatePaymentAmount(val);
-      updatePaymentCalculation();
-    }
-  });
-
-  percentageInput?.addEventListener('input', () => {
-    if (!validatePaymentPercentage()) return;
-
-    const percentage = getPaymentPercentage();
-    if (percentage !== null && amountReceived) {
-      amountReceived.value = formatCurrency(Math.round(getPaymentPendingAmount() * percentage / 100));
-      validatePaymentAmount(parseCurrency(amountReceived.value));
-    }
-    updatePaymentCalculation();
-  });
-};
-
-// Abre el diálogo nativo de impresión con la factura actual visible.
 const initPrint = () => {
   const btnPrint = safeGetElement('btnPrint');
   if (btnPrint) {
@@ -402,203 +281,31 @@ const initPrint = () => {
   });
 };
 
-const showPaymentSuccess = (invoice, amount) => {
-  const overlay = safeGetElement('paymentSuccessOverlay');
-  if (!overlay) return;
+const initPayment = () => {
+  const button = safeGetElement('btnEmitirFactura');
+  button?.addEventListener('click', async () => {
+    const idPaciente = Number(safeGetElement('pacienteSelect')?.value);
+    const idProfesional = Number(safeGetElement('profesionalSelect')?.value);
+    const detalles = buildInvoiceItemsPayload();
+    if (!idPaciente || !idProfesional || !detalles.length) {
+      showToast('Selecciona paciente, profesional y añade al menos un servicio.', 'error');
+      return;
+    }
 
-  safeGetElement('paymentSuccessMessage').textContent =
-    `El abono de ${formatCurrency(amount)} se registró correctamente en la factura ${invoice.numero}. ` +
-    `Saldo pendiente: ${formatCurrency(invoice.pendiente)}.`;
-  overlay.hidden = false;
-  overlay.setAttribute('aria-hidden', 'false');
-  safeGetElement('paymentSuccessSavedInvoices').focus();
-};
-
-const closePaymentSuccess = () => {
-  const overlay = safeGetElement('paymentSuccessOverlay');
-  if (!overlay) return;
-  overlay.hidden = true;
-  overlay.setAttribute('aria-hidden', 'true');
-  safeGetElement('btnSavedInvoices')?.focus();
-};
-
-const registerPayment = async (payment) => {
-  const btnPay = safeGetElement('btnPay');
-  if (!payment || !btnPay || btnPay.disabled) return;
-
-  btnPay.disabled = true;
-  setBtnPayLabel(btnPay, 'Registrando abono...');
-
-  try {
-    const result = window.currentInvoiceId
-      ? await window.apiRequest(`/api/facturas/${window.currentInvoiceId}/pagos`, {
+    button.disabled = true;
+    try {
+      const respuesta = await window.apiRequest('/api/facturas', {
         method: 'POST',
-        body: { montoPagado: payment.amount, metodoPago: payment.metodoPago }
-      })
-      : await window.apiRequest('/api/facturas/registrar-con-pago', {
-        method: 'POST',
-        body: {
-          idPaciente: payment.idPaciente,
-          idProfesional: payment.idProfesional,
-          notas: null,
-          detalles: payment.items,
-          montoPagado: payment.amount,
-          metodoPago: payment.metodoPago
-        }
+        body: { idPaciente, idProfesional, detalles }
       });
-
-    if (!result || result.success !== true) {
-      throw new Error(getApiErrorMessage(result, 'No fue posible guardar la factura y el abono.'));
+      if (!respuesta?.success || !respuesta.data?.id) {
+        throw new Error(getApiErrorMessage(respuesta, 'No fue posible emitir la factura.'));
+      }
+      window.location.assign('/facturacion-y-pagos/facturas/' + respuesta.data.id + '/pagos');
+    } catch (error) {
+      showToast(error.message, 'error');
+      button.disabled = false;
     }
-
-    const invoice = result.data;
-    const patientSelect = safeGetElement('pacienteSelect');
-    const patientOption = patientSelect?.options[patientSelect.selectedIndex];
-    const patientDocEl = safeGetElement('invoicePatientDoc');
-    if (patientDocEl) patientDocEl.textContent = patientOption?.dataset.doc || '—';
-    window.currentInvoiceId = invoice.id;
-    window.currentInvoicePaid = invoice.montoPagado;
-    window.currentInvoicePending = invoice.pendiente;
-    window.isPaid = invoice.estado === 'pagada';
-    const invoiceNumberEl = document.querySelector('.invoice-number');
-    if (invoiceNumberEl) invoiceNumberEl.textContent = invoice.numero;
-
-    const statusBadge = safeGetElement('statusBadge');
-    if (statusBadge) {
-      const statusText = window.isPaid ? 'Factura Pagada' : 'Pago parcial';
-      statusBadge.className = `status-badge status-${invoice.estado}`;
-      statusBadge.innerHTML = `<span aria-hidden="true"></span> ${statusText}`;
-      statusBadge.setAttribute('aria-label', `Estado: ${statusText}`);
-    }
-
-    ['pacienteSelect', 'profesionalSelect', 'servicioSelect', 'btnAddService'].forEach((id) => {
-      const element = safeGetElement(id);
-      if (element) element.disabled = true;
-    });
-    safeGetElement('invoiceItemsBody')?.querySelectorAll('.btn-delete').forEach((button) => {
-      button.disabled = true;
-      button.setAttribute('aria-disabled', 'true');
-    });
-
-    safeGetElement('invoicePaidSummary').hidden = false;
-    safeGetElement('invoiceBalanceSummary').hidden = false;
-    safeGetElement('invoicePaidAmount').textContent = formatCurrency(invoice.montoPagado);
-    safeGetElement('invoiceBalanceAmount').textContent = formatCurrency(invoice.pendiente);
-    const amountInput = safeGetElement('amountReceived');
-    const percentageInput = safeGetElement('paymentPercentage');
-    const methodSelect = safeGetElement('paymentMethod');
-    if (amountInput) {
-      amountInput.disabled = window.isPaid;
-      if (!window.isPaid) amountInput.value = formatCurrency(invoice.pendiente);
-    }
-    if (percentageInput) {
-      percentageInput.value = '';
-      percentageInput.disabled = window.isPaid;
-    }
-    if (methodSelect) methodSelect.disabled = window.isPaid;
-
-    btnPay.className = window.isPaid ? 'btn-secondary' : 'btn-success';
-    setBtnPayLabel(btnPay, window.isPaid ? 'Factura pagada' : `Registrar abono — ${formatCurrency(invoice.pendiente)}`);
-    btnPay.disabled = window.isPaid;
-    btnPay.setAttribute('aria-disabled', String(window.isPaid));
-    updatePaymentCalculation();
-
-    showPaymentSuccess(invoice, payment.amount);
-  } catch (error) {
-    const message = error.message || 'No fue posible registrar el pago. Verifica los datos e inténtalo de nuevo.';
-    showToast(message, 'error');
-  } finally {
-    btnPay.disabled = Boolean(window.isPaid);
-    btnPay.setAttribute('aria-disabled', String(Boolean(window.isPaid)));
-    if (!window.isPaid) updatePaymentCalculation();
-  }
-};
-
-const initPayment = () => { 
-  const btnPay = safeGetElement('btnPay');
-  if (!btnPay) return;
-
-  const successOverlay = safeGetElement('paymentSuccessOverlay');
-
-  const amountInput = safeGetElement('amountReceived');
-  const percentageInput = safeGetElement('paymentPercentage');
-  amountInput?.addEventListener('input', () => {
-    setPaymentError('paymentAmountError');
-    amountInput.setAttribute('aria-invalid', 'false');
-    if (percentageInput) {
-      percentageInput.value = '';
-      setPaymentError('paymentPercentageError');
-      percentageInput.setAttribute('aria-invalid', 'false');
-    }
-    updatePaymentCalculation();
-  });
-
-  btnPay.addEventListener('click', () => {
-    if (window.isPaid) {
-      showToast('Esta factura ya ha sido pagada', 'info');
-      return;
-    }
-    const pacienteSelect = safeGetElement('pacienteSelect');
-    const profesionalSelect = safeGetElement('profesionalSelect');
-    const totalEl = safeGetElement('invoiceTotal');
-    const amountReceived = safeGetElement('amountReceived');
-
-    if (!totalEl || !amountReceived || !pacienteSelect) return;
-    if (!validatePaymentPercentage()) {
-      percentageInput.focus();
-      return;
-    }
-    const idPaciente = parseInt(pacienteSelect.value, 10);
-    const idProfesional = parseInt(profesionalSelect?.value || '', 10);
-    if (!idPaciente) {
-      showToast('Seleccione un paciente antes de registrar el pago.', 'error');
-      pacienteSelect.focus();
-      return;
-    }
-    if (!Number.isInteger(idProfesional) || idProfesional <= 0) {
-      showToast('Seleccione un profesional antes de registrar el pago.', 'error');
-      profesionalSelect?.focus();
-      return;
-    }
-
-    const items = buildInvoiceItemsPayload();
-    if (items.length === 0) {
-      showToast('Añada al menos un servicio a la factura.', 'error');
-      return;
-    }
-    const total = parseCurrency(totalEl.textContent);
-    const amount = parseCurrency(amountReceived.value);
-    const pendingBefore = window.currentInvoiceId ? window.currentInvoicePending : total;
-
-    if (!validatePaymentAmount(amount)) {
-      amountReceived.focus();
-      return;
-    }
-
-    registerPayment({
-      idPaciente,
-      idProfesional,
-      items,
-      total,
-      amount,
-      previousPaid: window.currentInvoicePaid || 0,
-      pendingBefore,
-      percentage: getPaymentPercentage(),
-      metodoPago: safeGetElement('paymentMethod')?.value || 'efectivo'
-    });
-  });
-
-  safeGetElement('paymentSuccessClose')?.addEventListener('click', closePaymentSuccess);
-  safeGetElement('paymentSuccessCloseFooter')?.addEventListener('click', closePaymentSuccess);
-  safeGetElement('paymentSuccessSavedInvoices')?.addEventListener('click', () => {
-    closePaymentSuccess();
-    openSavedInvoices();
-  });
-  successOverlay?.addEventListener('click', (event) => {
-    if (event.target === successOverlay) closePaymentSuccess();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && successOverlay && !successOverlay.hidden) closePaymentSuccess();
   });
 };
 
@@ -618,6 +325,7 @@ const addInvoiceCell = (row, value) => {
 };
 
 const renderSavedInvoiceDetail = (invoice) => {
+  safeGetElement("savedInvoicePaymentsLink").href = "/facturacion-y-pagos/facturas/" + invoice.id + "/pagos";
   const detail = safeGetElement('savedInvoiceDetail');
   const fields = {
     savedInvoicePatient: invoice.paciente,
@@ -766,7 +474,6 @@ const init = () => {
   initDeleteHandlers();
   initPatientSelect();
   initProfessionalSelect();
-  initAmountValidation();
   initPrint();
   initPayment();
   initSavedInvoiceLookup();

@@ -227,8 +227,16 @@ public sealed class FacturacionService : IFacturacionService
         var metodoPago = request.MetodoPago?.Trim().ToLowerInvariant();
         if (metodoPago is not ("efectivo" or "tarjeta" or "transferencia"))
             throw new InvalidOperationException("Este método requiere una pasarela de pago configurada. Usa efectivo, tarjeta o transferencia.");
-        if (request.MontoPagado <= 0)
-            throw new InvalidOperationException("El monto del pago debe ser mayor que cero.");
+        if (request.MontoPagado <= 0 || decimal.Round(request.MontoPagado, 2) != request.MontoPagado)
+            throw new InvalidOperationException("El abono debe ser positivo y tener máximo dos decimales.");
+
+        var estadoPago = request.EstadoRegistro switch
+        {
+            EstadoPago.Aprobado => "aprobado",
+            EstadoPago.Pendiente => "pendiente",
+            EstadoPago.Rechazado => "rechazado",
+            _ => throw new InvalidOperationException("Estado de pago inválido.")
+        };
 
         var referenciaPago = Clean(request.Referencia) ?? $"CAJ-{Guid.NewGuid():N}"[..36];
         var facturaId = await ExecuteInTransactionAsync<int?>(async () =>
@@ -236,12 +244,12 @@ public sealed class FacturacionService : IFacturacionService
             var pagoExistente = await _db.PagosFacturas
                 .AsNoTracking()
                 .Where(p => p.Referencia == referenciaPago)
-                .Select(p => new { p.IdFactura, p.Monto, p.MetodoPago })
+                .Select(p => new { p.IdFactura, p.Monto, p.MetodoPago, p.Estado })
                 .SingleOrDefaultAsync(ct);
             if (pagoExistente is not null)
             {
                 if (pagoExistente.IdFactura != id ||
-                    pagoExistente.Monto != request.MontoPagado ||
+                    pagoExistente.Monto != request.MontoPagado || pagoExistente.Estado != estadoPago ||
                     !string.Equals(pagoExistente.MetodoPago, metodoPago, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new InvalidOperationException("La referencia del pago ya fue utilizada para otra operación.");
@@ -254,7 +262,7 @@ public sealed class FacturacionService : IFacturacionService
             if (f == null) return null;
             if (f.Estado == "anulada") throw new InvalidOperationException("No se puede pagar una factura anulada.");
             if (f.Estado == "pagada") throw new InvalidOperationException("La factura ya está pagada.");
-            var saldoPendiente = Math.Max(f.Total - f.MontoPagado, 0);
+            var saldoPendiente = f.SaldoPendiente;
             if (request.MontoPagado > saldoPendiente)
                 throw new InvalidOperationException(
                     $"El abono ingresado ({FormatoMonto(request.MontoPagado)}) supera el saldo pendiente ({FormatoMonto(saldoPendiente)}). Ajusta el valor e inténtalo de nuevo.");
@@ -264,22 +272,58 @@ public sealed class FacturacionService : IFacturacionService
                 IdFactura = id,
                 Monto = request.MontoPagado,
                 FechaUtc = DateTime.UtcNow,
-                Estado = "aprobado",
+                Estado = estadoPago,
                 MetodoPago = metodoPago,
                 Referencia = referenciaPago,
                 RegistradoPor = idUsuario,
                 Observaciones = Clean(request.Observaciones)
             };
             _db.PagosFacturas.Add(pago);
-            f.MontoPagado += request.MontoPagado;
-            f.FechaPago = pago.FechaUtc.ToLocalTime();
-            f.Estado = f.MontoPagado >= f.Total ? "pagada" : "parcial";
-            AgregarAuditoria(idUsuario, f.IdFactura, "UPDATE", null, $"Pago de {request.MontoPagado:C} registrado para la factura {f.NumeroFactura}.");
+            if (request.EstadoRegistro == EstadoPago.Aprobado)
+            {
+                f.MontoPagado += request.MontoPagado;
+                f.FechaPago = pago.FechaUtc.ToLocalTime();
+                f.Estado = (f.SaldoPendiente == 0 ? EstadoFactura.Pagada : EstadoFactura.Parcial)
+                    .ToString().ToLowerInvariant();
+            }
+            AgregarAuditoria(idUsuario, f.IdFactura, "UPDATE", null, $"Pago de {request.MontoPagado:C} registrado con estado {estadoPago} para la factura {f.NumeroFactura}.");
             await _db.SaveChangesAsync(ct);
             return id;
         }, ct);
 
         return facturaId.HasValue ? await ObtenerAsync(facturaId.Value, ct) : null;
+    }
+
+    public async Task<bool> ResolverPagoAsync(int id, int pagoId, EstadoPago resultado, int usuario, CancellationToken ct)
+    {
+        if (resultado is not (EstadoPago.Aprobado or EstadoPago.Rechazado))
+            throw new InvalidOperationException("Selecciona aprobación o rechazo.");
+
+        return await ExecuteInTransactionAsync(async () =>
+        {
+            var pago = await _db.PagosFacturas.Include(p => p.Factura)
+                .SingleOrDefaultAsync(p => p.IdFactura == id && p.IdPago == pagoId, ct);
+            if (pago?.Factura is not { } factura) return false;
+
+            var estado = resultado == EstadoPago.Aprobado ? "aprobado" : "rechazado";
+            if (pago.Estado == estado) return true;
+            if (pago.Estado != "pendiente")
+                throw new InvalidOperationException("La operación ya tiene un resultado definitivo.");
+
+            if (resultado == EstadoPago.Aprobado)
+            {
+                if (factura.Estado == "anulada" || pago.Monto <= 0 || pago.Monto > factura.SaldoPendiente)
+                    throw new InvalidOperationException("La factura ya no admite este abono.");
+                factura.MontoPagado += pago.Monto;
+                factura.FechaPago = ColombiaClock.Now;
+                factura.Estado = factura.SaldoPendiente == 0 ? "pagada" : "parcial";
+            }
+
+            pago.Estado = estado;
+            AgregarAuditoria(usuario, id, "UPDATE", "pendiente", $"Pago {pago.Referencia} resuelto como {estado}.");
+            await _db.SaveChangesAsync(ct);
+            return true;
+        }, ct);
     }
 
     public async Task<FacturaDto?> AnularAsync(int id, AnularFacturaRequest? request, int idUsuario, CancellationToken ct)
@@ -300,7 +344,7 @@ public sealed class FacturacionService : IFacturacionService
         var strategy = _db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
-            await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
             try
             {
                 var result = await operation();

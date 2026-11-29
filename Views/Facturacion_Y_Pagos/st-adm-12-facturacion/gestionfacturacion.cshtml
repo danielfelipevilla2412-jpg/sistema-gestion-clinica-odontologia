@@ -113,10 +113,13 @@
           <option value="" data-i18n="billing.all_months">Todos los meses</option>
         </select>
         <!-- Abre el formulario modal para registrar una nueva factura. -->
-        <button type="button" class="btn-primary" id="btnNewInvoice" aria-label="Crear nueva factura" data-i18n-aria-label="billing.create_invoice">
-          <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          <span data-i18n="billing.create_invoice">Nueva factura</span>
-        </button>
+        @if (User.IsInRole("Recepcionista"))
+        {
+          <button type="button" class="btn-primary" id="btnNewInvoice" aria-label="Crear nueva factura" data-i18n-aria-label="billing.create_invoice">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span data-i18n="billing.create_invoice">Nueva factura</span>
+          </button>
+        }
       </div>
     </section>
 
@@ -222,9 +225,15 @@
       </div>
       <footer class="drawer-footer">
         <button type="button" class="btn-secondary" id="btnViewDetails" data-i18n="billing.view_details">Ver detalle</button>
-        <button type="button" class="btn-danger" id="btnCancelInvoice" data-i18n="billing.void_invoice">Anular</button>
+        @if (User.IsInRole("Administrador"))
+        {
+          <button type="button" class="btn-danger" id="btnCancelInvoice" data-i18n="billing.void_invoice">Anular</button>
+        }
         <!-- Inicia el proceso para registrar el pago de la factura seleccionada. -->
-        <button type="button" class="btn-primary" id="btnRegisterPayment" data-i18n="facturacion.register_payment">Registrar pago</button>
+        @if (User.IsInRole("Recepcionista"))
+        {
+          <button type="button" class="btn-primary" id="btnRegisterPayment" data-i18n="facturacion.register_payment">Registrar pago</button>
+        }
       </footer>
     </div>
   </div>
@@ -263,6 +272,7 @@
         </section>
       </div>
       <footer class="invoice-details-footer">
+        <a class="btn-secondary" id="invoiceDeliveryLink" href="#">Pagos, historial y QR</a>
         <button class="btn-primary" id="invoiceDetailsConfirm" type="button" data-i18n="common.close">Cerrar</button>
       </footer>
     </div>
@@ -299,80 +309,83 @@
   crear la factura sin abandonar la pantalla principal.
   =========================================================
   -->
-  <div class="new-invoice-overlay" id="newInvoiceOverlay" role="dialog" aria-modal="true"
-    aria-labelledby="newInvoiceTitle" aria-hidden="true" inert>
-    <div class="new-invoice-modal">
-      <header class="new-invoice-header">
-        <h3 class="new-invoice-title" id="newInvoiceTitle" data-i18n="facturacion.new_invoice">Nueva factura</h3>
-        <button class="new-invoice-close" id="newInvoiceClose" type="button" aria-label="Cerrar formulario" data-i18n-aria-label="billing.close_form">×</button>
-      </header>
-      <!-- Formulario de creación de factura. La validación requerida se realiza sobre sus campos. -->
-        <form id="newInvoiceForm" class="new-invoice-form">
-        @Html.AntiForgeryToken()
-        <p class="new-invoice-required" data-i18n="billing.invoice_required_note">Completa los datos para generar la factura.</p>
-        <div class="invoice-form-grid">
-          <label class="invoice-form-field invoice-form-field--full">
-            <span data-i18n="billing.select_registered_patient">Seleccionar paciente registrado *</span>
-            <select id="invoicePatientSelect" name="idPaciente" required>
-              <option value="" data-i18n="billing.select_patient_required">-- Seleccionar un paciente --</option>
-              @if (ViewData["Pacientes"] is List<SmileTrack_MVC.Models.Entities.Paciente> listaPacientes)
-              {
-                foreach (var p in listaPacientes)
+  @if (User.IsInRole("Recepcionista"))
+  {
+    <div class="new-invoice-overlay" id="newInvoiceOverlay" role="dialog" aria-modal="true"
+      aria-labelledby="newInvoiceTitle" aria-hidden="true" inert>
+      <div class="new-invoice-modal">
+        <header class="new-invoice-header">
+          <h3 class="new-invoice-title" id="newInvoiceTitle" data-i18n="facturacion.new_invoice">Nueva factura</h3>
+          <button class="new-invoice-close" id="newInvoiceClose" type="button" aria-label="Cerrar formulario" data-i18n-aria-label="billing.close_form">×</button>
+        </header>
+        <!-- Formulario de creación de factura. La validación requerida se realiza sobre sus campos. -->
+          <form id="newInvoiceForm" class="new-invoice-form">
+          @Html.AntiForgeryToken()
+          <p class="new-invoice-required" data-i18n="billing.invoice_required_note">Completa los datos para generar la factura.</p>
+          <div class="invoice-form-grid">
+            <label class="invoice-form-field invoice-form-field--full">
+              <span data-i18n="billing.select_registered_patient">Seleccionar paciente registrado *</span>
+              <select id="invoicePatientSelect" name="idPaciente" required>
+                <option value="" data-i18n="billing.select_patient_required">-- Seleccionar un paciente --</option>
+                @if (ViewData["Pacientes"] is List<SmileTrack_MVC.Models.Entities.Paciente> listaPacientes)
                 {
-                  <option value="@p.IdPaciente" data-nombre="@p.Nombres @p.Apellidos" data-doc="@p.Documento">@p.Nombres @p.Apellidos (@p.TipoDocumento @p.Documento)</option>
+                  foreach (var p in listaPacientes)
+                  {
+                    <option value="@p.IdPaciente" data-nombre="@p.Nombres @p.Apellidos" data-doc="@p.Documento">@p.Nombres @p.Apellidos (@p.TipoDocumento @p.Documento)</option>
+                  }
                 }
-              }
-            </select>
-          </label>
-          <label class="invoice-form-field">
-            <span data-i18n="billing.patient_name_required">Nombre del paciente *</span>
-            <input id="invoicePatient" name="patient" type="text" required maxlength="100" autocomplete="name" readonly aria-readonly="true" placeholder="Ej. Ana Gómez" data-i18n-ph="billing.patient_name_example">
-          </label>
-          <label class="invoice-form-field">
-            <span data-i18n="billing.document_required">Documento *</span>
-            <input id="invoiceDocument" name="document" type="text" required maxlength="30" readonly aria-readonly="true" placeholder="Ej. 1020304050" data-i18n-ph="billing.document_example">
-          </label>
-          <label class="invoice-form-field">
-            <span data-i18n="billing.invoice_date_auto">Fecha de factura (automática)</span>
-            <input id="invoiceDate" type="date" readonly aria-readonly="true">
-          </label>
-          <label class="invoice-form-field">
-            <span data-i18n="billing.service_required">Servicio o concepto *</span>
-            <select id="invoiceService" name="service" required>
-              <option value="" selected disabled data-i18n="billing.select_service">Selecciona un servicio</option>
-              @if (ViewData["Servicios"] is List<SmileTrack_MVC.Models.Entities.Servicio> listaServicios && listaServicios.Any())
-              {
-                foreach (var s in listaServicios)
+              </select>
+            </label>
+            <label class="invoice-form-field">
+              <span data-i18n="billing.patient_name_required">Nombre del paciente *</span>
+              <input id="invoicePatient" name="patient" type="text" required maxlength="100" autocomplete="name" readonly aria-readonly="true" placeholder="Ej. Ana Gómez" data-i18n-ph="billing.patient_name_example">
+            </label>
+            <label class="invoice-form-field">
+              <span data-i18n="billing.document_required">Documento *</span>
+              <input id="invoiceDocument" name="document" type="text" required maxlength="30" readonly aria-readonly="true" placeholder="Ej. 1020304050" data-i18n-ph="billing.document_example">
+            </label>
+            <label class="invoice-form-field">
+              <span data-i18n="billing.invoice_date_auto">Fecha de factura (automática)</span>
+              <input id="invoiceDate" type="date" readonly aria-readonly="true">
+            </label>
+            <label class="invoice-form-field">
+              <span data-i18n="billing.service_required">Servicio o concepto *</span>
+              <select id="invoiceService" name="service" required>
+                <option value="" selected disabled data-i18n="billing.select_service">Selecciona un servicio</option>
+                @if (ViewData["Servicios"] is List<SmileTrack_MVC.Models.Entities.Servicio> listaServicios && listaServicios.Any())
                 {
-                  <option value="@s.Nombre" data-id="@s.IdServicio" data-price="@s.Precio">@s.Nombre - $@s.Precio.ToString("N0")</option>
+                  foreach (var s in listaServicios)
+                  {
+                    <option value="@s.Nombre" data-id="@s.IdServicio" data-price="@s.Precio">@s.Nombre - $@s.Precio.ToString("N0")</option>
+                  }
                 }
-              }
-              else
-              {
-                <option value="Limpieza dental" data-price="150000" data-i18n="billing.fallback_service_cleaning">Limpieza dental ($150.000)</option>
-                <option value="Blanqueamiento" data-price="350000" data-i18n="billing.fallback_service_whitening">Blanqueamiento ($350.000)</option>
-                <option value="Ortodoncia" data-price="800000" data-i18n="billing.fallback_service_orthodontics">Ortodoncia ($800.000)</option>
-                <option value="Endodoncia" data-price="450000" data-i18n="billing.fallback_service_root_canal">Endodoncia ($450.000)</option>
-                <option value="Implantes" data-price="1200000" data-i18n="billing.fallback_service_implants">Implantes ($1.200.000)</option>
-                <option value="Odontopediatra" data-price="120000" data-i18n="billing.fallback_service_pediatric">Odontopediatra ($120.000)</option>
-                <option value="Ortodoncia - consulta" data-price="90000" data-i18n="billing.fallback_service_orthodontic_visit">Ortodoncia - consulta ($90.000)</option>
-                <option value="Implante dental" data-price="1500000" data-i18n="billing.fallback_service_dental_implant">Implante dental ($1.500.000)</option>
-              }
-            </select>
-          </label>
-          <label class="invoice-form-field invoice-form-field--full">
-            <span data-i18n="billing.total_cop_required">Total a cobrar (COP) *</span>
-            <!-- El valor se recibe en pesos colombianos (COP) y debe ser mayor que cero. -->
-            <input id="invoiceTotal" name="total" type="number" required min="1" step="100" inputmode="numeric" placeholder="Ej. 150000" data-i18n-ph="billing.amount_example">
-          </label>
-        </div>
-        <footer class="new-invoice-footer">
-          <button class="btn-secondary" id="newInvoiceCancel" type="button" data-i18n="common.cancel">Cancelar</button>
-          <button class="btn-primary" type="submit" data-i18n="billing.generate_invoice">Generar factura</button>
-        </footer>
-      </form>
+                else
+                {
+                  <option value="Limpieza dental" data-price="150000" data-i18n="billing.fallback_service_cleaning">Limpieza dental ($150.000)</option>
+                  <option value="Blanqueamiento" data-price="350000" data-i18n="billing.fallback_service_whitening">Blanqueamiento ($350.000)</option>
+                  <option value="Ortodoncia" data-price="800000" data-i18n="billing.fallback_service_orthodontics">Ortodoncia ($800.000)</option>
+                  <option value="Endodoncia" data-price="450000" data-i18n="billing.fallback_service_root_canal">Endodoncia ($450.000)</option>
+                  <option value="Implantes" data-price="1200000" data-i18n="billing.fallback_service_implants">Implantes ($1.200.000)</option>
+                  <option value="Odontopediatra" data-price="120000" data-i18n="billing.fallback_service_pediatric">Odontopediatra ($120.000)</option>
+                  <option value="Ortodoncia - consulta" data-price="90000" data-i18n="billing.fallback_service_orthodontic_visit">Ortodoncia - consulta ($90.000)</option>
+                  <option value="Implante dental" data-price="1500000" data-i18n="billing.fallback_service_dental_implant">Implante dental ($1.500.000)</option>
+                }
+              </select>
+            </label>
+            <label class="invoice-form-field invoice-form-field--full">
+              <span data-i18n="billing.total_cop_required">Total a cobrar (COP) *</span>
+              <!-- El valor se recibe en pesos colombianos (COP) y debe ser mayor que cero. -->
+              <input id="invoiceTotal" name="total" type="number" required min="1" step="100" inputmode="numeric" placeholder="Ej. 150000" data-i18n-ph="billing.amount_example">
+            </label>
+          </div>
+          <footer class="new-invoice-footer">
+            <button class="btn-secondary" id="newInvoiceCancel" type="button" data-i18n="common.cancel">Cancelar</button>
+            <button class="btn-primary" type="submit" data-i18n="billing.generate_invoice">Generar factura</button>
+          </footer>
+        </form>
+      </div>
     </div>
-  </div>
+  }
 
 @section Scripts {
   <script>
