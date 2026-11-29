@@ -88,6 +88,14 @@ La revisión del análisis de enero de 2025 contra el código actual confirmó q
 
 La última ejecución completa reportó **521 pruebas aprobadas y 1 omitida de 522 casos** en `net9.0`, incluida una prueba de integración SQL Server para `CitaService.CambiarEstadoAsync`. Esta verifica rollback del estado, historial y auditoría ante un fallo de FK, y persistencia de estado, historial, auditoría y notificación en el cambio válido. La migración idempotente se aplicó a la base de pruebas desechable y eliminó una restricción antigua incompatible; la prueba limpió sus fixtures. Coverlet midió en `SmileTrack_MVC` **42,98 % de líneas (13.178/30.654)** y **25,52 % de ramas (3.385/13.262)**; es una línea base anterior, no un umbral de calidad. Las demás pruebas cubren idempotencia de recordatorios, ausencias/reasignación, métricas, DI, auditoría y contratos. El build mostró advertencias nullable existentes en pruebas de componentes visuales. La integración aún no cubre todos los flujos ni constituye validación de producción.
 
+## Avance de implementación — 2026-11-29
+
+- La cancelación y la asignación automática de la franja se guardan en una transacción con historial, auditoría y notificaciones internas. El correo de cancelación se intenta después de confirmar la transacción.
+- Creación, cambio de estado y rechazo guardan el aviso interno junto con la operación que lo genera. Los reintentos transitorios de las operaciones con transacción vuelven a leer el estado persistido.
+- El dashboard de Recepción obtiene la vista de recordatorios desde `CitasDashboardService`. La asignación y consulta de servicios por profesional se delegan a `ProfesionalServiciosService`.
+- Compose aplica CIT-02 al crear una base nueva y detecta un esquema legado antes de arrancar la aplicación. La guía explica cómo revisar las bases existentes y aplicar los scripts.
+- La regresión de cancelación está escrita para SQL Server y simula un fallo posterior a `SaveChangesAsync`. Queda pendiente ejecutarla en una base SQL Server desechable junto con la cobertura de creación, reagenda, rechazo y eventos de fondo.
+
 ## Fuera de alcance automático
 
 CQRS, Event Sourcing, State Machine adicional, Specification, FluentValidation, repositorios explícitos y versionado de API solo se consideran si una necesidad concreta y medible lo justifica. No se aprueba una migración arquitectónica por comparación genérica con “mejores prácticas”.

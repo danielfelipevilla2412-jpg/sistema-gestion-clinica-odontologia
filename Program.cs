@@ -720,6 +720,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     SmileTrack_MVC.Services.IProfesionalAusenciaService,
     SmileTrack_MVC.Services.GestionDeProfesionales.ProfesionalAusenciaService>();
+builder.Services.AddScoped<SmileTrack_MVC.Services.GestionDeProfesionales.ProfesionalServiciosService>();
 
 builder.Services.AddScoped<
     SmileTrack_MVC.Services.IPacienteService,

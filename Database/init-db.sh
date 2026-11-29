@@ -67,6 +67,8 @@ else
     echo "❌ Error al ejecutar el script SQL."
     exit 1
   fi
+  "$SQLCMD" -S "$SQL_SERVER" -U sa -P "$MSSQL_SA_PASSWORD" -C -b \
+    -d "$DATABASE" -i "$SQL_DIRECTORY/MIGRACION_CIT02_RECORDATORIOS.sql"
 fi
 
 if ! SCHEMA_READY=$("$SQLCMD" \
@@ -113,6 +115,14 @@ if [ "$SCHEMA_READY" != "1" ]; then
   echo "❌ El esquema de SmileTrack está incompleto."
   exit 1
 fi
+
+# En bases existentes, CIT-02 requiere revisar el precheck antes de migrar.
+"$SQLCMD" -S "$SQL_SERVER" -U sa -P "$MSSQL_SA_PASSWORD" -C -b -d "$DATABASE" \
+  -Q "IF COL_LENGTH(N'dbo.Cita', N'programacion_id') IS NULL OR COL_LENGTH(N'dbo.Recordatorio_Cita', N'programacion_id') IS NULL OR COL_LENGTH(N'dbo.Recordatorio_Cita', N'proximo_intento_en') IS NULL OR COL_LENGTH(N'dbo.Recordatorio_Cita', N'reserva_id') IS NULL OR COL_LENGTH(N'dbo.Recordatorio_Cita', N'reserva_hasta') IS NULL THROW 51002, 'CIT-02 incomplete: review PRECHECK_CIT02_RECORDATORIOS.sql and apply MIGRACION_CIT02_RECORDATORIOS.sql to a legacy schema before starting the web app.', 1;"
+"$SQLCMD" -S "$SQL_SERVER" -U sa -P "$MSSQL_SA_PASSWORD" -C -b \
+  -d "$DATABASE" -i "$SQL_DIRECTORY/MIGRACION_CIT_NOTIFICACIONES.sql"
+"$SQLCMD" -S "$SQL_SERVER" -U sa -P "$MSSQL_SA_PASSWORD" -C -b \
+  -d "$DATABASE" -i "$SQL_DIRECTORY/MIGRACION_CIT_AUDITORIA_RECORDATORIOS.sql"
 
 echo "🔖 Registrando la inicialización completada..."
 if ! "$SQLCMD" \

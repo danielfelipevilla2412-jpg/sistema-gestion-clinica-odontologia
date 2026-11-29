@@ -43,4 +43,8 @@ public interface ICitasDashboardService
     Task<PanelOperativoDashboardMetricsViewModel> ObtenerMetricasPanelOperativoAsync(
         DateTime fechaReferencia,
         CancellationToken cancellationToken = default);
+
+    Task<RecordatoriosViewModel> ObtenerRecordatoriosRecepcionAsync(
+        DateTime fechaReferencia,
+        CancellationToken cancellationToken = default);
 }

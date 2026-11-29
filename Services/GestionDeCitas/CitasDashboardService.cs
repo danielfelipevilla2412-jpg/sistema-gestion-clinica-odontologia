@@ -578,4 +578,119 @@ public sealed class CitasDashboardService : ICitasDashboardService
 
     private static int CalcularPorcentaje(int valor, int total) =>
         total <= 0 ? 0 : (int)Math.Round(valor * 100d / total);
+
+    public async Task<RecordatoriosViewModel> ObtenerRecordatoriosRecepcionAsync(
+        DateTime fechaReferencia,
+        CancellationToken ct = default)
+    {
+        var hoy = fechaReferencia.Date;
+        var manana = hoy.AddDays(1);
+        var pasadoManana = hoy.AddDays(2);
+        string[] estadosRecordables =
+        [
+            "programada", "Programada", "agendada", "Agendada",
+            "confirmada", "Confirmada", "confirmado", "Confirmado"
+        ];
+
+        var citasProximas =
+            await _context.Citas
+                .AsNoTracking()
+                .Include(c => c.Paciente)
+                .Include(c => c.EstadoCita)
+                .Where(
+                    c =>
+                        c.FechaHora >= manana &&
+                        c.FechaHora < pasadoManana.AddDays(1) &&
+                        (c.EstadoCita != null
+                            ? estadosRecordables.Contains(c.EstadoCita.NombreEstado)
+                            : c.Estado != null && estadosRecordables.Contains(c.Estado)))
+                .OrderBy(c => c.FechaHora)
+                .ToListAsync(ct);
+
+        static string Iniciales(string? nombre)
+        {
+            if (string.IsNullOrWhiteSpace(nombre))
+                return "??";
+
+            var partes =
+                nombre.Split(
+                    ' ',
+                    StringSplitOptions.RemoveEmptyEntries);
+
+            return partes.Length >= 2
+                ? $"{partes[0][0]}{partes[1][0]}"
+                    .ToUpperInvariant()
+                : nombre[..Math.Min(2, nombre.Length)]
+                    .ToUpperInvariant();
+        }
+
+        var pendientes =
+            citasProximas
+            .Select(
+            c => new RecordatorioPendienteDto
+            {
+                Id = c.IdCita,
+
+                Paciente =
+                    c.Paciente?.NombresCompleto ??
+                    "Paciente sin datos",
+
+                Iniciales =
+                    Iniciales(
+                        c.Paciente?.NombresCompleto),
+
+                FechaHora = c.FechaHora,
+
+                EsManana =
+                    c.FechaHora.Date == manana,
+
+                Canal = !string.IsNullOrWhiteSpace(c.Paciente?.Correo) ? "email" : "none",
+
+                Confirmada =
+                    NormalizarEstado(c.EstadoCita?.NombreEstado ?? c.Estado) == "confirmada"
+            })
+            .ToList();
+
+        int sinConfirmar =
+            pendientes.Count(
+            p =>
+                !p.Confirmada &&
+                p.EsManana);
+
+        int facturasVencidas =
+            await _context.Facturas.CountAsync(
+                f =>
+                    f.Estado == "pendiente" &&
+                    f.FechaFactura <
+                        hoy.AddDays(-15),
+                ct);
+
+        int enviadosHoy = await _context.RecordatoriosCita
+            .CountAsync(r => r.Estado == "enviado" && r.EnviadoEn >= hoy, ct);
+        var historialEnviados = await _context.RecordatoriosCita
+            .AsNoTracking()
+            .Where(r => r.Estado == "enviado" && r.EnviadoEn != null)
+            .Include(r => r.Cita)
+                .ThenInclude(c => c!.Paciente)
+            .OrderByDescending(r => r.EnviadoEn)
+            .Take(5)
+            .Select(r => new RecordatorioEnviadoDto
+            {
+                Paciente = r.Cita!.Paciente != null
+                    ? r.Cita.Paciente.Nombres + " " + r.Cita.Paciente.Apellidos
+                    : "Paciente",
+                FechaCita = r.Cita!.FechaHora,
+                EnviadoEn = r.EnviadoEn!.Value
+            })
+            .ToListAsync(ct);
+
+        return new RecordatoriosViewModel
+        {
+            Pendientes = pendientes,
+            HistorialEnviados = historialEnviados,
+            EnviadosHoy = enviadosHoy,
+            SinConfirmar = sinConfirmar,
+            FacturasVencidas = facturasVencidas
+        };
+    }
 }

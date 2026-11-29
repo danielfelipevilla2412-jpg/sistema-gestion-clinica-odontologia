@@ -17,6 +17,12 @@ El esquema de despliegue incluye la estructura de `Diagnostico_CIE10`, `Registro
 
 La portada lee del SQL los servicios activos, precios, categorias y duraciones. La base limpia inicia sin servicios, por lo que la portada indicara que no hay servicios publicados hasta que el administrador configure el catalogo.
 
+## Esquema de citas y recordatorios
+
+En una instalación limpia, `db-init` crea el esquema base y aplica CIT-02. En una base existente, revisa los resultados de `Database/PRECHECK_CIT02_RECORDATORIOS.sql` y verifica un respaldo antes de aplicar `Database/MIGRACION_CIT02_RECORDATORIOS.sql` a una base legada. Si hay indicios de una migración parcial, comprueba las columnas, restricciones e índices antes de reintentar. La migración conserva las filas legadas, pero las que queden sin identidad de programación no se reclaman automáticamente.
+
+Después de verificar CIT-02, `db-init` aplica `Database/MIGRACION_CIT_NOTIFICACIONES.sql` para habilitar los tipos internos usados por rechazo y lista de espera. En instalaciones administradas sin Compose ejecuta ambos scripts en la base objetivo siguiendo el mismo orden.
+
 ## Requisitos
 
 - Servidor Linux con Docker Engine y Docker Compose v2.
