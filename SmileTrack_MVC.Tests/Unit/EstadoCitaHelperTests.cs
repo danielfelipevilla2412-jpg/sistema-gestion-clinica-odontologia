@@ -44,7 +44,9 @@ public class EstadoCitaHelperTests
     [InlineData("solicitada", "confirmada", true)]
     [InlineData("solicitada", "programada", true)]
     [InlineData("programada", "cancelada", false)]
+    [InlineData("programada", "en_proceso", true)]
     [InlineData("confirmada", "en_sala_espera", true)]
+    [InlineData("confirmada", "en_proceso", true)]
     [InlineData("en_sala_espera", "en_proceso", true)]
     [InlineData("en_proceso", "atendida", true)]
     [InlineData("confirmada", "cancelada", false)]
@@ -61,6 +63,7 @@ public class EstadoCitaHelperTests
     [InlineData("Confirmada", "En sala de espera", false, false, false, true, true)]
     [InlineData("En sala de espera", "En atención", false, false, false, true, true)]
     [InlineData("Confirmada", "No asistió", false, false, false, true, false)]
+    [InlineData("Programada", "No asistió", false, false, true, false, true)]
     [InlineData("En sala de espera", "Atendida", false, false, false, true, false)]
     public void PuedeTransicionarPorRol_EnforcesOperationalPermissions(
         string actual,

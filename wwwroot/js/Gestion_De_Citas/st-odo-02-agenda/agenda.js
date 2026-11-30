@@ -110,23 +110,24 @@ const announceScreenReaderMessage = (screenReaderMessage) => {
  * Verifica si la fecha de la cita permite el cambio al estado solicitado.
  * @param {string} appointmentDate
  * @param {string} targetStatus
+ * @param {string} [appointmentTime]
  * @returns {boolean}
  */
-const canChangeStatusByDate = (appointmentDate, targetStatus) => {
+const canChangeStatusByDate = (appointmentDate, targetStatus, appointmentTime) => {
   if (!appointmentDate) return false;
 
-  const restrictedStatuses = ['Atendida', 'No asistió', 'No asistida'];
   const normalizedStatus = String(targetStatus || '').trim();
-  
-  if (normalizedStatus !== 'En consulta' && !restrictedStatuses.includes(normalizedStatus)) {
-    return true;
-  }
-
   const scheduledDate = new Date(`${appointmentDate}T00:00:00`);
   const todayDate = new Date();
   todayDate.setHours(0, 0, 0, 0);
 
-  return scheduledDate <= todayDate;
+  if (normalizedStatus === 'Atendida') return scheduledDate <= todayDate;
+  if (normalizedStatus === 'En consulta' || ['No asistió', 'No asistida'].includes(normalizedStatus)) {
+    if (!appointmentTime) return false;
+    return new Date(`${appointmentDate}T${appointmentTime}:00`) <= new Date();
+  }
+
+  return true;
 };
 
 // ===================================================================
@@ -138,8 +139,9 @@ const canChangeStatusByDate = (appointmentDate, targetStatus) => {
  * @param {string|number} appointmentId
  * @param {string} newStatus
  * @param {Function} [onSuccessCallback]
+ * @param {string} [fallbackReturnUrl]
  */
-const changeAppointmentStatusApi = async (appointmentId, newStatus, onSuccessCallback) => {
+const changeAppointmentStatusApi = async (appointmentId, newStatus, onSuccessCallback, fallbackReturnUrl) => {
   if (!appointmentId) return;
 
   try {
@@ -183,7 +185,7 @@ const changeAppointmentStatusApi = async (appointmentId, newStatus, onSuccessCal
       const inputReturnUrl = document.createElement('input');
       inputReturnUrl.type = 'hidden';
       inputReturnUrl.name = 'ReturnUrl';
-      inputReturnUrl.value = window.location.pathname + window.location.search;
+      inputReturnUrl.value = fallbackReturnUrl || window.location.pathname + window.location.search;
       formElement.appendChild(inputReturnUrl);
 
       document.body.appendChild(formElement);
@@ -345,13 +347,17 @@ const initAppointmentModals = () => {
         }
       };
 
-      const currentStatus = window.CommonUtils?.normalizeAppointmentStatus(appointmentData.status)
+      const normalizedStatus = window.CommonUtils?.normalizeAppointmentStatus(appointmentData.status)
         || appointmentData.status.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-\s]+/g, '_');
+      const currentStatus = ['en_consulta', 'en_atencion'].includes(normalizedStatus)
+        ? 'en_proceso'
+        : normalizedStatus;
       const canStartConsultation = ['programada', 'confirmada', 'en_sala_de_espera'].includes(currentStatus);
-      const canCloseAppointment = ['programada', 'confirmada', 'en_sala_de_espera', 'en_proceso'].includes(currentStatus);
+      const canMarkAttended = currentStatus === 'en_proceso';
+      const canReportNoShow = ['programada', 'confirmada', 'en_sala_de_espera'].includes(currentStatus);
       if (startConsultationButton) startConsultationButton.hidden = !canStartConsultation;
-      if (markAttendedButton) markAttendedButton.hidden = !canCloseAppointment;
-      if (cancelButton) cancelButton.hidden = !canCloseAppointment;
+      if (markAttendedButton) markAttendedButton.hidden = !canMarkAttended;
+      if (cancelButton) cancelButton.hidden = !canReportNoShow;
 
       const rescheduleButton = modalElement.querySelector('#modalApptReagendar');
       if (rescheduleButton) {
@@ -400,13 +406,13 @@ const initAppointmentModals = () => {
       if (startConsultationButton) {
         startConsultationButton.onclick = (e) => {
           e.preventDefault();
-          if (!canChangeStatusByDate(appointmentData.dateStr, 'En consulta')) {
-            showToastNotification('⚠️ No puedes iniciar atención antes del día programado de la cita.', 'error');
+          if (!canChangeStatusByDate(appointmentData.dateStr, 'En consulta', appointmentData.startTime)) {
+            showToastNotification('⚠️ Solo puedes iniciar la atención desde la fecha y hora programadas.', 'error');
             return;
           }
           changeAppointmentStatusApi(selectedAppointmentId, 'En consulta', () => {
             window.location.href = historyUrl;
-          });
+          }, historyUrl);
         };
       }
 
@@ -440,8 +446,8 @@ const initAppointmentModals = () => {
     if (!selectedAppointmentId) return;
     const targetCard = document.querySelector(`.appointment[data-id="${selectedAppointmentId}"]`) || document.querySelector(`[data-id="${selectedAppointmentId}"]`);
     const cardDate = targetCard?.getAttribute('data-date');
-    if (!canChangeStatusByDate(cardDate, 'No asistió')) {
-      showToastNotification('⚠️ Solo puedes registrar inasistencia desde el día de la cita o después.', 'error');
+    if (!canChangeStatusByDate(cardDate, 'No asistió', targetCard?.getAttribute('data-start-time'))) {
+      showToastNotification('⚠️ Solo puedes registrar inasistencia desde la fecha y hora programadas.', 'error');
       return;
     }
     changeAppointmentStatusApi(selectedAppointmentId, 'No asistió', () => {

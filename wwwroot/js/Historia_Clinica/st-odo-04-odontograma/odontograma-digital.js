@@ -71,8 +71,23 @@ const MAPEO_FDI = {
     '41': 'Incisivo Central Inferior Derecho',   '42': 'Incisivo Lateral Inferior Derecho',
     '43': 'Canino Inferior Derecho',             '44': 'Primer Premolar Inferior Derecho',
     '45': 'Segundo Premolar Inferior Derecho',   '46': 'Primer Molar Inferior Derecho',
-    '47': 'Segundo Molar Inferior Derecho',      '48': 'Tercer Molar Inferior Derecho'
+    '47': 'Segundo Molar Inferior Derecho',   '48': 'Tercer Molar Inferior Derecho',
+    '51': 'Incisivo Central Superior Temporal Derecho', '52': 'Incisivo Lateral Superior Temporal Derecho',
+    '53': 'Canino Superior Temporal Derecho', '54': 'Primer Molar Superior Temporal Derecho',
+    '55': 'Segundo Molar Superior Temporal Derecho',
+    '61': 'Incisivo Central Superior Temporal Izquierdo', '62': 'Incisivo Lateral Superior Temporal Izquierdo',
+    '63': 'Canino Superior Temporal Izquierdo', '64': 'Primer Molar Superior Temporal Izquierdo',
+    '65': 'Segundo Molar Superior Temporal Izquierdo',
+    '71': 'Incisivo Central Inferior Temporal Izquierdo', '72': 'Incisivo Lateral Inferior Temporal Izquierdo',
+    '73': 'Canino Inferior Temporal Izquierdo', '74': 'Primer Molar Inferior Temporal Izquierdo',
+    '75': 'Segundo Molar Inferior Temporal Izquierdo',
+    '81': 'Incisivo Central Inferior Temporal Derecho', '82': 'Incisivo Lateral Inferior Temporal Derecho',
+    '83': 'Canino Inferior Temporal Derecho', '84': 'Primer Molar Inferior Temporal Derecho',
+    '85': 'Segundo Molar Inferior Temporal Derecho'
 };
+const MAPEO_FDI_PERMANENTE = Object.fromEntries(
+    Object.entries(MAPEO_FDI).filter(([numero]) => Number(numero[0]) >= 1 && Number(numero[0]) <= 4)
+);
 
 // ═══════════════════════════════════════════════════════════════════
 //  ESTADO GLOBAL
@@ -82,6 +97,7 @@ let apiActual = null;
 let apiListo = false;
 let seleccionadoNodeId = null;
 let seleccionadoNombre = "";
+let seleccionadoNumeroFDI = null;
 let baseDatosTratamientos = {};
 let mapeoFDI = {};
 let mapaNodos = {};
@@ -211,6 +227,40 @@ function obtenerNombrePieza(nodeName, instanceID) {
         return `${num} - ${MAPEO_FDI[num] || 'Pieza Dental'}`;
     }
     return nodeName ? nodeName.toUpperCase() : `PIEZA ${instanceID}`;
+}
+
+function obtenerEstadosActualesPorFDI() {
+    const estados = {};
+    Object.entries(baseDatosTratamientos || {}).forEach(([instanceID, pieza]) => {
+        const numeroFDI = mapeoFDI[instanceID] || String(instanceID).match(/^fdi-(\d{2})$/)?.[1];
+        if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI, numeroFDI)) return;
+
+        const tratamientos = Array.isArray(pieza?.tratamientos) ? pieza.tratamientos : [];
+        const actual = tratamientos[tratamientos.length - 1];
+        if (actual?.key) estados[numeroFDI] = actual.key;
+    });
+    return estados;
+}
+
+function renderOdontogramaFDI() {
+    const container = safeGetElement('odontogramaFdiChart');
+    const odontograma = window.SmileTrackOdontogramaFDI;
+    if (!container || typeof odontograma?.render !== 'function') return;
+
+    odontograma.render(container, obtenerEstadosActualesPorFDI(), seleccionarPiezaFDI, null, seleccionadoNumeroFDI);
+}
+
+function seleccionarPiezaFDI(numeroFDI) {
+    if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI, numeroFDI)) return;
+
+    const instanceID = Object.keys(mapeoFDI).find(id =>
+        mapeoFDI[id] === numeroFDI && !/^fdi-\d{2}$/.test(id)
+    ) || Object.keys(mapeoFDI).find(id => mapeoFDI[id] === numeroFDI) || `fdi-${numeroFDI}`;
+
+    seleccionadoNodeId = instanceID;
+    seleccionadoNumeroFDI = numeroFDI;
+    seleccionadoNombre = `${numeroFDI} - ${MAPEO_FDI[numeroFDI]}`;
+    abrirPanelDiagnostico();
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -359,7 +409,7 @@ function generarBotonesMapeo() {
     const grid = safeGetElement('mapeo-grid');
     if (!grid) return;
     grid.replaceChildren();
-    Object.keys(MAPEO_FDI).forEach(num => {
+    Object.keys(MAPEO_FDI_PERMANENTE).forEach(num => {
         const mapeado = Object.entries(mapeoFDI).some(([instanceId, numero]) =>
             numero === num && !/^fdi-\d{2}$/.test(instanceId)
         );
@@ -367,7 +417,7 @@ function generarBotonesMapeo() {
         button.className = `mapeo-btn${mapeado ? ' mapped' : ''}`;
         button.type = 'button';
         button.setAttribute('aria-pressed', String(mapeado));
-        button.title = MAPEO_FDI[num];
+        button.title = MAPEO_FDI_PERMANENTE[num];
         button.textContent = num;
         button.addEventListener('click', () => asignarFDI(num));
         grid.appendChild(button);
@@ -379,8 +429,8 @@ async function asignarFDI(numeroFDI) {
         showToast('Primero haz clic en un diente del modelo 3D', 'warning');
         return;
     }
-    if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI, numeroFDI)) {
-        showToast('Selecciona un número FDI válido.', 'error');
+    if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI_PERMANENTE, numeroFDI)) {
+        showToast('El modelo 3D solo se puede mapear a piezas permanentes (11-48).', 'error');
         return;
     }
 
@@ -460,8 +510,10 @@ async function asignarFDI(numeroFDI) {
 
 function actualizarProgresoMapeo() {
     const el = safeGetElement('mapeo-progress');
-    const total = Object.keys(mapeoFDI).filter(instanceId => !/^fdi-\d{2}$/.test(instanceId)).length;
-    if (el) el.textContent = `Dientes mapeados: ${total} / 32`;
+    const total = Object.entries(mapeoFDI).filter(([instanceId, numero]) =>
+        !/^fdi-\d{2}$/.test(instanceId) && Object.prototype.hasOwnProperty.call(MAPEO_FDI_PERMANENTE, numero)
+    ).length;
+    if (el) el.textContent = `Dientes permanentes mapeados: ${total} / 32`;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -561,7 +613,9 @@ function inicializarVisor() {
                     }
 
                     seleccionadoNodeId = instanceID;
+                    seleccionadoNumeroFDI = mapeoFDI[instanceID] || null;
                     seleccionadoNombre = obtenerNombrePieza(nombreNodo, instanceID);
+                    renderOdontogramaFDI();
                     abrirPanelDiagnostico();
                 }, { pick: 'fast' });
 
@@ -704,6 +758,8 @@ function renderHistorialPieza() {
 function cerrarPanel() {
     safeGetElement('cardPieza').style.display = 'none';
     seleccionadoNodeId = null;
+    seleccionadoNumeroFDI = null;
+    renderOdontogramaFDI();
 }
 
 async function guardarRegistro() {
@@ -715,9 +771,16 @@ async function guardarRegistro() {
         showToast('Selecciona un estado clínico primero', 'warning');
         return;
     }
-    if (!mapeoFDI[seleccionadoNodeId]) {
+    const numeroFDISeleccionado = mapeoFDI[seleccionadoNodeId]
+        || String(seleccionadoNodeId).match(/^fdi-(\d{2})$/)?.[1];
+    if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI, numeroFDISeleccionado)) {
         showToast('Asigna un número FDI a esta pieza antes de registrar su estado.', 'warning');
         return;
+    }
+
+    const mapeoPrevio = mapeoFDI;
+    if (!mapeoFDI[seleccionadoNodeId]) {
+        mapeoFDI = { ...mapeoFDI, [seleccionadoNodeId]: numeroFDISeleccionado };
     }
 
       // Yeray - Se agrega el nombre del profesional actual a cada registro.
@@ -740,6 +803,7 @@ async function guardarRegistro() {
     if (!guardado) {
         baseDatosTratamientos[seleccionadoNodeId].tratamientos.pop();
         if (!registroPrevio) delete baseDatosTratamientos[seleccionadoNodeId];
+        mapeoFDI = mapeoPrevio;
         renderUltimasMods();
         updateCounts();
         abrirPanelDiagnostico();
@@ -809,14 +873,12 @@ function renderUltimasMods() {
 // ═══════════════════════════════════════════════════════════════════
 
 function updateCounts() {
-    const piezas = Object.values(baseDatosTratamientos);
+    const piezas = Object.values(obtenerEstadosActualesPorFDI());
     let sanos = 0, caries = 0, tratados = 0;
 
-    piezas.forEach(p => {
-        if (!p.tratamientos || p.tratamientos.length === 0) return;
-        const actual = p.tratamientos[p.tratamientos.length - 1].key;
-        if (actual === 'sano') sanos++;
-        else if (actual === 'caries') caries++;
+    piezas.forEach(estado => {
+        if (estado === 'sano') sanos++;
+        else if (estado === 'caries') caries++;
         else tratados++;
     });
 
@@ -824,6 +886,7 @@ function updateCounts() {
     animateCounter(safeGetElement('stat-caries'), caries);
     animateCounter(safeGetElement('stat-tratamientos'), tratados);
     animateCounter(safeGetElement('stat-total'), Object.keys(MAPEO_FDI).length);
+    renderOdontogramaFDI();
 }
 
 function animateCounter(el, target) {

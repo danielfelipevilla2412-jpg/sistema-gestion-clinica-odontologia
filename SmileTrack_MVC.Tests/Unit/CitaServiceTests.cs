@@ -942,6 +942,97 @@ public class CitaServiceTests
     }
 
     [Theory]
+    [InlineData("Programada")]
+    [InlineData("Confirmada")]
+    public async Task CambiarEstadoAsync_IniciaYFinalizaAtencionDesdeEstadoAgendado(string estadoInicial)
+    {
+        await using var db = CrearDb();
+        var datos = SeedBase(db);
+        db.EstadosCita.AddRange(
+            new EstadoCita { NombreEstado = "Confirmada" },
+            new EstadoCita { NombreEstado = "En consulta" },
+            new EstadoCita { NombreEstado = "Atendida" });
+        await db.SaveChangesAsync();
+
+        var cita = new Cita
+        {
+            IdPaciente = datos.Paciente.IdPaciente,
+            IdProfesional = datos.Profesional.IdProfesional,
+            IdServicio = datos.Servicio.IdServicio,
+            IdConsultorio = datos.Consultorio.IdConsultorio,
+            FechaHora = ColombiaClock.Now.AddMinutes(-1),
+            Estado = estadoInicial
+        };
+        db.Citas.Add(cita);
+        await db.SaveChangesAsync();
+
+        var servicio = CrearServicio(db);
+        var iniciada = await servicio.CambiarEstadoAsync(cita.IdCita, "En consulta");
+
+        Assert.Equal("En consulta", iniciada?.Estado);
+        var asistencia = await db.AsistenciasProcedimiento.SingleAsync(a => a.IdCita == cita.IdCita);
+        Assert.InRange(asistencia.Inicio, ColombiaClock.Now.AddMinutes(-1), ColombiaClock.Now.AddSeconds(1));
+
+        var finalizada = await servicio.CambiarEstadoAsync(cita.IdCita, "Atendida");
+
+        Assert.Equal("Atendida", finalizada?.Estado);
+        var historial = await db.CitasHistorialEstado.Select(h => h.EstadoTexto).ToArrayAsync();
+        Assert.Equal(2, historial.Length);
+        Assert.Contains("En consulta", historial);
+        Assert.Contains("Atendida", historial);
+    }
+
+    [Fact]
+    public async Task CambiarEstadoAsync_RechazaInasistenciaDespuesDeIniciarAtencion()
+    {
+        await using var db = CrearDb();
+        var datos = SeedBase(db);
+        db.EstadosCita.AddRange(
+            new EstadoCita { NombreEstado = "En consulta" },
+            new EstadoCita { NombreEstado = "No asistió" });
+        var cita = new Cita
+        {
+            IdPaciente = datos.Paciente.IdPaciente,
+            IdProfesional = datos.Profesional.IdProfesional,
+            IdServicio = datos.Servicio.IdServicio,
+            IdConsultorio = datos.Consultorio.IdConsultorio,
+            FechaHora = ColombiaClock.Now.AddMinutes(-1),
+            Estado = "En consulta"
+        };
+        db.Citas.Add(cita);
+        await db.SaveChangesAsync();
+
+        var accion = () => CrearServicio(db).CambiarEstadoAsync(cita.IdCita, "No asistió");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        Assert.Equal("En consulta", (await db.Citas.FindAsync(cita.IdCita))?.Estado);
+    }
+
+    [Fact]
+    public async Task CambiarEstadoAsync_RegistraInasistenciaDesdeUnaCitaProgramada()
+    {
+        await using var db = CrearDb();
+        var datos = SeedBase(db);
+        db.EstadosCita.Add(new EstadoCita { NombreEstado = "No asistió" });
+        var cita = new Cita
+        {
+            IdPaciente = datos.Paciente.IdPaciente,
+            IdProfesional = datos.Profesional.IdProfesional,
+            IdServicio = datos.Servicio.IdServicio,
+            IdConsultorio = datos.Consultorio.IdConsultorio,
+            FechaHora = ColombiaClock.Now.AddMinutes(-1),
+            Estado = "Programada"
+        };
+        db.Citas.Add(cita);
+        await db.SaveChangesAsync();
+
+        var actualizada = await CrearServicio(db).CambiarEstadoAsync(cita.IdCita, "No asistió");
+
+        Assert.Equal("No asistió", actualizada?.Estado);
+        Assert.Equal("No asistió", (await db.CitasHistorialEstado.SingleAsync()).EstadoTexto);
+    }
+
+    [Theory]
     [InlineData("En consulta")]
     [InlineData("Atendida")]
     [InlineData("No asistió")]

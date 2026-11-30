@@ -4,8 +4,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using SmileTrack_MVC.Data;
+using SmileTrack_MVC.Helpers;
 using SmileTrack_MVC.Models.Entities;
 using SmileTrack_MVC.Models.ViewModels;
 using SmileTrack_MVC.Services;
@@ -100,6 +102,59 @@ public class HistoriaClinicaServiceTests
         Assert.Equal(
             "16",
             estado.RootElement.GetProperty("mapeoFDI").GetProperty("node-16").GetString());
+    }
+
+    [Fact]
+    public async Task FinalizarConsultaAsync_GuardaNotaYMarcaLaCitaComoAtendida()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
+        await using var db = new AppDbContext(options);
+        var paciente = new Paciente
+        {
+            Nombres = "Paciente",
+            Apellidos = "Prueba",
+            Documento = "123456",
+            FechaNacimiento = new DateTime(1990, 1, 1)
+        };
+        var enConsulta = new EstadoCita { NombreEstado = "En consulta" };
+        var atendida = new EstadoCita { NombreEstado = "Atendida" };
+        db.AddRange(paciente, enConsulta, atendida);
+        await db.SaveChangesAsync();
+
+        var cita = new Cita
+        {
+            IdPaciente = paciente.IdPaciente,
+            IdEstado = enConsulta.IdEstado,
+            Estado = enConsulta.NombreEstado,
+            FechaHora = ColombiaClock.Now.AddMinutes(-15)
+        };
+        db.Citas.Add(cita);
+        await db.SaveChangesAsync();
+
+        var result = await CreateService(db).FinalizarConsultaAsync(
+            new FinalizarConsultaRequest
+            {
+                PacienteId = paciente.IdPaciente,
+                CitaId = cita.IdCita,
+                Nota = new NotaClinicaGuardarRequest
+                {
+                    Diagnostico = "Evaluación general",
+                    Procedimiento = "Consulta registrada"
+                }
+            },
+            idProfesional: null,
+            doctorNombre: "Profesional de prueba");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Atendida", (await db.Citas.FindAsync(cita.IdCita))?.Estado);
+        var nota = await db.NotasClinicas.SingleAsync(n => n.IdCita == cita.IdCita);
+        Assert.Equal("Evaluación general", nota.Diagnostico);
+        Assert.Equal("Consulta registrada", nota.Procedimiento);
+        Assert.Single(await db.HistoriasClinicas.Where(h => h.IdPaciente == paciente.IdPaciente).ToListAsync());
     }
 
     [Fact]

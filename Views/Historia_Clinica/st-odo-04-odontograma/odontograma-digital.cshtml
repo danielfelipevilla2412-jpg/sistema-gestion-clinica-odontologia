@@ -45,6 +45,7 @@
     <!-- API de Sketchfab -->
     <script type="text/javascript" src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
     <link rel="stylesheet" href="@Url.Content("~/css/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/css/shared/odontograma-fdi.css")" asp-append-version="true" />
     <!-- Shared: sidebar responsive (Sprint 1) -->
     <link rel="stylesheet" href="@Url.Content("~/css/shared/sidebar.css")" />
   <link rel="stylesheet" href="@Url.Content("~/css/shared/theme.css")" asp-append-version="true" />
@@ -91,7 +92,7 @@
                     <time datetime="" id="headerDate" aria-live="polite">Cargando fecha…</time> ·
                     <span id="patientName" aria-label="Paciente">@Model.PacienteNombre</span> ·
                     <span id="patientHC" aria-label="Historia clínica">@Model.CodigoHC</span> ·
-                    <span id="dentitionType" aria-label="Tipo de dentición">Dentición adulta</span>
+                    <span id="dentitionType" aria-label="Tipo de dentición">Dentición permanente y temporal</span>
                 </p>
             </div>
             <div class="page-header-actions">
@@ -122,8 +123,8 @@
                 <span class="stat-label">Tratados</span>
             </div>
             <div class="stat-card" data-color="blue">
-                <span class="stat-number" id="stat-total" data-target="32" aria-live="polite">0</span>
-                <span class="stat-label">Total piezas</span>
+                <span class="stat-number" id="stat-total" data-target="52" aria-live="polite">0</span>
+                <span class="stat-label">Códigos FDI disponibles</span>
             </div>
         </section>
 
@@ -158,20 +159,34 @@
                     <!-- Leyenda -->
                     <div class="legend" aria-label="Leyenda de estados">
                         <div class="li"><span class="li-dot" style="background:#ff4d6d"></span>Caries</div>
-                        <div class="li"><span class="li-bar" style="background:#378ADD"></span>Endodoncia</div>
+                        <div class="li"><span class="li-dot" style="background:#378ADD"></span>Endodoncia</div>
                         <div class="li"><span class="li-dot" style="background:#f4a62a"></span>Sellante</div>
-                        <div class="li"><span class="li-bar" style="background:#1D9E75"></span>Placa</div>
+                        <div class="li"><span class="li-dot" style="background:#1D9E75"></span>Placa</div>
                         <div class="li"><span class="li-dot" style="background:#00d4ff"></span>Sano</div>
+                        <div class="li"><span class="li-dot" style="background:#0f766e"></span>Obturación</div>
+                        <div class="li"><span class="li-dot" style="background:#10b981"></span>Restauración</div>
+                        <div class="li"><span class="li-dot" style="background:#a855f7"></span>Corona</div>
+                        <div class="li"><span class="li-dot" style="background:#64748b"></span>Extracción</div>
+                        <div class="li"><span class="li-dot" style="background:#94a3b8"></span>Ausente</div>
+                        <div class="li"><span class="li-dot" style="background:#0369a1"></span>Implante</div>
+                        <div class="li"><span class="li-dot" style="background:#dc2626"></span>Fractura</div>
+                        <div class="li"><span class="li-dot" style="background:#c2410c"></span>Prótesis</div>
                     </div>
+                </div>
+
+                <div class="odontograma-widget" aria-labelledby="odontograma-fdi-title">
+                    <h2 class="widget-title" id="odontograma-fdi-title">Odontograma FDI interactivo</h2>
+                    <p class="fdi-chart-help">Vista de frente: el lado derecho del paciente aparece a la izquierda. Selecciona cualquier pieza permanente o temporal para registrar su estado.</p>
+                    <div class="odontograma-fdi-chart" id="odontogramaFdiChart" aria-label="Mapa dental FDI interactivo"></div>
                 </div>
 
                 <!-- PANEL DE MAPEO FDI -->
                 <div class="mapeo-panel" id="mapeo-panel" aria-labelledby="mapeo-title">
                     <div class="mapeo-title" id="mapeo-title">🗺️ Mapeo de Numeración FDI</div>
                     <div class="mapeo-instruction">
-                        <strong>Instrucciones:</strong> Haz clic en un diente del modelo 3D y luego selecciona su número FDI (11-48).
+                        <strong>Mapeo del modelo 3D:</strong> Haz clic en una pieza del modelo y luego selecciona su número FDI permanente (11-48). Para dientes temporales, usa el odontograma FDI interactivo.
                     </div>
-                    <div class="mapeo-progress" id="mapeo-progress">Dientes mapeados: 0 / 32</div>
+                    <div class="mapeo-progress" id="mapeo-progress">Dientes permanentes mapeados: 0 / 32</div>
                     <div class="mapeo-current" id="mapeo-current">
                         <div class="mapeo-current-label">Diente seleccionado:</div>
                         <div class="mapeo-current-value" id="mapeo-current-value">-</div>
@@ -286,6 +301,10 @@
 
     <script
     src="@Url.Content("~/js/shared/odontograma-sketchfab-config.js")"
+    asp-append-version="true">
+</script>
+    <script
+    src="@Url.Content("~/js/shared/odontograma-fdi.js")"
     asp-append-version="true">
 </script>
     <script

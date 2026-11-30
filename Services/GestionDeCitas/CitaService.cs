@@ -303,7 +303,7 @@ public class CitaService : ICitaService
         CancellationToken ct,
         bool clearTrackerOnRetry = false)
     {
-        if (!_context.Database.IsRelational())
+        if (!_context.Database.IsRelational() || _context.Database.CurrentTransaction is not null)
             return await operation();
 
         var strategy = _context.Database.CreateExecutionStrategy();

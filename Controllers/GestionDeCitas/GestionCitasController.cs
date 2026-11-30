@@ -546,13 +546,10 @@ public class GestionCitasController(
     //
     // Flujo permitido para el profesional:
     //
-    //   programada -> confirmada
-    //   programada -> cancelada
-    //   programada -> no_asistida
+    //   programada -> confirmada / en_proceso / no_asistida
     //
-    //   confirmada -> en_proceso
-    //   confirmada -> cancelada
-    //   confirmada -> no_asistida
+    //   confirmada -> en_proceso / no_asistida
+    //   en_sala_de_espera -> en_proceso / no_asistida
     //
     //   en_proceso -> atendida
     //

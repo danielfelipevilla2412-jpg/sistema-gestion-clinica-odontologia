@@ -2709,7 +2709,7 @@ private static string InferirTipoServicio(string? nombreServicio)
                     string? numeroFdi = valorFdi?.ToString();
                     if (string.IsNullOrWhiteSpace(instanceId)
                         || string.IsNullOrWhiteSpace(numeroFdi)
-                        || !NumeroFdiHelper.EsPiezaPermanente(numeroFdi)
+                        || !NumeroFdiHelper.EsValido(numeroFdi)
                         || instanciaPorFdi.ContainsKey(numeroFdi))
                     {
                         continue;
@@ -2731,7 +2731,7 @@ private static string InferirTipoServicio(string? nombreServicio)
                         numeroFdi = instanceId["fdi-".Length..];
                     }
 
-                    if (registroGuardado is null || !NumeroFdiHelper.EsPiezaPermanente(numeroFdi))
+                    if (registroGuardado is null || !NumeroFdiHelper.EsValido(numeroFdi))
                     {
                         continue;
                     }
@@ -2748,7 +2748,7 @@ private static string InferirTipoServicio(string? nombreServicio)
             }
 
             foreach (var registro in registrosClinicos
-                .Where(item => NumeroFdiHelper.EsPiezaPermanente(item.NumeroFdi))
+                .Where(item => NumeroFdiHelper.EsValido(item.NumeroFdi))
                 .GroupBy(item => item.NumeroFdi)
                 .Select(grupo => grupo.First()))
             {

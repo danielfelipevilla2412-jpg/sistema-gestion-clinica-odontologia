@@ -203,6 +203,43 @@ public class HistoriaClinicaStructuredDataTests
     }
 
     [Fact]
+    public async Task Stodo04Odontograma_ReconstruyePiezasTemporalesFDI()
+    {
+        await using var db = await CrearBaseAsync();
+        var (controller, paciente, _) = CrearControlador(db);
+        var historia = new HistoriaClinica
+        {
+            IdPaciente = paciente.IdPaciente,
+            FechaApertura = DateTime.UtcNow,
+            Activa = true
+        };
+        db.HistoriasClinicas.Add(historia);
+        await db.SaveChangesAsync();
+        db.RegistrosOdontograma.Add(new RegistroOdontograma
+        {
+            IdHistoria = historia.IdHistoria,
+            NumeroFdi = "55",
+            NombrePieza = "Segundo molar superior temporal derecho",
+            Estado = "caries",
+            FechaRegistro = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        var result = Assert.IsType<ViewResult>(
+            await controller.Stodo04Odontograma(paciente.IdPaciente, null, null));
+        var model = Assert.IsType<OdontogramaViewModel>(result.Model);
+        using var estado = JsonDocument.Parse(model.EstadoPersistido!);
+
+        Assert.Equal(
+            "55",
+            estado.RootElement.GetProperty("mapeoFDI").GetProperty("fdi-55").GetString());
+        Assert.Equal(
+            "caries",
+            estado.RootElement.GetProperty("registros").GetProperty("fdi-55")
+                .GetProperty("tratamientos")[0].GetProperty("key").GetString());
+    }
+
+    [Fact]
     public async Task ObtenerOdontogramaHasta_DevuelveElMapeoFDIVigenteEnLaFecha()
     {
         await using var db = await CrearBaseAsync();

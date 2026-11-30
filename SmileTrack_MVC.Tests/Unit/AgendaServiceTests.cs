@@ -96,6 +96,65 @@ public class AgendaServiceTests
     }
 
     [Fact]
+    public async Task ObtenerAgendaAsync_IncluyeDatosDelProfesionalParaElDetalleDeCita()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var db = new AppDbContext(options);
+
+        var usuario = new Usuario
+        {
+            Nombre = "Elena",
+            Apellidos = "Odontóloga",
+            Correo = "elena@example.test",
+            Contrasena = "hash-de-prueba",
+            Estado = "activo",
+            Rol = new Rol { NombreRol = "Profesional" }
+        };
+        var paciente = new Paciente { Nombres = "Ana", Apellidos = "Prueba", Estado = "activo" };
+        var profesional = new Profesional
+        {
+            Nombres = "Elena",
+            Apellidos = "Odontóloga",
+            RegistroMedico = "RM-123",
+            Telefono = "3001234567",
+            Estado = "activo",
+            Usuario = usuario
+        };
+        var servicio = new Servicio { Nombre = "Consulta", Estado = "activo" };
+        var consultorio = new Consultorio { Nombre = "Consultorio 1", Estado = "activo" };
+        var estado = new EstadoCita { NombreEstado = "Programada" };
+        db.AddRange(paciente, profesional, servicio, consultorio, estado);
+        await db.SaveChangesAsync();
+
+        var fechaHora = DateTime.Today.AddDays(1).AddHours(9);
+        db.Citas.Add(new Cita
+        {
+            IdPaciente = paciente.IdPaciente,
+            IdProfesional = profesional.IdProfesional,
+            IdServicio = servicio.IdServicio,
+            IdConsultorio = consultorio.IdConsultorio,
+            IdEstado = estado.IdEstado,
+            Estado = estado.NombreEstado,
+            FechaHora = fechaHora
+        });
+        await db.SaveChangesAsync();
+
+        var agenda = new AgendaService(db, new CitaService(db, NullLogger<CitaService>.Instance));
+
+        var citaEnAgenda = (await agenda.ObtenerAgendaAsync(fechaHora, profesional.IdProfesional, null))
+            .Dias.Single(dia => dia.Fecha.Date == fechaHora.Date)
+            .Citas.Single();
+
+        Assert.Equal("Elena Odontóloga", citaEnAgenda.NombreProfesional);
+        Assert.Equal("elena@example.test", citaEnAgenda.CorreoProfesional);
+        Assert.Equal("3001234567", citaEnAgenda.TelefonoProfesional);
+        Assert.Equal("RM-123", citaEnAgenda.RegistroMedicoProfesional);
+        Assert.Equal("activo", citaEnAgenda.EstadoUsuarioProfesional);
+    }
+
+    [Fact]
     public async Task ObtenerAgendaAsync_NormalizaClaseEstadoParaVariantesDeEstado()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

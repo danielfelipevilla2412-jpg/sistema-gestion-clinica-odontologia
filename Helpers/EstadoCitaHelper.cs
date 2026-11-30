@@ -113,8 +113,8 @@ public static class EstadoCitaHelper
         return (actual, siguiente) switch
         {
             ("solicitada", "programada" or "confirmada") => true,
-            ("programada", "confirmada" or "en_sala_de_espera" or "no_asistida") => true,
-            ("confirmada", "en_sala_de_espera" or "no_asistida") => true,
+            ("programada", "confirmada" or "en_sala_de_espera" or "en_proceso" or "no_asistida") => true,
+            ("confirmada", "en_sala_de_espera" or "en_proceso" or "no_asistida") => true,
             ("en_sala_de_espera", "en_proceso" or "no_asistida") => true,
             ("en_proceso", "atendida") => true,
             _ => false
@@ -139,7 +139,7 @@ public static class EstadoCitaHelper
         if (esAuxiliar)
             return destino is "en_sala_de_espera" or "en_proceso";
         if (esProfesional)
-            return destino is "en_proceso" or "atendida";
+            return destino is "en_proceso" or "atendida" or "no_asistida";
         if (esRecepcionista)
             return destino is not ("en_proceso" or "atendida");
         return false;
