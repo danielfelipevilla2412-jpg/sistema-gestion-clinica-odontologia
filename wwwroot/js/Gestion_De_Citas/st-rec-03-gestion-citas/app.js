@@ -971,6 +971,9 @@ async function fetchConfiguredDuration() {
 const init = async () => {
   try {
     const useSSR = shouldUseServerRenderedList();
+    if (useSSR) {
+      window.setupServerListSearch(safeGetElement('searchPatient'), safeGetElement('appointmentsTable'));
+    }
     appointmentStorage.init();
     initMobileMenu();
     initModalHandlers();

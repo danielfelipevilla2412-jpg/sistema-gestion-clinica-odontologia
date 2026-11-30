@@ -173,7 +173,7 @@ const getFilteredInvoices = () => {
       const number = String(i.number || '').toLowerCase();
       const patient = String(i.patient || '').toLowerCase();
       const documentNumber = String(i.doc || '').toLowerCase();
-      if (!number.includes(query) && !patient.includes(query) && !documentNumber.includes(query)) return false;
+      if (!number.includes(query) && !patient.normalize('NFD').replace(/\p{M}/gu, '').includes(query.normalize('NFD').replace(/\p{M}/gu, '')) && !documentNumber.includes(query)) return false;
     }
     
     // Filtro por estado
@@ -399,6 +399,7 @@ const showInvoiceDetails = async (id) => {
     if (element) element.textContent = value;
   });
 
+  safeGetElement('invoiceDeliveryLink').href = `/facturacion-y-pagos/facturas/${id}/entrega`;
   closeDrawer();
   openDialog(modal, safeGetElement('invoiceDetailsConfirm'));
 
@@ -872,9 +873,9 @@ const initNewInvoice = () => {
       updateStats();
       renderInvoices();
 
-      showToast(translate('billing.invoice_created', { number: newInvoice.number }), 'success');
       form.reset();
       closeModal();
+      window.location.assign(`/facturacion-y-pagos/facturas/${newInvoice.id}/entrega`);
     } catch (err) {
       console.error('Error al generar la factura:', err);
       showToast(err.message || translate('billing.invoice_create_error'), 'error');

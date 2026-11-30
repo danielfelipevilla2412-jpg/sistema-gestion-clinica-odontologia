@@ -98,6 +98,7 @@ builder.Services.Configure<SmileTrack_MVC.Services.ChatbotOptions>(
     builder.Configuration.GetSection("Chatbot"));
 builder.Services.AddScoped<SmileTrack_MVC.Services.CentroDeAyuda.ICentroDeAyudaService, SmileTrack_MVC.Services.CentroDeAyuda.CentroDeAyudaService>();
 builder.Services.AddScoped<SmileTrack_MVC.Services.Facturacion.IFacturacionQueryService, SmileTrack_MVC.Services.Facturacion.FacturacionQueryService>();
+builder.Services.AddScoped<SmileTrack_MVC.Services.Facturacion.PagoService>();
 builder.Services.AddScoped<SmileTrack_MVC.Services.Facturacion.IFacturacionService, SmileTrack_MVC.Services.Facturacion.FacturacionService>();
 builder.Services.AddScoped<SmileTrack_MVC.Services.Perfiles.IPerfilPacienteService, SmileTrack_MVC.Services.Perfiles.PerfilPacienteService>();
 
@@ -720,6 +721,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     SmileTrack_MVC.Services.IProfesionalAusenciaService,
     SmileTrack_MVC.Services.GestionDeProfesionales.ProfesionalAusenciaService>();
+builder.Services.AddScoped<SmileTrack_MVC.Services.GestionDeProfesionales.ProfesionalServiciosService>();
 
 builder.Services.AddScoped<
     SmileTrack_MVC.Services.IPacienteService,

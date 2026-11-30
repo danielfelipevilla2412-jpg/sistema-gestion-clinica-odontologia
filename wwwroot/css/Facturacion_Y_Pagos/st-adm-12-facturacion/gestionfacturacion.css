@@ -558,3 +558,39 @@
   .billing-page .table-row,
   .drawer-panel { transition: none; }
 }
+
+@media screen {
+  /* Billing dialogs are siblings of .main and need their own surface tokens. */
+  [data-st-theme="dark"] :is(.new-invoice-modal, .invoice-details-modal, .payment-success-modal, .drawer-panel) {
+    --white: var(--st-panel);
+    background: var(--st-panel);
+    border-color: var(--st-border);
+    border-radius: var(--radius-md, 12px);
+    color: var(--st-text);
+  }
+
+  [data-st-theme="dark"] :is(.new-invoice-header, .invoice-details-header, .drawer-header,
+    .new-invoice-footer, .invoice-details-footer, .drawer-footer) {
+    background: var(--st-panel);
+    border-color: var(--st-border);
+  }
+
+  [data-st-theme="dark"] :is(.new-invoice-modal, .invoice-details-modal, .drawer-panel, .payment-success-modal)
+    :is(.btn-secondary, .new-invoice-close, .invoice-details-close, .drawer-close, .payment-success-close) {
+    background: var(--st-bg);
+    border-color: var(--st-border);
+    color: var(--st-link);
+  }
+
+  [data-st-theme="dark"] :is(.new-invoice-modal, .invoice-details-modal, .drawer-panel, .payment-success-modal)
+    :is(.btn-secondary, .new-invoice-close, .invoice-details-close, .drawer-close, .payment-success-close):is(:hover, :focus-visible) {
+    background: var(--st-raised);
+    border-color: var(--st-link);
+  }
+
+  [data-st-theme="dark"] .new-invoice-form .invoice-form-field :is(input, select) {
+    background-color: var(--st-bg);
+    border-color: var(--st-border);
+    color: var(--st-text);
+  }
+}

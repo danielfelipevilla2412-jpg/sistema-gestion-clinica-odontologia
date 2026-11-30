@@ -1,0 +1,31 @@
+@model SmileTrack_MVC.Models.Api.Facturacion.FacturaDto
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Entrega de factura";
+}
+
+<main class="main billing-page" id="main-content">
+    <header class="page-header">
+        <h1>Factura @Model.Numero</h1>
+    </header>
+
+    <section class="card">
+        <h2>Descargar comprobante académico</h2>
+        <p>Documento de demostración sin validez fiscal.</p>
+        @if (Model.MontoPagado > 0 && Model.Estado != "anulada")
+        {
+            <p>Escanea el código con tu celular. El enlace dura 10 minutos.</p>
+            <img src="@Url.Action("Qr", "FacturaEntrega", new { id = Model.Id })"
+                 width="216" height="216" alt="Código QR para descargar la factura" />
+            <p><a href="@Url.Action("Descargar", "FacturaEntrega", new { id = Model.Id })">Descargar PDF</a></p>
+        }
+        else
+        {
+            <p>El comprobante estará disponible después del primer pago aprobado.</p>
+        }
+    </section>
+
+    <p><a class="btn-primary" href="@Url.Action("Index", "Pagos", new { id = Model.Id })">Pagos e historial de abonos</a></p>
+
+    <p><a href="@Url.Action("Stadm12Facturacion", "FacturacionPagos")">Volver a facturación</a></p>
+</main>

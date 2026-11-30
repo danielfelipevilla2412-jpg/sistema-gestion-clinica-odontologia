@@ -1,0 +1,39 @@
+@using SmileTrack_MVC.Models.Api.Facturacion
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model RegistroPago
+@{
+    Layout = "_Layout";
+    ViewData["UseGestionModulesDesignSystem"] = true;
+    ViewData["Title"] = "Pago en línea";
+    var factura = (FacturaDto)ViewData["Factura"]!;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/Facturacion_Y_Pagos/pagos.css" asp-append-version="true" />
+}
+<main class="main payment-workspace" id="main-content">
+    <header class="page-header"><h1>Pago con tarjeta en línea</h1></header>
+    <section class="card payment-panel">
+        <span class="payment-badge">Modo de prueba</span>
+        <h2>Factura @factura.Numero</h2>
+        <p>Monto solicitado: <strong>@Model.Monto COP</strong></p>
+        <p>Saldo pendiente: @factura.Pendiente.ToString("N2") COP</p>
+        <div asp-validation-summary="All" role="alert"></div>
+        @if (factura.Pendiente > 0 && factura.Estado != "anulada")
+        {
+            <form class="payment-form" method="post" action="@Url.Action("Registrar", new { id = factura.Id })">
+                @Html.AntiForgeryToken()
+                <input asp-for="Operacion" type="hidden" />
+                <input name="Metodo" value="4" type="hidden" />
+                <input asp-for="Monto" type="hidden" />
+                <label asp-for="Resultado">Escenario de prueba</label>
+                <select asp-for="Resultado" required>
+                    <option value="1">Aprobado</option>
+                    <option value="2">Rechazado</option>
+                    <option value="3">Pendiente</option>
+                </select>
+                <button type="submit" class="btn-primary">Procesar pago de prueba</button>
+            </form>
+        }
+        <p><a href="@Url.Action("Index", new { id = factura.Id })">Volver a pagos e historial</a></p>
+    </section>
+</main>

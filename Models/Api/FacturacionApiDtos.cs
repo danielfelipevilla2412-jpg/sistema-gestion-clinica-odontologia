@@ -106,6 +106,7 @@ public sealed class ActualizarFacturaRequest
 
 public sealed class RegistrarPagoRequest
 {
+    internal EstadoPago EstadoRegistro { get; init; } = EstadoPago.Aprobado;
     [Range(0.01, 999999999)]
     public decimal MontoPagado { get; set; }
     [StringLength(30)]

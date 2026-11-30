@@ -3145,7 +3145,7 @@ public class GestionCitasController(
 
             return View(
                 "~/Views/Gestion_De_Citas/st-rec-05-recordatorios/index.cshtml",
-                await ConstruirRecordatoriosAsync(ct));
+                await _citasDashboardService.ObtenerRecordatoriosRecepcionAsync(ColombiaClock.Today, ct));
         }
         catch (Exception ex)
         {
@@ -3160,120 +3160,6 @@ public class GestionCitasController(
                 "~/Views/Gestion_De_Citas/st-rec-05-recordatorios/index.cshtml",
                 new RecordatoriosViewModel());
         }
-    }
-
-    private async Task<RecordatoriosViewModel> ConstruirRecordatoriosAsync(
-        CancellationToken ct)
-    {
-        var hoy = ColombiaClock.Today;
-        var manana = hoy.AddDays(1);
-        var pasadoManana = hoy.AddDays(2);
-        string[] estadosRecordables =
-        [
-            "programada", "Programada", "agendada", "Agendada",
-            "confirmada", "Confirmada", "confirmado", "Confirmado"
-        ];
-
-        var citasProximas =
-            await _context.Citas
-                .AsNoTracking()
-                .Include(c => c.Paciente)
-                .Include(c => c.EstadoCita)
-                .Where(
-                    c =>
-                        c.FechaHora >= manana &&
-                        c.FechaHora < pasadoManana.AddDays(1) &&
-                        (c.EstadoCita != null
-                            ? estadosRecordables.Contains(c.EstadoCita.NombreEstado)
-                            : c.Estado != null && estadosRecordables.Contains(c.Estado)))
-                .OrderBy(c => c.FechaHora)
-                .ToListAsync(ct);
-
-        static string Iniciales(string? nombre)
-        {
-            if (string.IsNullOrWhiteSpace(nombre))
-                return "??";
-
-            var partes =
-                nombre.Split(
-                    ' ',
-                    StringSplitOptions.RemoveEmptyEntries);
-
-            return partes.Length >= 2
-                ? $"{partes[0][0]}{partes[1][0]}"
-                    .ToUpperInvariant()
-                : nombre[..Math.Min(2, nombre.Length)]
-                    .ToUpperInvariant();
-        }
-
-        var pendientes =
-            citasProximas
-            .Select(
-            c => new RecordatorioPendienteDto
-            {
-                Id = c.IdCita,
-
-                Paciente =
-                    c.Paciente?.NombresCompleto ??
-                    "Paciente sin datos",
-
-                Iniciales =
-                    Iniciales(
-                        c.Paciente?.NombresCompleto),
-
-                FechaHora = c.FechaHora,
-
-                EsManana =
-                    c.FechaHora.Date == manana,
-
-                Canal = !string.IsNullOrWhiteSpace(c.Paciente?.Correo) ? "email" : "none",
-
-                Confirmada =
-                    NormalizarEstado(c.EstadoCita?.NombreEstado ?? c.Estado) == "confirmada"
-            })
-            .ToList();
-
-        int sinConfirmar =
-            pendientes.Count(
-            p =>
-                !p.Confirmada &&
-                p.EsManana);
-
-        int facturasVencidas =
-            await _context.Facturas.CountAsync(
-                f =>
-                    f.Estado == "pendiente" &&
-                    f.FechaFactura <
-                        hoy.AddDays(-15),
-                ct);
-
-        int enviadosHoy = await _context.RecordatoriosCita
-            .CountAsync(r => r.Estado == "enviado" && r.EnviadoEn >= hoy, ct);
-        var historialEnviados = await _context.RecordatoriosCita
-            .AsNoTracking()
-            .Where(r => r.Estado == "enviado" && r.EnviadoEn != null)
-            .Include(r => r.Cita)
-                .ThenInclude(c => c!.Paciente)
-            .OrderByDescending(r => r.EnviadoEn)
-            .Take(5)
-            .Select(r => new RecordatorioEnviadoDto
-            {
-                Paciente = r.Cita!.Paciente != null
-                    ? r.Cita.Paciente.Nombres + " " + r.Cita.Paciente.Apellidos
-                    : "Paciente",
-                FechaCita = r.Cita!.FechaHora,
-                EnviadoEn = r.EnviadoEn!.Value
-            })
-            .ToListAsync(ct);
-
-        return new RecordatoriosViewModel
-        {
-            Pendientes = pendientes,
-            HistorialEnviados = historialEnviados,
-            EnviadosHoy = enviadosHoy,
-            SinConfirmar = sinConfirmar,
-            FacturasVencidas = facturasVencidas
-        };
     }
 
     // ================================================================
@@ -3631,6 +3517,7 @@ public class GestionCitasController(
                 string pattern =
                     $"%{searchTerm}%";
 
+                var ignorarTildes = _context.Database.IsSqlServer();
                 citasQuery =
                     citasQuery.Where(
                         c =>
@@ -3638,11 +3525,11 @@ public class GestionCitasController(
                                 c.Paciente != null &&
                                 (
                                     EF.Functions.Like(
-                                        c.Paciente.Nombres,
+                                        (ignorarTildes ? EF.Functions.Collate(c.Paciente.Nombres, "Latin1_General_100_CI_AI") : c.Paciente.Nombres),
                                         pattern) ||
 
                                     EF.Functions.Like(
-                                        c.Paciente.Apellidos,
+                                        (ignorarTildes ? EF.Functions.Collate(c.Paciente.Apellidos, "Latin1_General_100_CI_AI") : c.Paciente.Apellidos),
                                         pattern)
                                 )
                             )

@@ -44,6 +44,7 @@ public partial class ProfesionalService : IProfesionalService
     private readonly IProfesionalComisionService _comisionService;
     private readonly IProfesionalHorarioService _horarioService;
     private readonly IProfesionalAusenciaService _ausenciaService;
+    private readonly ProfesionalServiciosService _serviciosService;
 
     // ── Reglas de negocio — delegan al Helper centralizado (P-04, P-05) ─────
 
@@ -87,7 +88,8 @@ public partial class ProfesionalService : IProfesionalService
         IProfesionalComisionService comisionService,
         IMemoryCache? memoryCache = null,
         IProfesionalHorarioService? horarioService = null,
-        IProfesionalAusenciaService? ausenciaService = null)
+        IProfesionalAusenciaService? ausenciaService = null,
+        ProfesionalServiciosService? serviciosService = null)
     {
         _context = context;
         _logger = logger;
@@ -95,6 +97,7 @@ public partial class ProfesionalService : IProfesionalService
         _memoryCache = memoryCache;
         _horarioService = horarioService ?? new ProfesionalHorarioService(context);
         _ausenciaService = ausenciaService ?? new ProfesionalAusenciaService(context);
+        _serviciosService = serviciosService ?? new ProfesionalServiciosService(context);
     }
 
     // ── Listado paginado ──────────────────────────────────────────────────────
@@ -1083,113 +1086,16 @@ public partial class ProfesionalService : IProfesionalService
         }
     }
 
-    public async Task<ProfesionalApiOperationResult> ActualizarServiciosAsync(
+    public Task<ProfesionalApiOperationResult> ActualizarServiciosAsync(
         int id,
         IReadOnlyCollection<ServicioProfesionalAsignacionApiRequest> servicios,
-        CancellationToken ct = default)
-    {
-        if (servicios is null)
-            return ProfesionalApiOperationResult.Fail("Debe enviar la lista de servicios.", 422);
+        CancellationToken ct = default) =>
+        _serviciosService.ActualizarServiciosAsync(id, servicios, ct);
 
-        bool profesionalExiste = await _context.Profesionales.AsNoTracking()
-            .AnyAsync(p => p.IdProfesional == id, ct);
-        if (!profesionalExiste)
-            return ProfesionalApiOperationResult.NotFound();
-
-        if (servicios.Any(s => s is null || s.IdServicio <= 0 || s.PrecioPersonalizado < 0) ||
-            servicios.Select(s => s.IdServicio).Distinct().Count() != servicios.Count)
-            return ProfesionalApiOperationResult.Fail("La lista de servicios contiene datos inválidos.", 422);
-
-        var idsServicio = servicios.Select(s => s.IdServicio).ToArray();
-        var catalogo = await _context.Servicios.AsNoTracking()
-            .Where(s => idsServicio.Contains(s.IdServicio))
-            .Select(s => new { s.IdServicio, s.Estado, s.IdEspecialidad })
-            .ToListAsync(ct);
-
-        if (catalogo.Count != idsServicio.Length || catalogo.Any(s => s.Estado != "activo"))
-            return ProfesionalApiOperationResult.Fail("Uno o más servicios no existen o están inactivos.", 422);
-
-        var especialidadesProfesional = await _context.ProfesionalEspecialidades.AsNoTracking()
-            .Where(pe => pe.IdProfesional == id)
-            .Select(pe => pe.IdEspecialidad)
-            .ToListAsync(ct);
-
-        if (catalogo.Any(s => !s.IdEspecialidad.HasValue ||
-                             !especialidadesProfesional.Contains(s.IdEspecialidad.Value)))
-            return ProfesionalApiOperationResult.Fail(
-                "Uno o más servicios no tienen una especialidad compatible con el profesional.", 422);
-
-        var existentes = await _context.ProfesionalServicios
-            .Where(ps => ps.IdProfesional == id)
-            .ToListAsync(ct);
-        var existentesPorServicio = existentes.ToDictionary(ps => ps.IdServicio);
-        var idsSolicitados = idsServicio.ToHashSet();
-
-        foreach (var existente in existentes)
-        {
-            if (!idsSolicitados.Contains(existente.IdServicio))
-                existente.Activo = false;
-        }
-
-        foreach (var solicitud in servicios)
-        {
-            if (existentesPorServicio.TryGetValue(solicitud.IdServicio, out var existente))
-            {
-                existente.PrecioPersonalizado = solicitud.PrecioPersonalizado;
-                existente.Activo = solicitud.Activo;
-            }
-            else
-            {
-                _context.ProfesionalServicios.Add(new ProfesionalServicio
-                {
-                    IdProfesional = id,
-                    IdServicio = solicitud.IdServicio,
-                    PrecioPersonalizado = solicitud.PrecioPersonalizado,
-                    Activo = solicitud.Activo
-                });
-            }
-        }
-
-        await _context.SaveChangesAsync(ct);
-        return ProfesionalApiOperationResult.Ok("Servicios del profesional actualizados correctamente.");
-    }
-
-    public async Task<ProfesionalApiCollectionResult<ServicioProfesionalApiDto>> ObtenerServiciosAsync(
+    public Task<ProfesionalApiCollectionResult<ServicioProfesionalApiDto>> ObtenerServiciosAsync(
         int id,
-        CancellationToken ct = default)
-    {
-        bool profesionalActivo = await _context.Profesionales.AsNoTracking()
-            .AnyAsync(p => p.IdProfesional == id && p.Estado == "activo", ct);
-        if (!profesionalActivo)
-            return ProfesionalApiCollectionResult<ServicioProfesionalApiDto>.Fail(
-                "Profesional no encontrado o inactivo.", 404);
-
-        var servicios = await (
-            from ps in _context.ProfesionalServicios.AsNoTracking()
-            join servicio in _context.Servicios.AsNoTracking()
-                on ps.IdServicio equals servicio.IdServicio
-            where ps.IdProfesional == id
-                && ps.Activo
-                && servicio.Estado == "activo"
-                && servicio.IdEspecialidad.HasValue
-                && _context.ProfesionalEspecialidades.Any(pe =>
-                    pe.IdProfesional == id &&
-                    pe.IdEspecialidad == servicio.IdEspecialidad.Value)
-            orderby servicio.Nombre
-            select new ServicioProfesionalApiDto
-            {
-                IdProfesional = id,
-                IdServicio = servicio.IdServicio,
-                NombreServicio = servicio.Nombre,
-                PrecioBase = servicio.Precio,
-                PrecioPersonalizado = ps.PrecioPersonalizado,
-                PrecioEfectivo = ps.PrecioPersonalizado ?? servicio.Precio,
-                Activo = true
-            }
-        ).ToListAsync(ct);
-
-        return ProfesionalApiCollectionResult<ServicioProfesionalApiDto>.Ok(servicios);
-    }
+        CancellationToken ct = default) =>
+        _serviciosService.ObtenerServiciosAsync(id, ct);
 
     private static ProfesionalApiDto MapToDto(Profesional p) => new()
     {

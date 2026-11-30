@@ -54,6 +54,7 @@ public sealed class FacturacionApiController : ControllerBase
 
     #region CRUD - CREATE
     [HttpPost("registrar-con-pago")]
+    [Authorize(Roles = "Recepcionista")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CrearConPago([FromBody] CrearFacturaConPagoRequest request, CancellationToken ct)
     {
@@ -81,6 +82,7 @@ public sealed class FacturacionApiController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Recepcionista")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Crear([FromBody] CrearFacturaRequest request, CancellationToken ct)
     {
@@ -91,6 +93,7 @@ public sealed class FacturacionApiController : ControllerBase
     }
 
     [HttpPost("desde-cita/{idCita:int}")]
+    [Authorize(Roles = "Recepcionista")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CrearDesdeCita(int idCita, CancellationToken ct)
     {
@@ -115,6 +118,7 @@ public sealed class FacturacionApiController : ControllerBase
 
     #region CRUD - UPDATE
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Recepcionista")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Actualizar(int id, [FromBody] ActualizarFacturaRequest request, CancellationToken ct)
     {
@@ -122,19 +126,6 @@ public sealed class FacturacionApiController : ControllerBase
         var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!int.TryParse(uid, out var idUsuario)) return Unauthorized(new { success = false, message = "No se pudo identificar al usuario." });
         try { var r = await _service.ActualizarAsync(id, request, idUsuario, ct); return r == null ? NotFound(new { success=false, message="Factura no encontrada." }) : Ok(new { success=true, message="Factura actualizada correctamente.", data=r }); }
-        catch (InvalidOperationException ex) { return BadRequest(new { success=false, message=ex.Message }); }
-    }
-    #endregion
-
-    #region CRUD - DELETE
-    [HttpDelete("{id:int}")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Administrador")]
-    public async Task<IActionResult> Eliminar(int id, CancellationToken ct)
-    {
-        var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(uid, out var idUsuario)) return Unauthorized(new { success = false, message = "No se pudo identificar al usuario." });
-        try { return await _service.EliminarAsync(id, idUsuario, ct) ? Ok(new { success=true, message="Factura eliminada correctamente." }) : NotFound(new { success=false, message="Factura no encontrada." }); }
         catch (InvalidOperationException ex) { return BadRequest(new { success=false, message=ex.Message }); }
     }
     #endregion
@@ -148,6 +139,7 @@ public sealed class FacturacionApiController : ControllerBase
 
     #region Operaciones complementarias
     [HttpPost("{id:int}/pagos")]
+    [Authorize(Roles = "Recepcionista")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Pago(int id, [FromBody] RegistrarPagoRequest request, CancellationToken ct)
     {

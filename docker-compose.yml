@@ -50,6 +50,9 @@ services:
       SQL_SERVER_HOST: "sqlserver"
     volumes:
       - ./Database/SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql:/docker-entrypoint-initdb.d/SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql:ro
+      - ./Database/MIGRACION_CIT02_RECORDATORIOS.sql:/docker-entrypoint-initdb.d/MIGRACION_CIT02_RECORDATORIOS.sql:ro
+      - ./Database/MIGRACION_CIT_NOTIFICACIONES.sql:/docker-entrypoint-initdb.d/MIGRACION_CIT_NOTIFICACIONES.sql:ro
+      - ./Database/MIGRACION_CIT_AUDITORIA_RECORDATORIOS.sql:/docker-entrypoint-initdb.d/MIGRACION_CIT_AUDITORIA_RECORDATORIOS.sql:ro
       - ./Database/init-db.sh:/init-db.sh:ro
     depends_on:
       sqlserver:

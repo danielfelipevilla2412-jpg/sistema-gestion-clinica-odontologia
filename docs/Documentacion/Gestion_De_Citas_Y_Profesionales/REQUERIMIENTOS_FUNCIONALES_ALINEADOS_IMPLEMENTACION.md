@@ -142,6 +142,8 @@ Las prioridades y criterios siguientes son una propuesta basada en impacto opera
 
 **Alineación de CU-CIT-05 — Cancelar una cita:** aplica los mismos actores y restricciones de RF-20: Paciente, Recepcionista y Administrador; Profesional únicamente para sus propias citas. El motivo es obligatorio (5–500 caracteres) y al Paciente se le exige cancelar con al menos dos horas de anticipación.
 
+La cancelación registra el cambio de estado, el historial, la auditoría y el aviso interno al paciente. El correo se intenta después de confirmar la operación.
+
 ### RF-21 — Gestionar estados y atención
 
 **Identificador:** RF-21 (etiqueta original RF-26)  
@@ -166,15 +168,15 @@ Las prioridades y criterios siguientes son una propuesta basada en impacto opera
 **Postcondición (criterio de aceptación):** Se muestra la agenda correspondiente al período y filtros; si no se puede cargar, la interfaz informa el error sin presentarlo como una agenda vacía.  
 **Responsable de desarrollo:** Johan Santamaria
 
-### RF-23 — Solicitar cita como paciente
+### RF-23 — Agendar cita como paciente
 
 **Identificador:** RF-23 (etiqueta original RF-28)  
-**Nombre:** Solicitud de cita pendiente de confirmación  
-**Descripción:** El sistema deberá permitir al paciente solicitar una cita para un servicio y horario futuro, con profesional preferido opcional, sin reservar recursos antes de la revisión de Recepción.  
+**Nombre:** Agendamiento directo de cita
+**Descripción:** El paciente selecciona un servicio y una franja disponible. Puede elegir un profesional. SmileTrack valida la disponibilidad y asigna un profesional compatible y un consultorio libre.
 **Prioridad:** Alta  
 **Actor(es):** Paciente, Recepcionista  
 **Precondición:** El paciente inició sesión, completó su perfil y seleccionó un servicio activo y un horario válido.  
-**Postcondición (criterio de aceptación):** La solicitud queda en estado pendiente, sin profesional ni consultorio asignados, conserva la preferencia opcional y Recepción puede confirmarla completando la asignación.  
+**Postcondición (criterio de aceptación):** La cita queda Confirmada con profesional y consultorio asignados. Si la franja deja de estar disponible, el sistema devuelve un conflicto y el paciente puede seleccionar otro horario.
 **Responsable de desarrollo:** Johan Santamaria
 
 ### RF-24 — Inscribirse en lista de espera
@@ -182,6 +184,8 @@ Las prioridades y criterios siguientes son una propuesta basada en impacto opera
 **Identificador:** RF-24 (etiqueta original RF-29)  
 **Nombre:** Lista de espera y asignación de franja liberada  
 **Descripción:** El sistema deberá permitir al paciente inscribirse en lista de espera para un servicio y rango de fechas, con profesional preferido opcional; al liberarse una cita, deberá asignar automáticamente la franja al primer candidato compatible que siga disponible, sin aprobación intermedia de Recepción.
+
+Cuando una cancelación libera la franja, el sistema evalúa la compatibilidad en orden de inscripción. Si hay un candidato compatible, guarda la nueva cita y su aviso interno en la misma operación que la cancelación.
 
 **Prioridad:** Media  
 **Actor(es):** Paciente, sistema  
@@ -245,7 +249,7 @@ Validación automatizada al 2026-11-20: **521 pruebas aprobadas, 0 fallidas y 1 
 | RF-20 | Implementado en servicio/API: motivo, límites, anticipación de cancelación del paciente y guardas de reagendamiento; Profesional solo cancela citas propias. | No se enviaron solicitudes autenticadas de cancelación o reagendamiento. |
 | RF-21 | Implementado en helper, controladores MVC/API y vistas: transición de estado por rol; Auxiliar limitado a En sala de espera y En proceso. | No se probó manualmente el rechazo HTTP por cada rol en el navegador. |
 | RF-22 | Implementado en vistas y endpoints de agenda, con manejo de error. | No se simuló una caída de servicio en la comprobación visual. |
-| RF-23 | Implementado: solicitud pendiente sin profesional ni consultorio asignados, profesional preferido opcional y confirmación de Recepción. | La confirmación no se probó en una sesión autenticada posterior a los cambios. |
+| RF-23 | La web y la API móvil usan el agendamiento directo con confirmación automática. | La prueba SQL de concurrencia verifica que solo se reserve una cita para la franja disputada. |
 | RF-24 | Implementado en inscripción, persistencia y asignación transaccional al cancelar, con comprobación de compatibilidad y conflictos. | Requiere validar con una base migrada y casos concurrentes. |
 | RF-25 | Implementado en el código de notificaciones y recordatorios. | No se verificó la entrega real por correo. |
 | RF-26 | Implementado en los módulos existentes. | No se guardaron registros de asistencia/procedimiento en esta revisión. |

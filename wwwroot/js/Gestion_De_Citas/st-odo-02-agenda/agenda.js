@@ -563,7 +563,7 @@ const initRealtimePatientSearch = () => {
         const notesText = (card.dataset.notes || '').toLowerCase();
 
         const isMatch = !queryText ||
-          patientName.includes(queryText) ||
+          patientName.normalize('NFD').replace(/\p{M}/gu, '').includes(queryText.normalize('NFD').replace(/\p{M}/gu, '')) ||
           serviceName.includes(queryText) ||
           notesText.includes(queryText);
 

@@ -236,6 +236,11 @@ public sealed class GestionCitasControllerTests
             DateTime fechaReferencia,
             CancellationToken cancellationToken = default) =>
             _inner.ObtenerMetricasPanelOperativoAsync(fechaReferencia, cancellationToken);
+
+        public Task<RecordatoriosViewModel> ObtenerRecordatoriosRecepcionAsync(
+            DateTime fechaReferencia,
+            CancellationToken cancellationToken = default) =>
+            _inner.ObtenerRecordatoriosRecepcionAsync(fechaReferencia, cancellationToken);
     }
 
     private sealed class FakeAgendaService : IAgendaService

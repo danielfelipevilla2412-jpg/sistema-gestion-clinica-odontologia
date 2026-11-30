@@ -366,9 +366,10 @@ const renderAppointmentsTable = () => {
     const startIndex = (currentPageNumber - 1) * DEFAULT_ITEMS_PER_PAGE;
     const pageData = filteredData.slice(startIndex, startIndex + DEFAULT_ITEMS_PER_PAGE);
 
+    const canInvoice = document.getElementById('main-content')?.dataset.canInvoice === 'true';
     tableBody.innerHTML = pageData.map(appointment => {
         const status = statusLabelsProxy[appointment.status] || statusLabelsProxy.programada;
-        const invoiceButton = ['atendida', 'completada', 'finalizada'].includes(String(status.label).toLowerCase())
+        const invoiceButton = canInvoice && ['atendida', 'completada', 'finalizada'].includes(String(status.label).toLowerCase())
             ? `<button class="action-btn btn-secondary btn-invoice" aria-label="Generar factura de ${escapeHtml(appointment.patient)}" data-id="${appointment.id}" title="Generar factura">
                   <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span><span class="btn-text">Facturar</span>
                </button>`
@@ -969,8 +970,52 @@ const setupTabListeners = () => {
 };
 
 const setupSearchInputListener = () => {
-    if (shouldUseServerRenderedList()) return;
     const searchInput = safeGetElement('searchAppointments');
+
+    if (shouldUseServerRenderedList()) {
+        const form = searchInput?.form;
+        const rows = safeGetElement('citasBody');
+        const footer = rows?.closest('.table-wrap')?.nextElementSibling;
+        if (!form || !footer?.matches('.table-footer')) return;
+
+        let timer;
+        let request;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(timer);
+            request?.abort();
+
+            timer = setTimeout(async () => {
+                const controller = new AbortController();
+                request = controller;
+                const url = new URL(form.action);
+                url.search = new URLSearchParams(new FormData(form)).toString();
+
+                try {
+                    const response = await fetch(url, { signal: controller.signal });
+                    if (!response.ok) return;
+
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const nextRows = page.getElementById('citasBody');
+                    const nextFooter = nextRows?.closest('.table-wrap')?.nextElementSibling;
+                    if (controller.signal.aborted || !nextFooter?.matches('.table-footer')) return;
+
+                    rows.replaceChildren(...nextRows.childNodes);
+                    footer.replaceChildren(...nextFooter.childNodes);
+                    history.replaceState(history.state, '', url);
+                } catch (error) {
+                    if (!controller.signal.aborted) {
+                        console.error('[SmileTrack] Error al buscar citas:', error);
+                    }
+                }
+            }, 300);
+        });
+
+        form.addEventListener('submit', () => {
+            clearTimeout(timer);
+            request?.abort();
+        });
+        return;
+    }
 
     searchInput?.addEventListener('input', debounce((event) => {
         searchQueryText = (event.target.value || '').toLowerCase();
@@ -1021,8 +1066,9 @@ const initializeGestionIntegralModule = async () => {
         setupModalCitaEventListeners();
         setupEstadoConfirmationModal();
 
+        setupSearchInputListener();
+
         if (!useSSR) {
-            setupSearchInputListener();
             setupFilterListeners();
 
             appointmentsList = await fetchAppointmentsFromApi();

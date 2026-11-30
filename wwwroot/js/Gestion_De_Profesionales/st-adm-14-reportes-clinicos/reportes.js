@@ -120,10 +120,9 @@ const initAlertModal = () => {
     };
 
     // Botones disparadores
-    document.querySelectorAll('.alert-trigger').forEach(button => {
-        button.addEventListener('click', () =>
-            openModal(button.dataset.alert, button.dataset.patient)
-        );
+    safeGetElement('reportesTbody')?.addEventListener('click', event => {
+        const button = event.target.closest('.alert-trigger');
+        if (button) openModal(button.dataset.alert, button.dataset.patient);
     });
 
     // Botón de cierre explícito
@@ -166,6 +165,7 @@ const initAlertModal = () => {
 const initReportesModule = () => {
     initMetricCounters();
     initAlertModal();
+    window.setupServerListSearch(safeGetElement('searchInput'), safeGetElement('reportesTbody'));
 };
 
 document.addEventListener('DOMContentLoaded', initReportesModule);

@@ -52,9 +52,10 @@ public sealed class PacienteService : IPacienteService
             if (!string.IsNullOrWhiteSpace(search))
             {
                 string texto = search.Trim();
+                var ignorarTildes = _context.Database.IsSqlServer();
                 query = query.Where(p =>
-                    p.Nombres.Contains(texto) ||
-                    p.Apellidos.Contains(texto) ||
+                    (ignorarTildes ? EF.Functions.Collate(p.Nombres, "Latin1_General_100_CI_AI") : p.Nombres).Contains(texto) ||
+                    (ignorarTildes ? EF.Functions.Collate(p.Apellidos, "Latin1_General_100_CI_AI") : p.Apellidos).Contains(texto) ||
                     p.Documento.Contains(texto) ||
                     _context.NotasClinicas.Any(n => n.IdCita != null &&
                         _context.Citas.Any(c => c.IdCita == n.IdCita && c.IdPaciente == p.IdPaciente) &&

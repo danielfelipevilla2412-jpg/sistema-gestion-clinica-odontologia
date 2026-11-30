@@ -35,6 +35,7 @@ public sealed class SqlServerDisposableIntegrationFactAttribute : FactAttribute
     }
 }
 
+[Collection("SmileTrack SQL Server")]
 public sealed class SqlServerRecordatorioCitaIntegrationTests
 {
     [SqlServerDisposableIntegrationFact]
@@ -105,6 +106,8 @@ public sealed class SqlServerRecordatorioCitaIntegrationTests
             Assert.Equal("enviado", stored.Estado);
             Assert.Equal(1, stored.Intentos);
             Assert.Null(stored.ReservaId);
+            Assert.Equal(1, await verification.Auditorias.CountAsync(a =>
+                a.TablaAfectada == "Cita" && a.IdRegistro == cita.IdCita && a.Accion == "EMAIL_RECORDATORIO"));
         }
         finally
         {
@@ -114,7 +117,7 @@ public sealed class SqlServerRecordatorioCitaIntegrationTests
                 var ids = await cleanup.Citas.AsNoTracking().Where(c => c.IdPaciente == paciente.IdPaciente)
                     .Select(c => c.IdCita).ToArrayAsync();
                 cleanup.RecordatoriosCita.RemoveRange(await cleanup.RecordatoriosCita.Where(r => ids.Contains(r.IdCita)).ToListAsync());
-                cleanup.Auditorias.RemoveRange(await cleanup.Auditorias.Where(a => ids.Contains(a.IdRegistro ?? 0)).ToListAsync());
+                cleanup.Auditorias.RemoveRange(await cleanup.Auditorias.Where(a => a.TablaAfectada == "Cita" && ids.Contains(a.IdRegistro ?? 0)).ToListAsync());
                 cleanup.Citas.RemoveRange(await cleanup.Citas.Where(c => c.IdPaciente == paciente.IdPaciente).ToListAsync());
                 cleanup.Pacientes.RemoveRange(await cleanup.Pacientes.Where(p => p.IdPaciente == paciente.IdPaciente).ToListAsync());
                 await cleanup.SaveChangesAsync();

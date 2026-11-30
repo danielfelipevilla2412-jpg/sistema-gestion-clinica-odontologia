@@ -61,7 +61,7 @@ List<SmileTrack_MVC.Models.Entities.Profesional> ?? new();
 }
 
     <!-- Contenido principal -->
-    <main class="main" id="main-content">
+    <main class="main" id="main-content" data-can-invoice="@(User.IsInRole("Recepcionista") ? "true" : "false")">
         <!-- Encabezado de página -->
         <header class="page-header">
             <div class="header-left">

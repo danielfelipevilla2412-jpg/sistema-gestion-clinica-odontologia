@@ -479,26 +479,16 @@ public class CitaService : ICitaService
                 IpOrigen = ipOrigen ?? "CitaService",
                 Fecha = ColombiaClock.Now
             });
+            AgregarNotificacionInternaCita(
+                idCita: cita.IdCita,
+                idPaciente: cita.IdPaciente,
+                tipo: "confirmacion",
+                titulo: "Cita agendada",
+                contenido: $"Tu cita fue agendada para el {cita.FechaHora:dd/MM/yyyy} a las {cita.FechaHora:HH:mm}.");
             await _context.SaveChangesAsync(ct);
 
             return cita;
-        }, ct);
-
-        // Las notificaciones permanecen fuera de la transacción de agenda.
-        try
-        {
-            await CrearNotificacionInternaCitaAsync(
-                idCita: citaCreada.IdCita,
-                idPaciente: citaCreada.IdPaciente,
-                tipo: "confirmacion",
-                titulo: "Cita agendada",
-                contenido: $"Tu cita fue agendada para el {citaCreada.FechaHora:dd/MM/yyyy} a las {citaCreada.FechaHora:HH:mm}.",
-                ct: ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "No se pudo crear la notificación de la cita {IdCita}.", citaCreada.IdCita);
-        }
+        }, ct, clearTrackerOnRetry: true);
 
         return citaCreada;
     }
@@ -525,103 +515,103 @@ public class CitaService : ICitaService
             throw new InvalidOperationException("El paciente seleccionado no es válido.");
         }
 
-        var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == id, ct);
-        if (cita is null)
-            return null;
-
-        string estadoAnteriorTexto = cita.Estado;
-        DateTime fechaHoraAnterior = cita.FechaHora;
-        bool fechaModificada = request.FechaHora != cita.FechaHora;
-        if (fechaModificada)
+        return await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
         {
-            await ValidarPermisoRecepcionAsync("reagendar", ct);
-            var actor = _httpContextAccessor?.HttpContext?.User;
-            if (actor?.IsInRole("Profesional") == true && !actor.IsInRole("Administrador"))
+            var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == id, ct);
+            if (cita is null)
+                return null;
+
+            string estadoAnteriorTexto = cita.Estado;
+            DateTime fechaHoraAnterior = cita.FechaHora;
+            bool fechaModificada = request.FechaHora != cita.FechaHora;
+            if (fechaModificada)
             {
-                if (!int.TryParse(actor.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var usuario)
-                    || usuario <= 0 || !cita.IdProfesional.HasValue
-                    || request.IdProfesional != cita.IdProfesional
-                    || !await _context.Profesionales.AnyAsync(p => p.IdProfesional == cita.IdProfesional && p.IdUsuario == usuario, ct))
-                    throw new InvalidOperationException("Solo puedes reagendar citas que tienes asignadas.");
+                await ValidarPermisoRecepcionAsync("reagendar", ct);
+                var actor = _httpContextAccessor?.HttpContext?.User;
+                if (actor?.IsInRole("Profesional") == true && !actor.IsInRole("Administrador"))
+                {
+                    if (!int.TryParse(actor.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var usuario)
+                        || usuario <= 0 || !cita.IdProfesional.HasValue
+                        || request.IdProfesional != cita.IdProfesional
+                        || !await _context.Profesionales.AnyAsync(p => p.IdProfesional == cita.IdProfesional && p.IdUsuario == usuario, ct))
+                        throw new InvalidOperationException("Solo puedes reagendar citas que tienes asignadas.");
 
-                if (!await PermisoReagendamiento.PermitidoAsync(_context, ct, profesional: true))
-                    throw new InvalidOperationException("El rol Profesional no tiene permiso para reagendar citas.");
+                    if (!await PermisoReagendamiento.PermitidoAsync(_context, ct, profesional: true))
+                        throw new InvalidOperationException("El rol Profesional no tiene permiso para reagendar citas.");
+                }
             }
-        }
-        if (fechaModificada &&
-            (cita.FechaHora < ColombiaClock.Now ||
-             EstadoCitaHelper.EsEstadoFinal(cita.Estado) ||
-             NormalizarEstado(cita.Estado) is "cancelada" or "no_asistida" or "rechazada"))
-        {
-            throw new InvalidOperationException(
-                "No se puede reprogramar una cita cuyo horario original ya pasó o cuyo estado es definitivo.");
-        }
+            if (fechaModificada &&
+                (cita.FechaHora < ColombiaClock.Now ||
+                 EstadoCitaHelper.EsEstadoFinal(cita.Estado) ||
+                 NormalizarEstado(cita.Estado) is "cancelada" or "no_asistida" or "rechazada"))
+            {
+                throw new InvalidOperationException(
+                    "No se puede reprogramar una cita cuyo horario original ya pasó o cuyo estado es definitivo.");
+            }
 
-        EstadoCita? estadoSolicitado = null;
-        if (request.IdEstado is > 0)
-        {
-            estadoSolicitado = await _context.EstadosCita.AsNoTracking()
-                .FirstOrDefaultAsync(e => e.IdEstado == request.IdEstado.Value, ct);
-        }
-        else if (!string.IsNullOrWhiteSpace(request.Estado))
-        {
-            string estadoTexto = request.Estado.Trim();
-            estadoSolicitado = await ResolverEstadoCatalogoAsync(estadoTexto, ct);
-        }
+            EstadoCita? estadoSolicitado = null;
+            if (request.IdEstado is > 0)
+            {
+                estadoSolicitado = await _context.EstadosCita.AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.IdEstado == request.IdEstado.Value, ct);
+            }
+            else if (!string.IsNullOrWhiteSpace(request.Estado))
+            {
+                string estadoTexto = request.Estado.Trim();
+                estadoSolicitado = await ResolverEstadoCatalogoAsync(estadoTexto, ct);
+            }
 
-        if ((request.IdEstado is > 0 || !string.IsNullOrWhiteSpace(request.Estado)) && estadoSolicitado is null)
-            throw new InvalidOperationException("El estado de la cita no es válido.");
+            if ((request.IdEstado is > 0 || !string.IsNullOrWhiteSpace(request.Estado)) && estadoSolicitado is null)
+                throw new InvalidOperationException("El estado de la cita no es válido.");
 
-        if (estadoSolicitado is not null)
-        {
-            string estadoActual = NormalizarEstado(cita.Estado);
-            string estadoNuevo = NormalizarEstado(estadoSolicitado.NombreEstado);
-            if (estadoActual != estadoNuevo && estadoNuevo == "cancelada")
-                await ValidarPermisoRecepcionAsync("cancelar", ct);
-            if (estadoActual != estadoNuevo && !EstadoCitaHelper.IsTransitionAllowed(estadoActual, estadoNuevo))
-                throw new InvalidOperationException(EstadoCitaHelper.ConstruirMensajeTransicionNoPermitida(estadoActual, estadoNuevo));
-        }
+            if (estadoSolicitado is not null)
+            {
+                string estadoActual = NormalizarEstado(cita.Estado);
+                string estadoNuevo = NormalizarEstado(estadoSolicitado.NombreEstado);
+                if (estadoActual != estadoNuevo && estadoNuevo == "cancelada")
+                    await ValidarPermisoRecepcionAsync("cancelar", ct);
+                if (estadoActual != estadoNuevo && !EstadoCitaHelper.IsTransitionAllowed(estadoActual, estadoNuevo))
+                    throw new InvalidOperationException(EstadoCitaHelper.ConstruirMensajeTransicionNoPermitida(estadoActual, estadoNuevo));
+            }
 
-        if (request.IdProfesional is <= 0 ||
-            !await _context.Profesionales.AnyAsync(p => p.IdProfesional == request.IdProfesional && p.Estado == "activo", ct))
-        {
-            throw new InvalidOperationException("El profesional seleccionado no es válido.");
-        }
+            if (request.IdProfesional is <= 0 ||
+                !await _context.Profesionales.AnyAsync(p => p.IdProfesional == request.IdProfesional && p.Estado == "activo", ct))
+            {
+                throw new InvalidOperationException("El profesional seleccionado no es válido.");
+            }
 
-        if (request.IdServicio is <= 0 ||
-            !await _context.Servicios.AnyAsync(s => s.IdServicio == request.IdServicio && s.Estado == "activo", ct))
-        {
-            throw new InvalidOperationException("El servicio seleccionado no es válido.");
-        }
+            if (request.IdServicio is <= 0 ||
+                !await _context.Servicios.AnyAsync(s => s.IdServicio == request.IdServicio && s.Estado == "activo", ct))
+            {
+                throw new InvalidOperationException("El servicio seleccionado no es válido.");
+            }
 
-        if (request.IdConsultorio is <= 0 ||
-            !await _context.Consultorios.AnyAsync(c => c.IdConsultorio == request.IdConsultorio && (c.Estado == "disponible" || c.Estado == "activo"), ct))
-        {
-            throw new InvalidOperationException("El consultorio seleccionado no está disponible.");
-        }
+            if (request.IdConsultorio is <= 0 ||
+                !await _context.Consultorios.AnyAsync(c => c.IdConsultorio == request.IdConsultorio && (c.Estado == "disponible" || c.Estado == "activo"), ct))
+            {
+                throw new InvalidOperationException("El consultorio seleccionado no está disponible.");
+            }
 
-        if (request.FechaHora < ColombiaClock.Now.AddMinutes(-5))
-        {
-            throw new InvalidOperationException("No se puede mover la cita a un horario pasado.");
-        }
+            if (request.FechaHora < ColombiaClock.Now.AddMinutes(-5))
+            {
+                throw new InvalidOperationException("No se puede mover la cita a un horario pasado.");
+            }
 
-        // ── Validación de horario de atención clínica (C-05) ─────────────
-        int duracion = await _disponibilidad.ObtenerDuracionServicioAsync(request.IdServicio!.Value, ct);
-        var (horarioValido, mensajeHorario) = await ValidarHorarioClinicaAsync(request.FechaHora, duracion, ct);
-        if (!horarioValido)
-            throw new CitaConflictException(mensajeHorario!);
+            // ── Validación de horario de atención clínica (C-05) ─────────────
+            int duracion = await _disponibilidad.ObtenerDuracionServicioAsync(request.IdServicio!.Value, ct);
+            var (horarioValido, mensajeHorario) = await ValidarHorarioClinicaAsync(request.FechaHora, duracion, ct);
+            if (!horarioValido)
+                throw new CitaConflictException(mensajeHorario!);
 
-        var disponibilidad = await _disponibilidad.ValidarDisponibilidadProfesionalAsync(
-            request.IdProfesional!.Value,
-            request.IdServicio!.Value,
-            request.FechaHora,
-            duracion,
-            ct);
-        if (!disponibilidad.EsValida)
-            throw new CitaConflictException(disponibilidad.Mensaje!);
+            var disponibilidad = await _disponibilidad.ValidarDisponibilidadProfesionalAsync(
+                request.IdProfesional!.Value,
+                request.IdServicio!.Value,
+                request.FechaHora,
+                duracion,
+                ct);
+            if (!disponibilidad.EsValida)
+                throw new CitaConflictException(disponibilidad.Mensaje!);
 
-        var citaActualizada = await ExecuteWithSerializableTransactionAsync(async () =>
-        {
             var conflicto = await VerificarConflictoCompletoAsync(
                 request.IdProfesional!.Value,
                 request.IdPaciente,
@@ -717,9 +707,7 @@ public class CitaService : ICitaService
             });
             await _context.SaveChangesAsync(ct);
             return cita;
-        }, ct);
-
-        return citaActualizada;
+        }, ct, clearTrackerOnRetry: true);
     }
 
     // =========================================================================
@@ -729,142 +717,144 @@ public class CitaService : ICitaService
     public async Task<Cita?> CambiarEstadoAsync(int id, string nuevoEstado, int? idUsuarioActor = null, CancellationToken ct = default,
         string? ipOrigen = null)
     {
-        var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == id, ct);
-        if (cita is null)
-            return null;
-
-        string estadoActual = NormalizarEstado(cita.Estado);
-        string estadoNuevo = NormalizarEstado(nuevoEstado);
-        if (estadoNuevo == "cancelada" && NormalizarEstado(cita.Estado) != estadoNuevo)
-            await ValidarPermisoRecepcionAsync("cancelar", ct);
-
-        if ((estadoNuevo is "en_proceso" or "atendida") &&
-            (estadoNuevo == "atendida" ? cita.FechaHora.Date > ColombiaClock.Today : cita.FechaHora > ColombiaClock.Now))
+        return await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
         {
-            throw new InvalidOperationException(
-                "La atención solo puede iniciarse o finalizarse desde el día programado y a partir de la hora de la cita.");
-        }
+            var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == id, ct);
+            if (cita is null)
+                return null;
 
-        if (string.IsNullOrWhiteSpace(estadoNuevo) || !EstadoCitaHelper.IsTransitionAllowed(estadoActual, estadoNuevo))
-            throw new InvalidOperationException(EstadoCitaHelper.ConstruirMensajeTransicionNoPermitida(estadoActual, estadoNuevo));
+            string estadoActual = NormalizarEstado(cita.Estado);
+            string estadoNuevo = NormalizarEstado(nuevoEstado);
+            if (estadoNuevo == "cancelada" && NormalizarEstado(cita.Estado) != estadoNuevo)
+                await ValidarPermisoRecepcionAsync("cancelar", ct);
 
-        if (estadoNuevo is "confirmada" or "en_sala_de_espera" or "en_proceso")
-        {
-            if (!cita.IdProfesional.HasValue || cita.IdProfesional.Value <= 0)
-                throw new InvalidOperationException("No se puede confirmar o iniciar la atención de una cita sin profesional asignado.");
-
-            if (!cita.IdConsultorio.HasValue || cita.IdConsultorio.Value <= 0)
-                throw new InvalidOperationException("No se puede confirmar o iniciar la atención de una cita sin consultorio asignado.");
-        }
-
-        if (estadoNuevo is "en_proceso" && cita.FechaHora > ColombiaClock.Now)
-            throw new InvalidOperationException("La atención solo puede iniciarse el día programado y cuando llegue la hora programada de la cita.");
-
-        if (estadoNuevo == "atendida" && cita.FechaHora.Date > ColombiaClock.Today)
-            throw new InvalidOperationException("Solo se puede marcar la cita como atendida desde el día programado o después.");
-        if (estadoNuevo == "no_asistida" && cita.FechaHora > ColombiaClock.Now)
-            throw new InvalidOperationException("No se puede marcar la cita como no asistida antes de la hora programada en el día programado.");
-        // REGLA DE NEGOCIO:
-        // Una cita no puede confirmarse sin un profesional asignado.
-        if (estadoNuevo == "confirmada" && cita.IdProfesional is null or <= 0)
-        {
-            throw new InvalidOperationException(
-                "No se puede confirmar una cita sin un profesional asignado.");
-        }
-        var estadosCatalogo = await _context.EstadosCita
-            .AsNoTracking()
-            .ToListAsync(ct);
-        var estadoDestino = estadosCatalogo.FirstOrDefault(e =>
-            NormalizarEstado(e.NombreEstado) == estadoNuevo);
-
-        if (estadoDestino is null)
-            throw new InvalidOperationException("El estado seleccionado no existe en el catálogo de estados de citas.");
-
-        // Guardar el estado anterior antes de actualizar la entidad.
-        string estadoAnteriorTexto = cita.Estado;
-        int? idEstadoAnterior = cita.IdEstado;
-        bool eraRecordable = EsEstadoRecordable(estadoAnteriorTexto);
-
-        cita.IdEstado = estadoDestino.IdEstado;
-        cita.Estado = estadoDestino.NombreEstado;
-        bool nuevaProgramacion = !eraRecordable && EsEstadoRecordable(cita.Estado);
-        if (nuevaProgramacion)
-            cita.NuevaProgramacion();
-        await SincronizarRecordatoriosAsync(cita, nuevaProgramacion, ct);
-        if (estadoNuevo == "en_proceso")
-        {
-            var asistencia = await _context.AsistenciasProcedimiento
-                .FirstOrDefaultAsync(a => a.IdCita == cita.IdCita, ct);
-            if (asistencia is null)
+            if ((estadoNuevo is "en_proceso" or "atendida") &&
+                (estadoNuevo == "atendida" ? cita.FechaHora.Date > ColombiaClock.Today : cita.FechaHora > ColombiaClock.Now))
             {
-                asistencia = new AsistenciaProcedimiento
+                throw new InvalidOperationException(
+                    "La atención solo puede iniciarse o finalizarse desde el día programado y a partir de la hora de la cita.");
+            }
+
+            if (string.IsNullOrWhiteSpace(estadoNuevo) || !EstadoCitaHelper.IsTransitionAllowed(estadoActual, estadoNuevo))
+                throw new InvalidOperationException(EstadoCitaHelper.ConstruirMensajeTransicionNoPermitida(estadoActual, estadoNuevo));
+
+            if (estadoNuevo is "confirmada" or "en_sala_de_espera" or "en_proceso")
+            {
+                if (!cita.IdProfesional.HasValue || cita.IdProfesional.Value <= 0)
+                    throw new InvalidOperationException("No se puede confirmar o iniciar la atención de una cita sin profesional asignado.");
+
+                if (!cita.IdConsultorio.HasValue || cita.IdConsultorio.Value <= 0)
+                    throw new InvalidOperationException("No se puede confirmar o iniciar la atención de una cita sin consultorio asignado.");
+            }
+
+            if (estadoNuevo is "en_proceso" && cita.FechaHora > ColombiaClock.Now)
+                throw new InvalidOperationException("La atención solo puede iniciarse el día programado y cuando llegue la hora programada de la cita.");
+
+            if (estadoNuevo == "atendida" && cita.FechaHora.Date > ColombiaClock.Today)
+                throw new InvalidOperationException("Solo se puede marcar la cita como atendida desde el día programado o después.");
+            if (estadoNuevo == "no_asistida" && cita.FechaHora > ColombiaClock.Now)
+                throw new InvalidOperationException("No se puede marcar la cita como no asistida antes de la hora programada en el día programado.");
+            // REGLA DE NEGOCIO:
+            // Una cita no puede confirmarse sin un profesional asignado.
+            if (estadoNuevo == "confirmada" && cita.IdProfesional is null or <= 0)
+            {
+                throw new InvalidOperationException(
+                    "No se puede confirmar una cita sin un profesional asignado.");
+            }
+            var estadosCatalogo = await _context.EstadosCita
+                .AsNoTracking()
+                .ToListAsync(ct);
+            var estadoDestino = estadosCatalogo.FirstOrDefault(e =>
+                NormalizarEstado(e.NombreEstado) == estadoNuevo);
+
+            if (estadoDestino is null)
+                throw new InvalidOperationException("El estado seleccionado no existe en el catálogo de estados de citas.");
+
+            // Guardar el estado anterior antes de actualizar la entidad.
+            string estadoAnteriorTexto = cita.Estado;
+            int? idEstadoAnterior = cita.IdEstado;
+            bool eraRecordable = EsEstadoRecordable(estadoAnteriorTexto);
+
+            cita.IdEstado = estadoDestino.IdEstado;
+            cita.Estado = estadoDestino.NombreEstado;
+            bool nuevaProgramacion = !eraRecordable && EsEstadoRecordable(cita.Estado);
+            if (nuevaProgramacion)
+                cita.NuevaProgramacion();
+            await SincronizarRecordatoriosAsync(cita, nuevaProgramacion, ct);
+            if (estadoNuevo == "en_proceso")
+            {
+                var asistencia = await _context.AsistenciasProcedimiento
+                    .FirstOrDefaultAsync(a => a.IdCita == cita.IdCita, ct);
+                if (asistencia is null)
                 {
-                    IdCita = cita.IdCita,
-                    Inicio = ColombiaClock.Now,
-                    ActualizadoEn = ColombiaClock.Now
-                };
-                _context.AsistenciasProcedimiento.Add(asistencia);
+                    asistencia = new AsistenciaProcedimiento
+                    {
+                        IdCita = cita.IdCita,
+                        Inicio = ColombiaClock.Now,
+                        ActualizadoEn = ColombiaClock.Now
+                    };
+                    _context.AsistenciasProcedimiento.Add(asistencia);
+                }
+                else if (asistencia.Inicio == default)
+                {
+                    asistencia.Inicio = ColombiaClock.Now;
+                    asistencia.ActualizadoEn = ColombiaClock.Now;
+                }
             }
-            else if (asistencia.Inicio == default)
-            {
-                asistencia.Inicio = ColombiaClock.Now;
-                asistencia.ActualizadoEn = ColombiaClock.Now;
-            }
-        }
 
-        _context.CitasHistorialEstado.Add(new CitaHistorialEstado
-        {
-            IdCita = cita.IdCita,
-            IdEstado = cita.IdEstado,
-            EstadoTexto = cita.Estado,
-            IdUsuario = idUsuarioActor,
-            Motivo = $"Estado cambiado de '{estadoAnteriorTexto}' a '{cita.Estado}'",
-            FechaCambio = ColombiaClock.Now
-        });
-        _context.Auditorias.Add(new Auditoria
-        {
-            Accion = "UPDATE",
-            TablaAfectada = "Cita",
-            IdRegistro = cita.IdCita,
-            Descripcion = LimitarDescripcionAuditoria($"Estado cambiado de '{estadoAnteriorTexto}' a '{cita.Estado}'."),
-            DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(new
+            _context.CitasHistorialEstado.Add(new CitaHistorialEstado
             {
-                IdEstado = idEstadoAnterior,
-                Estado = estadoAnteriorTexto
-            }),
-            DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
-            {
+                IdCita = cita.IdCita,
                 IdEstado = cita.IdEstado,
-                Estado = cita.Estado
-            }),
-            IdUsuario = idUsuarioActor,
-            IpOrigen = ipOrigen ?? "CitaService",
-            Fecha = ColombiaClock.Now
-        });
-        await _context.SaveChangesAsync(ct);
-
-        // ── Notificación interna al paciente (solo estados relevantes) ───────
-        string estadoNormalizado = NormalizarEstado(cita.Estado);
-        if (estadoNormalizado is "confirmada" or "cancelada" or "atendida" or "no_asistida")
-        {
-            string tituloNotif = estadoNormalizado switch
+                EstadoTexto = cita.Estado,
+                IdUsuario = idUsuarioActor,
+                Motivo = $"Estado cambiado de '{estadoAnteriorTexto}' a '{cita.Estado}'",
+                FechaCambio = ColombiaClock.Now
+            });
+            _context.Auditorias.Add(new Auditoria
             {
-                "confirmada" => "Cita confirmada",
-                "cancelada" => "Cita cancelada",
-                "atendida" => "Cita completada",
-                "no_asistida" => "Inasistencia registrada",
-                _ => "Actualización de tu cita"
-            };
-            await CrearNotificacionInternaCitaAsync(
-                idCita: cita.IdCita,
-                idPaciente: cita.IdPaciente,
-                tipo: "cambio_estado",
-                titulo: tituloNotif,
-                contenido: $"El estado de tu cita del {cita.FechaHora:dd/MM/yyyy} a las {cita.FechaHora:HH:mm} cambió a '{cita.Estado}'.",
-                ct: ct);
-        }
+                Accion = "UPDATE",
+                TablaAfectada = "Cita",
+                IdRegistro = cita.IdCita,
+                Descripcion = LimitarDescripcionAuditoria($"Estado cambiado de '{estadoAnteriorTexto}' a '{cita.Estado}'."),
+                DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    IdEstado = idEstadoAnterior,
+                    Estado = estadoAnteriorTexto
+                }),
+                DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    IdEstado = cita.IdEstado,
+                    Estado = cita.Estado
+                }),
+                IdUsuario = idUsuarioActor,
+                IpOrigen = ipOrigen ?? "CitaService",
+                Fecha = ColombiaClock.Now
+            });
 
-        return cita;
+            // ── Notificación interna al paciente (solo estados relevantes) ───────
+            string estadoNormalizado = NormalizarEstado(cita.Estado);
+            if (estadoNormalizado is "confirmada" or "cancelada" or "atendida" or "no_asistida")
+            {
+                string tituloNotif = estadoNormalizado switch
+                {
+                    "confirmada" => "Cita confirmada",
+                    "cancelada" => "Cita cancelada",
+                    "atendida" => "Cita completada",
+                    "no_asistida" => "Inasistencia registrada",
+                    _ => "Actualización de tu cita"
+                };
+                AgregarNotificacionInternaCita(
+                    idCita: cita.IdCita,
+                    idPaciente: cita.IdPaciente,
+                    tipo: "cambio_estado",
+                    titulo: tituloNotif,
+                    contenido: $"El estado de tu cita del {cita.FechaHora:dd/MM/yyyy} a las {cita.FechaHora:HH:mm} cambió a '{cita.Estado}'.");
+            }
+
+            await _context.SaveChangesAsync(ct);
+            return cita;
+        }, ct, clearTrackerOnRetry: true);
     }
 
     // =========================================================================
@@ -915,106 +905,112 @@ public class CitaService : ICitaService
         string? ipOrigen = null)
     {
         await ValidarPermisoRecepcionAsync("cancelar", ct);
-        var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == id, ct);
-        if (cita is null)
+        var citaCancelada = await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
+        {
+            var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == id, ct);
+            if (cita is null)
+                return null;
+
+            if (EstadoCitaHelper.EsEstadoCancelado(cita.Estado))
+                throw new InvalidOperationException("La cita ya está cancelada.");
+            if (EstadoCitaHelper.EsEstadoFinal(cita.Estado))
+                throw new InvalidOperationException("No se puede cancelar una cita que ya fue finalizada.");
+
+            if (cita.FechaHora <= ColombiaClock.Now)
+                throw new InvalidOperationException("La cita no puede cancelarse porque su fecha y hora anterior ya ha vencido.");
+
+            if (anticipacionMinima.HasValue && cita.FechaHora - ColombiaClock.Now < anticipacionMinima.Value)
+                throw new InvalidOperationException(
+                    $"No es posible cancelar citas con menos de {anticipacionMinima.Value.TotalHours:0} horas de anticipación.");
+
+            // Guardar estado anterior ANTES de la cancelación
+            string estadoAnteriorCancelar = cita.Estado;
+            int? idEstadoAnteriorCancelar = cita.IdEstado;
+            int idPacienteCancelar = cita.IdPaciente;
+            DateTime fechaHoraCancelar = cita.FechaHora;
+
+            // RN-23: motivo obligatorio, mínimo 5 y máximo 500 caracteres
+            var motivoCancelacion = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+            if (string.IsNullOrWhiteSpace(motivoCancelacion))
+                throw new InvalidOperationException("El motivo de cancelación es obligatorio (RN-23). Debe indicar la razón de la cancelación.");
+            if (motivoCancelacion.Length < 5)
+                throw new InvalidOperationException("El motivo de cancelación debe tener al menos 5 caracteres.");
+            if (motivoCancelacion.Length > 500)
+                throw new InvalidOperationException("El motivo de cancelación no puede superar 500 caracteres.");
+
+            cita.MotivoCancelacion = motivoCancelacion;
+
+            var estadoCancelada = await _context.EstadosCita.FirstOrDefaultAsync(e => e.NombreEstado.ToLower() == "cancelada", ct);
+            if (estadoCancelada is not null)
+            {
+                cita.IdEstado = estadoCancelada.IdEstado;
+                cita.Estado = estadoCancelada.NombreEstado;
+            }
+            else
+            {
+                cita.Estado = "Cancelada";
+            }
+
+            await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: false, ct);
+
+            string motivoHistorial = $"Cita cancelada (estado anterior: '{estadoAnteriorCancelar}', motivo: '{motivoCancelacion}')";
+            AgregarHistorialEstado(cita, idUsuarioActor, motivoHistorial);
+            _context.Auditorias.Add(new Auditoria
+            {
+                Accion = "UPDATE",
+                TablaAfectada = "Cita",
+                IdRegistro = cita.IdCita,
+                Descripcion = LimitarDescripcionAuditoria($"Cita cancelada. Motivo: {motivoCancelacion}"),
+                DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    IdEstado = idEstadoAnteriorCancelar,
+                    Estado = estadoAnteriorCancelar,
+                    cita.FechaHora,
+                    cita.IdPaciente,
+                    cita.IdProfesional,
+                    cita.IdServicio,
+                    cita.IdConsultorio
+                }),
+                DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    IdEstado = cita.IdEstado,
+                    Estado = cita.Estado,
+                    cita.FechaHora,
+                    cita.IdPaciente,
+                    cita.IdProfesional,
+                    cita.IdServicio,
+                    cita.IdConsultorio,
+                    MotivoCancelacion = motivoCancelacion
+                }),
+                IdUsuario = idUsuarioActor,
+                IpOrigen = ipOrigen ?? "CitaService",
+                Fecha = ColombiaClock.Now
+            });
+
+            // ── Notificación interna de cancelación al paciente ──────────────────
+            AgregarNotificacionInternaCita(
+                idCita: cita.IdCita,
+                idPaciente: idPacienteCancelar,
+                tipo: "cancelacion",
+                titulo: "Cita cancelada",
+                contenido: $"Tu cita del {fechaHoraCancelar:dd/MM/yyyy} a las {fechaHoraCancelar:HH:mm} ha sido cancelada. Motivo: {motivoCancelacion}");
+
+            await _context.SaveChangesAsync(ct);
+
+            await AsignarFranjaLiberadaAsync(
+                idServicio: cita.IdServicio,
+                idProfesional: cita.IdProfesional,
+                fechaHoraLiberada: fechaHoraCancelar,
+                ct: ct);
+            return cita;
+        }, ct, clearTrackerOnRetry: true);
+
+        if (citaCancelada is null)
             return false;
-
-        if (EstadoCitaHelper.EsEstadoCancelado(cita.Estado))
-            throw new InvalidOperationException("La cita ya está cancelada.");
-        if (EstadoCitaHelper.EsEstadoFinal(cita.Estado))
-            throw new InvalidOperationException("No se puede cancelar una cita que ya fue finalizada.");
-
-        if (cita.FechaHora <= ColombiaClock.Now)
-            throw new InvalidOperationException("La cita no puede cancelarse porque su fecha y hora anterior ya ha vencido.");
-
-        if (anticipacionMinima.HasValue && cita.FechaHora - ColombiaClock.Now < anticipacionMinima.Value)
-            throw new InvalidOperationException(
-                $"No es posible cancelar citas con menos de {anticipacionMinima.Value.TotalHours:0} horas de anticipación.");
-
-        // Guardar estado anterior ANTES de la cancelación
-        string estadoAnteriorCancelar = cita.Estado;
-        int? idEstadoAnteriorCancelar = cita.IdEstado;
-        int idPacienteCancelar = cita.IdPaciente;
-        DateTime fechaHoraCancelar = cita.FechaHora;
-
-        // RN-23: motivo obligatorio, mínimo 5 y máximo 500 caracteres
-        var motivoCancelacion = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
-        if (string.IsNullOrWhiteSpace(motivoCancelacion))
-            throw new InvalidOperationException("El motivo de cancelación es obligatorio (RN-23). Debe indicar la razón de la cancelación.");
-        if (motivoCancelacion.Length < 5)
-            throw new InvalidOperationException("El motivo de cancelación debe tener al menos 5 caracteres.");
-        if (motivoCancelacion.Length > 500)
-            throw new InvalidOperationException("El motivo de cancelación no puede superar 500 caracteres.");
-
-        cita.MotivoCancelacion = motivoCancelacion;
-
-        var estadoCancelada = await _context.EstadosCita.FirstOrDefaultAsync(e => e.NombreEstado.ToLower() == "cancelada", ct);
-        if (estadoCancelada is not null)
-        {
-            cita.IdEstado = estadoCancelada.IdEstado;
-            cita.Estado = estadoCancelada.NombreEstado;
-        }
-        else
-        {
-            cita.Estado = "Cancelada";
-        }
-
-        await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: false, ct);
-
-        string motivoHistorial = $"Cita cancelada (estado anterior: '{estadoAnteriorCancelar}', motivo: '{motivoCancelacion}')";
-        AgregarHistorialEstado(cita, idUsuarioActor, motivoHistorial);
-        _context.Auditorias.Add(new Auditoria
-        {
-            Accion = "UPDATE",
-            TablaAfectada = "Cita",
-            IdRegistro = cita.IdCita,
-            Descripcion = LimitarDescripcionAuditoria($"Cita cancelada. Motivo: {motivoCancelacion}"),
-            DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                IdEstado = idEstadoAnteriorCancelar,
-                Estado = estadoAnteriorCancelar,
-                cita.FechaHora,
-                cita.IdPaciente,
-                cita.IdProfesional,
-                cita.IdServicio,
-                cita.IdConsultorio
-            }),
-            DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                IdEstado = cita.IdEstado,
-                Estado = cita.Estado,
-                cita.FechaHora,
-                cita.IdPaciente,
-                cita.IdProfesional,
-                cita.IdServicio,
-                cita.IdConsultorio,
-                MotivoCancelacion = motivoCancelacion
-            }),
-            IdUsuario = idUsuarioActor,
-            IpOrigen = ipOrigen ?? "CitaService",
-            Fecha = ColombiaClock.Now
-        });
-        await _context.SaveChangesAsync(ct);
-
-        // ── Notificación interna de cancelación al paciente ──────────────────
-        await CrearNotificacionInternaCitaAsync(
-            idCita: cita.IdCita,
-            idPaciente: idPacienteCancelar,
-            tipo: "cancelacion",
-            titulo: "Cita cancelada",
-            contenido: $"Tu cita del {fechaHoraCancelar:dd/MM/yyyy} a las {fechaHoraCancelar:HH:mm} ha sido cancelada. Motivo: {motivoCancelacion}",
-            ct: ct);
-
-        // ── Notificación a pacientes en Lista de Espera ──────────────────────
-        await NotificarListaEsperaFranjaLiberadaAsync(
-            idServicio: cita.IdServicio,
-            idProfesional: cita.IdProfesional,
-            fechaHoraLiberada: fechaHoraCancelar,
-            ct: ct);
 
         // M3 (RN-29): Intentar envío de correo al paciente al cancelar.
         // Una falla de correo NO revierte la cancelación — solo se registra como advertencia.
-        await EnviarCorreoCancelacionAsync(cita.IdCita, fechaHoraCancelar, motivoCancelacion!, ct);
+        await EnviarCorreoCancelacionAsync(citaCancelada.IdCita, citaCancelada.FechaHora, citaCancelada.MotivoCancelacion!, ct);
 
         return true;
     }
@@ -1144,14 +1140,12 @@ public class CitaService : ICitaService
 
         _context.Citas.Add(cita);
         AgregarHistorialEstado(cita, idUsuarioActor, "Solicitud móvil registrada sin reservar recursos.");
-        await _context.SaveChangesAsync(ct);
-        await CrearNotificacionInternaCitaAsync(
-            cita.IdCita,
-            idPaciente,
-            "cita_solicitada",
-            "Solicitud de cita registrada",
-            $"Tu solicitud para el {fechaHora:dd/MM/yyyy} a las {fechaHora:HH:mm} quedó pendiente de confirmación.",
-            ct);
+        AgregarNotificacionInternaCita(
+            idCita: cita.IdCita,
+            idPaciente: idPaciente,
+            tipo: "cita_solicitada",
+            titulo: "Solicitud de cita registrada",
+            contenido: $"Tu solicitud para el {fechaHora:dd/MM/yyyy} a las {fechaHora:HH:mm} quedó pendiente de confirmación.");
         await _context.SaveChangesAsync(ct);
         return cita;
     }
@@ -1306,62 +1300,64 @@ public class CitaService : ICitaService
         if (motivoNormalizado.Length < 5 || motivoNormalizado.Length > 500)
             throw new InvalidOperationException("El motivo del rechazo debe tener entre 5 y 500 caracteres.");
 
-        var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == idCita, ct);
-        if (cita is null)
-            return null;
-        if (NormalizarEstado(cita.Estado) is not ("solicitada" or "pendiente"))
-            throw new InvalidOperationException("Solo se pueden rechazar solicitudes que aún están pendientes de revisión.");
+        return await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
+        {
+            var cita = await _context.Citas.FirstOrDefaultAsync(c => c.IdCita == idCita, ct);
+            if (cita is null)
+                return null;
+            if (NormalizarEstado(cita.Estado) is not ("solicitada" or "pendiente"))
+                throw new InvalidOperationException("Solo se pueden rechazar solicitudes que aún están pendientes de revisión.");
 
-        var datosAnteriores = new
-        {
-            cita.IdEstado,
-            cita.Estado,
-            cita.IdPaciente,
-            cita.IdServicio,
-            cita.IdProfesionalPreferido,
-            cita.FechaHora
-        };
-        var estadoRechazada = await _context.EstadosCita
-            .AsNoTracking()
-            .FirstOrDefaultAsync(e => e.NombreEstado.ToLower() == "rechazada", ct);
-        cita.Estado = estadoRechazada?.NombreEstado ?? "Rechazada";
-        cita.IdEstado = estadoRechazada?.IdEstado;
-        await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: false, ct);
-        AgregarHistorialEstado(
-            cita,
-            idUsuarioActor,
-            $"Solicitud rechazada. Motivo: {motivoNormalizado}");
-        _context.Auditorias.Add(new Auditoria
-        {
-            Accion = "UPDATE",
-            TablaAfectada = "Cita",
-            IdRegistro = cita.IdCita,
-            Descripcion = LimitarDescripcionAuditoria($"Solicitud de cita rechazada. Motivo: {motivoNormalizado}"),
-            DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(datosAnteriores),
-            DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
+            var datosAnteriores = new
             {
                 cita.IdEstado,
                 cita.Estado,
                 cita.IdPaciente,
                 cita.IdServicio,
                 cita.IdProfesionalPreferido,
-                cita.FechaHora,
-                MotivoRechazo = motivoNormalizado
-            }),
-            IdUsuario = idUsuarioActor,
-            IpOrigen = ipOrigen ?? "CitaService",
-            Fecha = ColombiaClock.Now
-        });
-        await _context.SaveChangesAsync(ct);
-        await CrearNotificacionInternaCitaAsync(
-            cita.IdCita,
-            cita.IdPaciente,
-            "cita_rechazada",
-            "Solicitud de cita rechazada",
-            $"Tu solicitud de cita para el {cita.FechaHora:dd/MM/yyyy} fue rechazada. Motivo: {motivoNormalizado}",
-            ct);
-        _logger.LogInformation("Solicitud de cita {IdCita} rechazada por usuario {IdUsuario}.", cita.IdCita, idUsuarioActor);
-        return cita;
+                cita.FechaHora
+            };
+            var estadoRechazada = await _context.EstadosCita
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.NombreEstado.ToLower() == "rechazada", ct);
+            cita.Estado = estadoRechazada?.NombreEstado ?? "Rechazada";
+            cita.IdEstado = estadoRechazada?.IdEstado;
+            await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: false, ct);
+            AgregarHistorialEstado(
+                cita,
+                idUsuarioActor,
+                $"Solicitud rechazada. Motivo: {motivoNormalizado}");
+            _context.Auditorias.Add(new Auditoria
+            {
+                Accion = "UPDATE",
+                TablaAfectada = "Cita",
+                IdRegistro = cita.IdCita,
+                Descripcion = LimitarDescripcionAuditoria($"Solicitud de cita rechazada. Motivo: {motivoNormalizado}"),
+                DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(datosAnteriores),
+                DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    cita.IdEstado,
+                    cita.Estado,
+                    cita.IdPaciente,
+                    cita.IdServicio,
+                    cita.IdProfesionalPreferido,
+                    cita.FechaHora,
+                    MotivoRechazo = motivoNormalizado
+                }),
+                IdUsuario = idUsuarioActor,
+                IpOrigen = ipOrigen ?? "CitaService",
+                Fecha = ColombiaClock.Now
+            });
+            AgregarNotificacionInternaCita(
+                cita.IdCita,
+                cita.IdPaciente,
+                "cita_rechazada",
+                "Solicitud de cita rechazada",
+                $"Tu solicitud de cita para el {cita.FechaHora:dd/MM/yyyy} fue rechazada. Motivo: {motivoNormalizado}");
+            await _context.SaveChangesAsync(ct);
+            _logger.LogInformation("Solicitud de cita {IdCita} rechazada por usuario {IdUsuario}.", cita.IdCita, idUsuarioActor);
+            return cita;
+        }, ct, clearTrackerOnRetry: true);
     }
 
     // =========================================================================
@@ -1517,7 +1513,7 @@ public class CitaService : ICitaService
             });
             await _context.SaveChangesAsync(ct);
             return cita;
-        }, ct);
+        }, ct, clearTrackerOnRetry: true);
 
         if (confirmada is null)
             return null;
@@ -1525,17 +1521,17 @@ public class CitaService : ICitaService
         // Notificar al paciente por correo si hay servicio de email configurado
         if (_emailService is not null && confirmada.Paciente is not null && !string.IsNullOrWhiteSpace(confirmada.Paciente.Correo))
         {
-            var profesional = await _context.Profesionales
-                .Include(p => p.Usuario)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.IdProfesional == dto.IdProfesional, ct);
-
-            string profNombre = profesional?.Usuario != null
-                ? $"{profesional.Usuario.Nombre} {profesional.Usuario.Apellidos}".Trim()
-                : $"{profesional?.Nombres} {profesional?.Apellidos}".Trim();
-
             try
             {
+                var profesional = await _context.Profesionales
+                    .Include(p => p.Usuario)
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.IdProfesional == dto.IdProfesional, ct);
+
+                string profNombre = profesional?.Usuario != null
+                    ? $"{profesional.Usuario.Nombre} {profesional.Usuario.Apellidos}".Trim()
+                    : $"{profesional?.Nombres} {profesional?.Apellidos}".Trim();
+
                 await _emailService.SendCitaNotificacionAsync(
                     confirmada.Paciente.Correo,
                     $"{confirmada.Paciente.Nombres} {confirmada.Paciente.Apellidos}".Trim(),
@@ -1674,40 +1670,28 @@ public class CitaService : ICitaService
     /// <summary>
     /// Crea una notificación interna en la tabla <c>Notificacion</c>.
     /// Estas notificaciones son visibles para el paciente en <c>st-pac-03-notificaciones</c>.
-    /// Best-effort: si falla, solo se loguea.
+    /// Se persiste junto con los cambios de la cita.
     /// </summary>
-    private async Task CrearNotificacionInternaCitaAsync(
+    private void AgregarNotificacionInternaCita(
         int idCita,
         int idPaciente,
         string tipo,
         string titulo,
-        string contenido,
-        CancellationToken ct)
+        string contenido)
     {
-        try
+        _context.Notificaciones.Add(new Notificacion
         {
-            _context.Notificaciones.Add(new Notificacion
-            {
-                IdCita = idCita,
-                IdPaciente = idPaciente,
-                Tipo = tipo,
-                Titulo = titulo,
-                Contenido = contenido,
-                Canal = "interno",
-                Estado = "enviada",
-                FechaProgramada = ColombiaClock.Now,
-                FechaEnvio = ColombiaClock.Now,
-                CreadaEn = ColombiaClock.Now
-            });
-            await _context.SaveChangesAsync(ct);
-        }
-        catch (Exception ex)
-        {
-            // La notificación no debe deshacer la operación principal.
-            _logger.LogWarning(ex,
-                "No se pudo crear notificación interna. IdCita={IdCita}, Tipo={Tipo}",
-                idCita, tipo);
-        }
+            IdCita = idCita,
+            IdPaciente = idPaciente,
+            Tipo = tipo,
+            Titulo = titulo,
+            Contenido = contenido,
+            Canal = "interno",
+            Estado = "enviada",
+            FechaProgramada = ColombiaClock.Now,
+            FechaEnvio = ColombiaClock.Now,
+            CreadaEn = ColombiaClock.Now
+        });
     }
 
     // =========================================================================
@@ -1856,7 +1840,7 @@ public class CitaService : ICitaService
     }
 
     /// <summary>Asigna la franja liberada al primer candidato compatible y notifica al paciente.</summary>
-    private async Task NotificarListaEsperaFranjaLiberadaAsync(
+    private async Task AsignarFranjaLiberadaAsync(
         int? idServicio,
         int? idProfesional,
         DateTime fechaHoraLiberada,
@@ -1873,51 +1857,16 @@ public class CitaService : ICitaService
                      && (l.IdServicio == null || l.IdServicio == idServicio)
                      && (l.IdProfesionalPreferido == null || l.IdProfesionalPreferido == idProfesional))
             .OrderBy(l => l.FechaRegistro)
+            .ThenBy(l => l.IdListaEspera)
             .Select(l => l.IdListaEspera)
             .ToListAsync(ct);
 
         foreach (int idListaEspera in candidatos)
         {
-            Cita? citaAsignada;
-            try
-            {
-                citaAsignada = await IntentarAsignarListaEsperaAsync(
-                    idListaEspera,
-                    idServicio.Value,
-                    idProfesional.Value,
-                    fechaHoraLiberada,
-                    ct);
-            }
-            catch (Exception ex) when (ex is CitaConflictException or InvalidOperationException or DbUpdateException)
-            {
-                _context.ChangeTracker.Clear();
-                _logger.LogInformation(
-                    ex,
-                    "La solicitud de lista de espera {IdListaEspera} no pudo ocupar la franja liberada {FechaHora}.",
-                    idListaEspera,
-                    fechaHoraLiberada);
-                continue;
-            }
-
-            if (citaAsignada is null)
-                continue;
-
-            try
-            {
-                await CrearNotificacionInternaCitaAsync(
-                    citaAsignada.IdCita,
-                    citaAsignada.IdPaciente,
-                    "lista_espera_asignada",
-                    "Cita asignada desde lista de espera",
-                    $"Se asignó automáticamente tu cita para el {fechaHoraLiberada:dd/MM/yyyy} a las {fechaHoraLiberada:HH:mm}.",
-                    ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogError(ex, "No se pudo notificar la cita asignada {IdCita}.", citaAsignada.IdCita);
-            }
-
-            return;
+            var citaAsignada = await IntentarAsignarListaEsperaAsync(
+                idListaEspera, idServicio.Value, idProfesional.Value, fechaHoraLiberada, ct);
+            if (citaAsignada is not null)
+                return;
         }
     }
 
@@ -1928,122 +1877,125 @@ public class CitaService : ICitaService
         DateTime fechaHora,
         CancellationToken ct)
     {
-        return await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
-        {
-            var entrada = await _context.ListaEsperaCitas
-                .FirstOrDefaultAsync(l => l.IdListaEspera == idListaEspera &&
-                                          l.Estado == "pendiente", ct);
-            if (entrada is null ||
-                (entrada.IdServicio.HasValue && entrada.IdServicio != idServicio) ||
-                (entrada.IdProfesionalPreferido.HasValue && entrada.IdProfesionalPreferido != idProfesional) ||
-                entrada.FechaDeseadaInicio > fechaHora ||
-                entrada.FechaDeseadaFin < fechaHora)
-                return null;
-
-            if (!await _context.Pacientes.AnyAsync(
-                    p => p.IdPaciente == entrada.IdPaciente && p.Estado == "activo", ct))
-                return null;
-
-            var servicio = await _context.Servicios
-                .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.IdServicio == idServicio && s.Estado == "activo", ct);
-            if (servicio is null)
-                return null;
-
-            int duracion = await _disponibilidad.ObtenerDuracionServicioAsync(idServicio, ct);
-            var (horarioValido, _) = await ValidarHorarioClinicaAsync(fechaHora, duracion, ct);
-            if (!horarioValido)
-                return null;
-
-            var disponibilidad = await _disponibilidad.ValidarDisponibilidadProfesionalAsync(
-                idProfesional, idServicio, fechaHora, duracion, ct);
-            if (!disponibilidad.EsValida)
-                return null;
-
-            var consultorios = await _context.Consultorios
-                .AsNoTracking()
-                .Where(c => c.Estado == "disponible" || c.Estado == "activo")
-                .OrderBy(c => c.IdConsultorio)
-                .Select(c => c.IdConsultorio)
-                .ToListAsync(ct);
-            if (consultorios.Count == 0)
-                return null;
-
-            var estadoConfirmado = await ResolverEstadoCatalogoAsync("Confirmada", ct);
-            if (estadoConfirmado is null)
-                throw new InvalidOperationException("No está configurado el estado 'Confirmada' en el catálogo de citas.");
-
-            foreach (int idConsultorio in consultorios)
-            {
-                var conflicto = await VerificarConflictoCompletoAsync(
-                    idProfesional,
-                    entrada.IdPaciente,
-                    idConsultorio,
-                    fechaHora,
-                    duracion,
-                    ct: ct);
-                if (conflicto.HayConflicto)
-                    continue;
-
-                var cita = new Cita
-                {
-                    IdPaciente = entrada.IdPaciente,
-                    IdProfesional = idProfesional,
-                    IdServicio = idServicio,
-                    IdConsultorio = idConsultorio,
-                    FechaHora = fechaHora,
-                    IdEstado = estadoConfirmado.IdEstado,
-                    Estado = estadoConfirmado.NombreEstado,
-                    Notas = entrada.Notas,
-                    DuracionMinutos = duracion,
-                    FechaCreacion = ColombiaClock.Now
-                };
-                _context.Citas.Add(cita);
-                AgregarHistorialEstado(
-                    cita,
-                    null,
-                    $"Asignación automática desde lista de espera {idListaEspera}.");
-                await _context.SaveChangesAsync(ct);
-
-                await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: true, ct);
-
-                entrada.Estado = "asignada";
-                entrada.IdCitaAsignada = cita.IdCita;
-                _context.Auditorias.Add(new Auditoria
-                {
-                    Accion = "INSERT",
-                    TablaAfectada = "Cita",
-                    IdRegistro = cita.IdCita,
-                    Descripcion = LimitarDescripcionAuditoria($"Cita asignada automáticamente desde lista de espera {idListaEspera}."),
-                    DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
-                    {
-                        cita.IdPaciente,
-                        cita.IdProfesional,
-                        cita.IdServicio,
-                        cita.IdConsultorio,
-                        cita.IdEstado,
-                        cita.Estado,
-                        cita.FechaHora
-                    }),
-                    IdUsuario = null,
-                    IpOrigen = "ListaEsperaAutomatica",
-                    Fecha = ColombiaClock.Now
-                });
-                _context.Auditorias.Add(new Auditoria
-                {
-                    Accion = "UPDATE",
-                    TablaAfectada = "Lista_Espera_Cita",
-                    IdRegistro = entrada.IdListaEspera,
-                    Descripcion = LimitarDescripcionAuditoria($"Solicitud asignada automáticamente a la cita {cita.IdCita}."),
-                    IdUsuario = null,
-                    IpOrigen = "ListaEsperaAutomatica",
-                    Fecha = ColombiaClock.Now
-                });
-                await _context.SaveChangesAsync(ct);
-                return cita;
-            }
-
+        var entrada = await _context.ListaEsperaCitas
+            .FirstOrDefaultAsync(l => l.IdListaEspera == idListaEspera &&
+                                      l.Estado == "pendiente", ct);
+        if (entrada is null ||
+            (entrada.IdServicio.HasValue && entrada.IdServicio != idServicio) ||
+            (entrada.IdProfesionalPreferido.HasValue && entrada.IdProfesionalPreferido != idProfesional) ||
+            entrada.FechaDeseadaInicio > fechaHora ||
+            entrada.FechaDeseadaFin < fechaHora)
             return null;
-        }, ct);
+
+        if (!await _context.Pacientes.AnyAsync(
+                p => p.IdPaciente == entrada.IdPaciente && p.Estado == "activo", ct))
+            return null;
+
+        var servicio = await _context.Servicios
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.IdServicio == idServicio && s.Estado == "activo", ct);
+        if (servicio is null)
+            return null;
+
+        int duracion = await _disponibilidad.ObtenerDuracionServicioAsync(idServicio, ct);
+        var (horarioValido, _) = await ValidarHorarioClinicaAsync(fechaHora, duracion, ct);
+        if (!horarioValido)
+            return null;
+
+        var disponibilidad = await _disponibilidad.ValidarDisponibilidadProfesionalAsync(
+            idProfesional, idServicio, fechaHora, duracion, ct);
+        if (!disponibilidad.EsValida)
+            return null;
+
+        var consultorios = await _context.Consultorios
+            .AsNoTracking()
+            .Where(c => c.Estado == "disponible" || c.Estado == "activo")
+            .OrderBy(c => c.IdConsultorio)
+            .Select(c => c.IdConsultorio)
+            .ToListAsync(ct);
+        if (consultorios.Count == 0)
+            return null;
+
+        var estadoConfirmado = await ResolverEstadoCatalogoAsync("Confirmada", ct);
+        if (estadoConfirmado is null)
+            throw new InvalidOperationException("No está configurado el estado 'Confirmada' en el catálogo de citas.");
+
+        foreach (int idConsultorio in consultorios)
+        {
+            var conflicto = await VerificarConflictoCompletoAsync(
+                idProfesional,
+                entrada.IdPaciente,
+                idConsultorio,
+                fechaHora,
+                duracion,
+                ct: ct);
+            if (conflicto.HayConflicto)
+                continue;
+
+            var cita = new Cita
+            {
+                IdPaciente = entrada.IdPaciente,
+                IdProfesional = idProfesional,
+                IdServicio = idServicio,
+                IdConsultorio = idConsultorio,
+                FechaHora = fechaHora,
+                IdEstado = estadoConfirmado.IdEstado,
+                Estado = estadoConfirmado.NombreEstado,
+                Notas = entrada.Notas,
+                DuracionMinutos = duracion,
+                FechaCreacion = ColombiaClock.Now
+            };
+            _context.Citas.Add(cita);
+            AgregarHistorialEstado(
+                cita,
+                null,
+                $"Asignación automática desde lista de espera {idListaEspera}.");
+            await _context.SaveChangesAsync(ct);
+
+            await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: true, ct);
+
+            entrada.Estado = "asignada";
+            entrada.IdCitaAsignada = cita.IdCita;
+            _context.Auditorias.Add(new Auditoria
+            {
+                Accion = "INSERT",
+                TablaAfectada = "Cita",
+                IdRegistro = cita.IdCita,
+                Descripcion = LimitarDescripcionAuditoria($"Cita asignada automáticamente desde lista de espera {idListaEspera}."),
+                DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    cita.IdPaciente,
+                    cita.IdProfesional,
+                    cita.IdServicio,
+                    cita.IdConsultorio,
+                    cita.IdEstado,
+                    cita.Estado,
+                    cita.FechaHora
+                }),
+                IdUsuario = null,
+                IpOrigen = "ListaEsperaAutomatica",
+                Fecha = ColombiaClock.Now
+            });
+            _context.Auditorias.Add(new Auditoria
+            {
+                Accion = "UPDATE",
+                TablaAfectada = "Lista_Espera_Cita",
+                IdRegistro = entrada.IdListaEspera,
+                Descripcion = LimitarDescripcionAuditoria($"Solicitud asignada automáticamente a la cita {cita.IdCita}."),
+                IdUsuario = null,
+                IpOrigen = "ListaEsperaAutomatica",
+                Fecha = ColombiaClock.Now
+            });
+            AgregarNotificacionInternaCita(
+                cita.IdCita,
+                cita.IdPaciente,
+                "lista_espera_asignada",
+                "Cita asignada desde lista de espera",
+                $"Se asignó automáticamente tu cita para el {fechaHora:dd/MM/yyyy} a las {fechaHora:HH:mm}.");
+            await _context.SaveChangesAsync(ct);
+            return cita;
+        }
+
+        return null;
     }
 }

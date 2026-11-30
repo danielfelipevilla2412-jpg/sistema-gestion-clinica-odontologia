@@ -323,7 +323,7 @@ public sealed class FacturacionApiControllerTests
     }
 
     [Fact]
-    public async Task Eliminar_FacturaPendienteSinPagos_RetornaOkYElimina()
+    public async Task Anular_FacturaPendienteSinPagos_ConservaFactura()
     {
         await using var db = CrearContext();
         db.Pacientes.Add(CrearPaciente(1));
@@ -332,10 +332,12 @@ public sealed class FacturacionApiControllerTests
 
         var controller = CrearControlador(db);
 
-        var result = await controller.Eliminar(1, CancellationToken.None);
+        var result = await controller.Anular(1, new AnularFacturaRequest { Motivo = "Prueba" }, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
-        Assert.Equal(0, await db.Facturas.CountAsync());
+        var factura = await db.Facturas.AsNoTracking().SingleAsync();
+        Assert.Equal("anulada", factura.Estado);
+        Assert.Equal(0m, factura.MontoPagado);
     }
 
     private sealed class CapturingEmailService : IEmailService

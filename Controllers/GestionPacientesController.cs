@@ -220,9 +220,10 @@ public class GestionPacientesController : Controller
         if (!string.IsNullOrWhiteSpace(search))
         {
             string txt = search.Trim();
+            var ignorarTildes = _context.Database.IsSqlServer();
             query = query.Where(p =>
-                p.Nombres.Contains(txt)   ||
-                p.Apellidos.Contains(txt) ||
+                (ignorarTildes ? EF.Functions.Collate(p.Nombres, "Latin1_General_100_CI_AI") : p.Nombres).Contains(txt)   ||
+                (ignorarTildes ? EF.Functions.Collate(p.Apellidos, "Latin1_General_100_CI_AI") : p.Apellidos).Contains(txt) ||
                 p.Documento.Contains(txt) ||
                 _context.Citas.Any(c => c.IdPaciente == p.IdPaciente &&
                     (c.Notas != null && c.Notas.Contains(txt) ||

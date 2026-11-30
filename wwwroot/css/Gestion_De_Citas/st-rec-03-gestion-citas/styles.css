@@ -768,3 +768,31 @@ button { font-family: inherit; cursor: pointer; }
 #modalViewEdit[hidden] {
   display: none;
 }
+
+[data-st-theme="dark"] .modal-overlay > .modal {
+  background: var(--st-panel);
+  color: var(--st-text);
+  border-color: var(--st-border);
+}
+
+[data-st-theme="dark"] .modal-overlay .modal-footer {
+  background: transparent;
+}
+
+[data-st-theme="dark"] .modal-overlay .modal select {
+  color-scheme: dark;
+}
+
+[data-st-theme="dark"] .modal-overlay .modal select option {
+  background: var(--st-bg);
+  color: var(--st-text);
+}
+
+[data-st-theme="dark"] .modal-overlay .modal :is(.form-input, .form-select, .form-textarea).error {
+  background: #34222a;
+  border-color: #fb8b94;
+}
+
+[data-st-theme="dark"] .modal-overlay .modal :is(.error-message, .required) {
+  color: #fb8b94;
+}

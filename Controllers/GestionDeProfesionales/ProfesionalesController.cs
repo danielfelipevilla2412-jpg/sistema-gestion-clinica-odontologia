@@ -831,9 +831,10 @@ public partial class GestionProfesionalesController(
             if (!string.IsNullOrWhiteSpace(search))
             {
                 string searchTerm = search.Trim();
+                var ignorarTildes = _context.Database.IsSqlServer();
                 citasQuery = citasQuery.Where(c =>
-                    (c.Paciente!.Nombres != null && c.Paciente.Nombres.Contains(searchTerm)) ||
-                    (c.Paciente.Apellidos != null && c.Paciente.Apellidos.Contains(searchTerm)) ||
+                    (c.Paciente!.Nombres != null && (ignorarTildes ? EF.Functions.Collate(c.Paciente.Nombres, "Latin1_General_100_CI_AI") : c.Paciente.Nombres).Contains(searchTerm)) ||
+                    (c.Paciente.Apellidos != null && (ignorarTildes ? EF.Functions.Collate(c.Paciente.Apellidos, "Latin1_General_100_CI_AI") : c.Paciente.Apellidos).Contains(searchTerm)) ||
                     (c.Paciente.Documento != null && c.Paciente.Documento.Contains(searchTerm))
                 );
             }

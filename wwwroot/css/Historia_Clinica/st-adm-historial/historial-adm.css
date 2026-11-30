@@ -669,3 +669,33 @@
     transition: none;
   }
 }
+
+/* Keep dialog controls above the floating language and theme toolbar. */
+#panelOverlay.open {
+  z-index: 100000;
+}
+
+#panelLateral.open {
+  z-index: 100001;
+}
+
+[data-st-theme="dark"] #panelLateral {
+  background: var(--st-panel);
+  color: var(--st-text);
+}
+
+[data-st-theme="dark"] #panelLateral :is(.consulta-item, .trat-item, .doc-item) {
+  background: var(--st-bg);
+  border-color: var(--st-border);
+}
+
+[data-st-theme="dark"] #panelLateral .tab-btn:is(:hover, .active) {
+  background: var(--st-raised);
+  color: var(--st-link);
+}
+
+[data-st-theme="dark"] #panelLateral .panel-alerta {
+  background: #392b1a;
+  border-color: #997435;
+  color: #ffda90;
+}

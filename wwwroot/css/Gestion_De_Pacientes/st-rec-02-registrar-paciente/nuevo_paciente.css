@@ -208,3 +208,16 @@ img { max-width: 100%; height: auto; display: block; }
 @media (max-width: 680px) {
   .main.patient-registration .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+[data-st-theme="dark"] .success-banner {
+  background: #142d29;
+  border-color: #326252;
+}
+
+[data-st-theme="dark"] .success-banner :is(.success-banner-icon, .success-banner-title, strong) {
+  color: #93e5bc;
+}
+
+[data-st-theme="dark"] .success-banner .success-banner-desc {
+  color: #c3e6d6;
+}

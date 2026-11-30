@@ -813,9 +813,10 @@ public class HistoriaClinicaController(
 
         foreach (string termino in terminos)
         {
+            var ignorarTildes = _context.Database.IsSqlServer();
             query = query.Where(p =>
-                p.Nombres.Contains(termino)
-                || p.Apellidos.Contains(termino)
+                (ignorarTildes ? EF.Functions.Collate(p.Nombres, "Latin1_General_100_CI_AI") : p.Nombres).Contains(termino)
+                || (ignorarTildes ? EF.Functions.Collate(p.Apellidos, "Latin1_General_100_CI_AI") : p.Apellidos).Contains(termino)
                 || p.Documento.Contains(termino));
         }
 
@@ -2882,8 +2883,12 @@ private static string InferirTipoServicio(string? nombreServicio)
         if (!string.IsNullOrWhiteSpace(search))
         {
             var texto = search.Trim();
+            var nombreBuscado = string.Join(" ", texto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            var ignorarTildes = _context.Database.IsSqlServer();
             pacientesQuery = pacientesQuery.Where(p =>
-                p.Nombres.Contains(texto) || p.Apellidos.Contains(texto) || p.Documento.Contains(texto) ||
+                (ignorarTildes ? EF.Functions.Collate(p.Nombres, "Latin1_General_100_CI_AI") : p.Nombres).Contains(texto) || (ignorarTildes ? EF.Functions.Collate(p.Apellidos, "Latin1_General_100_CI_AI") : p.Apellidos).Contains(texto) ||
+                (ignorarTildes ? EF.Functions.Collate((p.Nombres.Trim() + " " + p.Apellidos.Trim()), "Latin1_General_100_CI_AI") : (p.Nombres.Trim() + " " + p.Apellidos.Trim())).Contains(nombreBuscado) ||
+                p.Documento.Contains(texto) ||
                 (p.Correo != null && p.Correo.Contains(texto)) ||
                 _context.Citas.Any(c => c.IdPaciente == p.IdPaciente &&
                     ((c.Notas != null && c.Notas.Contains(texto)) ||
