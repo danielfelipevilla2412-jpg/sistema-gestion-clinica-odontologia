@@ -2,7 +2,7 @@
 -- Only core role and status catalogs are seeded. No login account is created.
 USE [master]
 GO
-/****** Object:  Database [SmileTrackDB]    Script Date: 12/11/2026 8:06:34 p. m. ******/
+/****** Object:  Database [SmileTrackDB]    Script Date: 12/11/2026 8:06:34Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = N'SmileTrackDB')
 BEGIN
     CREATE DATABASE [SmileTrackDB];
@@ -81,7 +81,7 @@ ALTER DATABASE [SmileTrackDB] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEA
 GO
 USE [SmileTrackDB]
 GO
-/****** Object:  Table [dbo].[Consultorio]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Consultorio]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -100,7 +100,7 @@ CREATE TABLE [dbo].[Consultorio](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Especialidad]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Especialidad]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -115,7 +115,7 @@ CREATE TABLE [dbo].[Especialidad](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Estado_Cita]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Estado_Cita]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -130,7 +130,7 @@ CREATE TABLE [dbo].[Estado_Cita](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Servicio]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Servicio]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -150,7 +150,7 @@ CREATE TABLE [dbo].[Servicio](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Usuario]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Usuario]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -181,7 +181,7 @@ CREATE TABLE [dbo].[Usuario](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Paciente]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Paciente]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -223,7 +223,7 @@ CREATE TABLE [dbo].[Paciente](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Profesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Profesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -246,7 +246,7 @@ CREATE TABLE [dbo].[Profesional](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Cita]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Cita]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -279,7 +279,7 @@ CREATE TABLE [dbo].[Cita](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Profesional_Especialidad]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Profesional_Especialidad]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -295,7 +295,7 @@ CREATE TABLE [dbo].[Profesional_Especialidad](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  View [dbo].[vw_Citas_Dashboard]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  View [dbo].[vw_Citas_Dashboard]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -354,12 +354,12 @@ SELECT
     cons.tipo AS tipo_consultorio,
     cons.estado AS estado_consultorio,
 
-    -- Estado catálogo
+    -- Estado catÃƒÂ¡logo
     ec.id_estado AS id_estado_catalogo,
     ec.nombre_estado AS nombre_estado_catalogo,
     ec.descripcion AS descripcion_estado,
 
-    -- Usuario que creó
+    -- Usuario que creÃƒÂ³
     u.id_usuario AS creado_por_id,
     u.nombre + ' ' + u.apellidos AS creado_por_nombre,
     u.correo AS correo_creador,
@@ -386,7 +386,7 @@ LEFT JOIN Consultorio cons ON c.id_consultorio = cons.id_consultorio
 LEFT JOIN Estado_Cita ec ON c.id_estado = ec.id_estado
 LEFT JOIN Usuario u ON c.creado_por = u.id_usuario;
 GO
-/****** Object:  Table [dbo].[Horario_Profesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Horario_Profesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -404,7 +404,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Bloqueo_Profesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Bloqueo_Profesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -422,7 +422,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Ausencia_Profesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Ausencia_Profesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -442,7 +442,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Profesional_Servicio]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Profesional_Servicio]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -459,7 +459,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Rol]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Rol]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -474,7 +474,7 @@ CREATE TABLE [dbo].[Rol](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  View [dbo].[vw_Profesionales_Completo]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  View [dbo].[vw_Profesionales_Completo]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -578,7 +578,7 @@ FROM Profesional p
 LEFT JOIN Usuario u ON p.id_usuario = u.id_usuario
 LEFT JOIN Rol r ON u.id_rol = r.id_rol;
 GO
-/****** Object:  View [dbo].[vw_Disponibilidad_Profesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  View [dbo].[vw_Disponibilidad_Profesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -627,7 +627,7 @@ SELECT
        AND GETDATE() BETWEEN bp.fecha_inicio AND bp.fecha_fin
     ) AS motivo_bloqueo_actual,
 
-    -- Próxima cita
+    -- PrÃƒÂ³xima cita
     (SELECT MIN(c.fecha_hora)
      FROM Cita c
      WHERE c.id_profesional = p.id_profesional
@@ -635,7 +635,7 @@ SELECT
        AND c.estado NOT IN ('Cancelada', 'cancelada', 'Cancelado', 'cancelado')
     ) AS proxima_cita,
 
-    -- Última cita atendida
+    -- ÃƒÅ¡ltima cita atendida
     (SELECT MAX(c.fecha_hora)
      FROM Cita c
      WHERE c.id_profesional = p.id_profesional
@@ -646,7 +646,7 @@ FROM Profesional p
 LEFT JOIN Horario_Profesional hp ON p.id_profesional = hp.id_profesional
 WHERE p.estado IN ('activo', 'vacaciones');
 GO
-/****** Object:  View [dbo].[vw_Citas_Conflictos]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  View [dbo].[vw_Citas_Conflictos]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -722,7 +722,7 @@ LEFT JOIN Profesional p ON c1.id_profesional = p.id_profesional
 LEFT JOIN Paciente pac ON c1.id_paciente = pac.id_paciente
 LEFT JOIN Consultorio cons ON c1.id_consultorio = cons.id_consultorio;
 GO
-/****** Object:  View [dbo].[vw_KPI_Citas_Resumen]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  View [dbo].[vw_KPI_Citas_Resumen]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -757,7 +757,7 @@ SELECT
     END) AS total_canceladas,
 
     SUM(CASE
-        WHEN c.estado IN ('No Asistió', 'no asistio', 'inasistencia')
+        WHEN c.estado IN ('No AsistiÃƒÂ³', 'no asistio', 'inasistencia')
         THEN 1 ELSE 0
     END) AS total_inasistencias,
 
@@ -773,7 +773,7 @@ SELECT
     AS DECIMAL(5,2)) AS tasa_asistencia,
 
     CAST(
-        SUM(CASE WHEN c.estado IN ('No Asistió', 'no asistio', 'inasistencia') THEN 1 ELSE 0 END) * 100.0
+        SUM(CASE WHEN c.estado IN ('No AsistiÃƒÂ³', 'no asistio', 'inasistencia') THEN 1 ELSE 0 END) * 100.0
         / NULLIF(COUNT(*), 0)
     AS DECIMAL(5,2)) AS tasa_inasistencia,
 
@@ -781,7 +781,7 @@ SELECT
     AVG(ISNULL(c.duracion_minutos, 60)) AS duracion_promedio_minutos,
     SUM(ISNULL(c.duracion_minutos, 60)) AS duracion_total_minutos,
 
-    -- Servicio más demandado
+    -- Servicio mÃƒÂ¡s demandado
     (SELECT TOP 1 s.nombre
      FROM Cita c2
      INNER JOIN Servicio s ON c2.id_servicio = s.id_servicio
@@ -791,7 +791,7 @@ SELECT
      ORDER BY COUNT(*) DESC
     ) AS servicio_mas_demandado,
 
-    -- Profesional más activo
+    -- Profesional mÃƒÂ¡s activo
     (SELECT TOP 1 p.nombres + ' ' + p.apellidos
      FROM Cita c2
      INNER JOIN Profesional p ON c2.id_profesional = p.id_profesional
@@ -804,7 +804,7 @@ SELECT
 FROM Cita c
 GROUP BY YEAR(c.fecha_hora), MONTH(c.fecha_hora);
 GO
-/****** Object:  Table [dbo].[Alergia_Paciente]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Alergia_Paciente]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -824,7 +824,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Asistencia_Procedimiento]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Asistencia_Procedimiento]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -845,7 +845,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Auditoria]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Auditoria]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -867,7 +867,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[AuditoriaRecuperacion]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[AuditoriaRecuperacion]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -885,7 +885,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Cita_Consultorio_Historial]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Cita_Consultorio_Historial]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -903,7 +903,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Cita_Historial_Estado]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Cita_Historial_Estado]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -922,7 +922,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[CodigoRecuperacion]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[CodigoRecuperacion]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -942,7 +942,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Configuracion_General]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Configuracion_General]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -959,7 +959,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Consulta_Clinica]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Consulta_Clinica]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -990,7 +990,7 @@ CREATE TABLE [dbo].[Consulta_Clinica](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Consulta_Clinica_Diagnostico]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Consulta_Clinica_Diagnostico]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1007,7 +1007,7 @@ CREATE TABLE [dbo].[Consulta_Clinica_Diagnostico](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Consulta_Clinica_Sintoma]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Consulta_Clinica_Sintoma]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1023,7 +1023,7 @@ CREATE TABLE [dbo].[Consulta_Clinica_Sintoma](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Consultorio_Estado_Operativo]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Consultorio_Estado_Operativo]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1041,7 +1041,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Consultorio_Historial]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Consultorio_Historial]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1061,7 +1061,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Control_Postoperatorio]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Control_Postoperatorio]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1079,7 +1079,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Credencial_Profesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Credencial_Profesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1104,7 +1104,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Detalle_Factura]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Detalle_Factura]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1124,7 +1124,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Diagnostico_CIE10]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Diagnostico_CIE10]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1140,7 +1140,7 @@ CREATE TABLE [dbo].[Diagnostico_CIE10](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Documento_Clinico]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Documento_Clinico]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1163,7 +1163,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Equipo]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Equipo]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1183,7 +1183,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Estado_Consultorio]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Estado_Consultorio]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1198,7 +1198,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Factura]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Factura]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1228,7 +1228,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Historia_Clinica]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Historia_Clinica]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1245,7 +1245,7 @@ CREATE TABLE [dbo].[Historia_Clinica](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Inventario]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Inventario]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1267,7 +1267,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Menu]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Menu]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1287,7 +1287,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Nota_Clinica]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  Table [dbo].[Nota_Clinica]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1308,7 +1308,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Notificacion]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Notificacion]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1334,7 +1334,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Notificacion_Leida]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Notificacion_Leida]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1350,7 +1350,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Pago]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Pago]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1372,7 +1372,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Pago_Factura]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Pago_Factura]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1393,7 +1393,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Plan_Sesion]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Plan_Sesion]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1416,7 +1416,7 @@ CREATE TABLE [dbo].[Plan_Sesion](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Plan_Tratamiento]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Plan_Tratamiento]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1438,7 +1438,7 @@ CREATE TABLE [dbo].[Plan_Tratamiento](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[PQR]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[PQR]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1463,7 +1463,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Recordatorio_Cita]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Recordatorio_Cita]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1488,7 +1488,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Registro_Odontograma]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Registro_Odontograma]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1509,7 +1509,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Rol_Menu_Permiso]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Rol_Menu_Permiso]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1529,7 +1529,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[Ticket_Soporte]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[Ticket_Soporte]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1555,7 +1555,7 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[UsuariosPreferenciasConsultorio]    Script Date: 12/11/2026 8:06:37 p. m. ******/
+/****** Object:  Table [dbo].[UsuariosPreferenciasConsultorio]    Script Date: 12/11/2026 8:06:37Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -1733,11 +1733,11 @@ GO
 SET IDENTITY_INSERT [dbo].[Estado_Cita] ON
 
 INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (1, N'Agendada', N'Cita programada y pendiente')
-INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (2, N'Confirmada', N'Cita confirmada por paciente o clínica')
+INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (2, N'Confirmada', N'Cita confirmada por paciente o clÃƒÂ­nica')
 INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (3, N'En consulta', N'Paciente en consulta')
 INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (4, N'Atendida', N'Cita atendida y finalizada')
 INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (5, N'Cancelada', N'Cita cancelada')
-INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (6, N'No asistio', N'Paciente no asistió')
+INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (6, N'No asistio', N'Paciente no asistiÃƒÂ³')
 INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (7, N'Solicitada', N'Cita solicitada por el paciente pendiente de confirmacion y asignacion')
 INSERT [dbo].[Estado_Cita] ([id_estado], [nombre_estado], [descripcion]) VALUES (8, N'Rechazada', N'Solicitud de cita rechazada por la clinica')
 SET IDENTITY_INSERT [dbo].[Estado_Cita] OFF
@@ -1773,10 +1773,10 @@ GO
 SET IDENTITY_INSERT [dbo].[Rol] ON
 
 INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (1, N'Administrador', N'Acceso total')
-INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (2, N'Profesional', N'Gestión clínica')
-INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (3, N'Paciente', N'Paciente de la clínica')
-INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (4, N'Recepcionista', N'Gestión de citas')
-INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (5, N'Auxiliar', N'Apoyo clínico')
+INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (2, N'Profesional', N'GestiÃƒÂ³n clÃƒÂ­nica')
+INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (3, N'Paciente', N'Paciente de la clÃƒÂ­nica')
+INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (4, N'Recepcionista', N'GestiÃƒÂ³n de citas')
+INSERT [dbo].[Rol] ([id_rol], [nombre_rol], [descripcion]) VALUES (5, N'Auxiliar', N'Apoyo clÃƒÂ­nico')
 SET IDENTITY_INSERT [dbo].[Rol] OFF
 GO
 
@@ -1785,13 +1785,13 @@ GO
 GO
 
 GO
-/****** Object:  Index [IX_AP_Paciente]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_AP_Paciente]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_AP_Paciente] ON [dbo].[Alergia_Paciente]
 (
 	[id_paciente] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ_AsistenciaProcedimiento_Cita]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_AsistenciaProcedimiento_Cita]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Asistencia_Procedimiento] ADD  CONSTRAINT [UQ_AsistenciaProcedimiento_Cita] UNIQUE NONCLUSTERED
 (
 	[id_cita] ASC
@@ -1799,21 +1799,21 @@ ALTER TABLE [dbo].[Asistencia_Procedimiento] ADD  CONSTRAINT [UQ_AsistenciaProce
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_AuditoriaRecuperacion_Correo_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_AuditoriaRecuperacion_Correo_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_AuditoriaRecuperacion_Correo_Fecha] ON [dbo].[AuditoriaRecuperacion]
 (
 	[correo_solicitado] ASC,
 	[fecha] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_AuditoriaRecuperacion_Usuario_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_AuditoriaRecuperacion_Usuario_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_AuditoriaRecuperacion_Usuario_Fecha] ON [dbo].[AuditoriaRecuperacion]
 (
 	[id_usuario] ASC,
 	[fecha] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_AusenciaProfesional_IdProf_Fechas_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_AusenciaProfesional_IdProf_Fechas_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_AusenciaProfesional_IdProf_Fechas_Covering] ON [dbo].[Ausencia_Profesional]
 (
 	[id_profesional] ASC,
@@ -1822,7 +1822,7 @@ CREATE NONCLUSTERED INDEX [IX_AusenciaProfesional_IdProf_Fechas_Covering] ON [db
 )
 INCLUDE([tipo],[observaciones]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_BloqueoProfesional_IdProf_Fechas_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_BloqueoProfesional_IdProf_Fechas_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_BloqueoProfesional_IdProf_Fechas_Covering] ON [dbo].[Bloqueo_Profesional]
 (
 	[id_profesional] ASC,
@@ -1831,7 +1831,7 @@ CREATE NONCLUSTERED INDEX [IX_BloqueoProfesional_IdProf_Fechas_Covering] ON [dbo
 )
 INCLUDE([motivo]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_Consultorio_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_Consultorio_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_Consultorio_Fecha] ON [dbo].[Cita]
 (
 	[id_consultorio] ASC,
@@ -1843,7 +1843,7 @@ WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Cita_Estado_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_Estado_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_Estado_Fecha] ON [dbo].[Cita]
 (
 	[estado] ASC,
@@ -1851,7 +1851,7 @@ CREATE NONCLUSTERED INDEX [IX_Cita_Estado_Fecha] ON [dbo].[Cita]
 )
 INCLUDE([id_paciente],[id_profesional],[id_consultorio]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_FechaHora]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_FechaHora]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_FechaHora] ON [dbo].[Cita]
 (
 	[fecha_hora] ASC
@@ -1860,7 +1860,7 @@ INCLUDE([id_paciente],[id_profesional],[id_consultorio],[estado],[id_servicio]) 
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Cita_FechaHora_Estado_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_FechaHora_Estado_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_FechaHora_Estado_Covering] ON [dbo].[Cita]
 (
 	[fecha_hora] ASC,
@@ -1868,32 +1868,32 @@ CREATE NONCLUSTERED INDEX [IX_Cita_FechaHora_Estado_Covering] ON [dbo].[Cita]
 )
 INCLUDE([id_paciente],[id_profesional],[id_servicio],[id_consultorio],[duracion_minutos]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_FechaSola_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_FechaSola_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_FechaSola_Covering] ON [dbo].[Cita]
 (
 	[fecha_hora] ASC
 )
 INCLUDE([id_profesional],[id_paciente],[id_consultorio],[estado]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_id_paciente]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_id_paciente]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_id_paciente] ON [dbo].[Cita]
 (
 	[id_paciente] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_id_profesional]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_id_profesional]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_id_profesional] ON [dbo].[Cita]
 (
 	[id_profesional] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_id_servicio]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_id_servicio]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_id_servicio] ON [dbo].[Cita]
 (
 	[id_servicio] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_Paciente_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_Paciente_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_Paciente_Fecha] ON [dbo].[Cita]
 (
 	[id_paciente] ASC,
@@ -1901,7 +1901,7 @@ CREATE NONCLUSTERED INDEX [IX_Cita_Paciente_Fecha] ON [dbo].[Cita]
 )
 INCLUDE([id_profesional],[id_consultorio],[estado]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_Profesional_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_Profesional_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_Profesional_Fecha] ON [dbo].[Cita]
 (
 	[id_profesional] ASC,
@@ -1911,7 +1911,7 @@ INCLUDE([id_paciente],[id_consultorio],[estado])
 WHERE ([id_profesional] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Cita_Profesional_FechaHora_NoCancel]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Cita_Profesional_FechaHora_NoCancel]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Cita_Profesional_FechaHora_NoCancel] ON [dbo].[Cita]
 (
 	[id_profesional] ASC,
@@ -1920,21 +1920,21 @@ CREATE NONCLUSTERED INDEX [IX_Cita_Profesional_FechaHora_NoCancel] ON [dbo].[Cit
 WHERE ([estado]<>'Cancelada' AND [estado]<>'cancelada' AND [estado]<>'Cancelado' AND [estado]<>'cancelado')
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_CitaConsultorioHistorial_Cita_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_CitaConsultorioHistorial_Cita_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_CitaConsultorioHistorial_Cita_Fecha] ON [dbo].[Cita_Consultorio_Historial]
 (
 	[id_cita] ASC,
 	[fecha_cambio] DESC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_CitaHistorial_Cita_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_CitaHistorial_Cita_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_CitaHistorial_Cita_Fecha] ON [dbo].[Cita_Historial_Estado]
 (
 	[id_cita] ASC,
 	[fecha_cambio] DESC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_CodigoRecuperacion_Usuario_Usado_Expiracion]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_CodigoRecuperacion_Usuario_Usado_Expiracion]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_CodigoRecuperacion_Usuario_Usado_Expiracion] ON [dbo].[CodigoRecuperacion]
 (
 	[id_usuario] ASC,
@@ -1944,13 +1944,13 @@ CREATE NONCLUSTERED INDEX [IX_CodigoRecuperacion_Usuario_Usado_Expiracion] ON [d
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ__Configur__71DCA3DBBE13C66E]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ__Configur__71DCA3DBBE13C66E]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Configuracion_General] ADD UNIQUE NONCLUSTERED
 (
 	[clave] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UX_Consulta_Clinica_Cita]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UX_Consulta_Clinica_Cita]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UX_Consulta_Clinica_Cita] ON [dbo].[Consulta_Clinica]
 (
 	[id_cita] ASC
@@ -1958,7 +1958,7 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_Consulta_Clinica_Cita] ON [dbo].[Consulta_C
 WHERE ([id_cita] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UX_Consulta_Clinica_Nota]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UX_Consulta_Clinica_Nota]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UX_Consulta_Clinica_Nota] ON [dbo].[Consulta_Clinica]
 (
 	[id_nota] ASC
@@ -1966,32 +1966,32 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_Consulta_Clinica_Nota] ON [dbo].[Consulta_C
 WHERE ([id_nota] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Consulta_Clinica_Diagnostico_Consulta]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Consulta_Clinica_Diagnostico_Consulta]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Consulta_Clinica_Diagnostico_Consulta] ON [dbo].[Consulta_Clinica_Diagnostico]
 (
 	[id_consulta_clinica] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Consulta_Clinica_Sintoma_Consulta]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Consulta_Clinica_Sintoma_Consulta]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Consulta_Clinica_Sintoma_Consulta] ON [dbo].[Consulta_Clinica_Sintoma]
 (
 	[id_consulta_clinica] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ_ConsultorioEstadoOperativo_Consultorio]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_ConsultorioEstadoOperativo_Consultorio]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Consultorio_Estado_Operativo] ADD  CONSTRAINT [UQ_ConsultorioEstadoOperativo_Consultorio] UNIQUE NONCLUSTERED
 (
 	[id_consultorio] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_ConsultorioHistorial_Consultorio_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_ConsultorioHistorial_Consultorio_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_ConsultorioHistorial_Consultorio_Fecha] ON [dbo].[Consultorio_Historial]
 (
 	[id_consultorio] ASC,
 	[fecha_cambio] DESC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ__Control___6AEC3C08DE406B6D]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ__Control___6AEC3C08DE406B6D]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Control_Postoperatorio] ADD UNIQUE NONCLUSTERED
 (
 	[id_cita] ASC
@@ -1999,14 +1999,14 @@ ALTER TABLE [dbo].[Control_Postoperatorio] ADD UNIQUE NONCLUSTERED
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Credencial_Profesional_Revision]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Credencial_Profesional_Revision]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Credencial_Profesional_Revision] ON [dbo].[Credencial_Profesional]
 (
 	[id_profesional] ASC,
 	[estado_revision] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_DC_Historia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_DC_Historia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_DC_Historia] ON [dbo].[Documento_Clinico]
 (
 	[id_historia] ASC
@@ -2014,7 +2014,7 @@ CREATE NONCLUSTERED INDEX [IX_DC_Historia] ON [dbo].[Documento_Clinico]
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ_Especialidad_Nombre]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_Especialidad_Nombre]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UQ_Especialidad_Nombre] ON [dbo].[Especialidad]
 (
 	[nombre] ASC
@@ -2022,7 +2022,7 @@ CREATE UNIQUE NONCLUSTERED INDEX [UQ_Especialidad_Nombre] ON [dbo].[Especialidad
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ__Estado_C__40F9A2062AB69E4C]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ__Estado_C__40F9A2062AB69E4C]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Estado_Consultorio] ADD UNIQUE NONCLUSTERED
 (
 	[codigo] ASC
@@ -2030,13 +2030,13 @@ ALTER TABLE [dbo].[Estado_Consultorio] ADD UNIQUE NONCLUSTERED
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ__Factura__3DC4B2418C951A66]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ__Factura__3DC4B2418C951A66]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Factura] ADD UNIQUE NONCLUSTERED
 (
 	[numero_factura] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UX_Factura_Cita_Activa]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UX_Factura_Cita_Activa]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UX_Factura_Cita_Activa] ON [dbo].[Factura]
 (
 	[id_cita] ASC
@@ -2046,7 +2046,7 @@ WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNOR
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UX_Factura_ClaveIdempotencia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UX_Factura_ClaveIdempotencia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UX_Factura_ClaveIdempotencia] ON [dbo].[Factura]
 (
 	[clave_idempotencia] ASC
@@ -2054,13 +2054,13 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_Factura_ClaveIdempotencia] ON [dbo].[Factur
 WHERE ([clave_idempotencia] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Historia_Clinica_id_paciente]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Historia_Clinica_id_paciente]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [IX_Historia_Clinica_id_paciente] ON [dbo].[Historia_Clinica]
 (
 	[id_paciente] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_HorarioProfesional_IdProf_Activo_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_HorarioProfesional_IdProf_Activo_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_HorarioProfesional_IdProf_Activo_Covering] ON [dbo].[Horario_Profesional]
 (
 	[id_profesional] ASC,
@@ -2070,19 +2070,19 @@ INCLUDE([dia_semana],[hora_inicio],[hora_fin]) WITH (PAD_INDEX = OFF, STATISTICS
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ__Inventar__40F9A20681D86D23]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ__Inventar__40F9A20681D86D23]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Inventario] ADD UNIQUE NONCLUSTERED
 (
 	[codigo] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_NC_Historia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_NC_Historia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_NC_Historia] ON [dbo].[Nota_Clinica]
 (
 	[id_historia] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UX_NC_Cita]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UX_NC_Cita]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UX_NC_Cita] ON [dbo].[Nota_Clinica]
 (
 	[id_cita] ASC
@@ -2092,7 +2092,7 @@ WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNOR
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Notificacion_Paciente_Estado]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Notificacion_Paciente_Estado]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Notificacion_Paciente_Estado] ON [dbo].[Notificacion]
 (
 	[id_paciente] ASC,
@@ -2102,21 +2102,21 @@ CREATE NONCLUSTERED INDEX [IX_Notificacion_Paciente_Estado] ON [dbo].[Notificaci
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Notificacion_Programada]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Notificacion_Programada]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Notificacion_Programada] ON [dbo].[Notificacion]
 (
 	[estado] ASC,
 	[fecha_programada] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ_NotificacionLeida_Paciente_Cita]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_NotificacionLeida_Paciente_Cita]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Notificacion_Leida] ADD  CONSTRAINT [UQ_NotificacionLeida_Paciente_Cita] UNIQUE NONCLUSTERED
 (
 	[id_paciente] ASC,
 	[id_cita] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Paciente_id_usuario]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Paciente_id_usuario]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Paciente_id_usuario] ON [dbo].[Paciente]
 (
 	[id_usuario] ASC
@@ -2135,7 +2135,7 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_Paciente_TipoDocumento_Documento] ON [dbo].
 	[documento] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Pago_Factura]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Pago_Factura]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Pago_Factura] ON [dbo].[Pago]
 (
 	[id_factura] ASC
@@ -2143,7 +2143,7 @@ CREATE NONCLUSTERED INDEX [IX_Pago_Factura] ON [dbo].[Pago]
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UX_Pago_ClaveIdempotencia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UX_Pago_ClaveIdempotencia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UX_Pago_ClaveIdempotencia] ON [dbo].[Pago]
 (
 	[clave_idempotencia] ASC
@@ -2153,20 +2153,20 @@ WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNOR
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ_PagoFactura_Referencia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_PagoFactura_Referencia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Pago_Factura] ADD  CONSTRAINT [UQ_PagoFactura_Referencia] UNIQUE NONCLUSTERED
 (
 	[referencia] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_PagoFactura_Factura_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_PagoFactura_Factura_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_PagoFactura_Factura_Fecha] ON [dbo].[Pago_Factura]
 (
 	[id_factura] ASC,
 	[fecha_utc] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Plan_Sesion_Plan_Activa]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Plan_Sesion_Plan_Activa]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Plan_Sesion_Plan_Activa] ON [dbo].[Plan_Sesion]
 (
 	[id_plan] ASC
@@ -2174,13 +2174,13 @@ CREATE NONCLUSTERED INDEX [IX_Plan_Sesion_Plan_Activa] ON [dbo].[Plan_Sesion]
 WHERE ([anulada]=(0))
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Plan_Tratamiento_Historia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Plan_Tratamiento_Historia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Plan_Tratamiento_Historia] ON [dbo].[Plan_Tratamiento]
 (
 	[id_historia] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Plan_Tratamiento_Profesional]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Plan_Tratamiento_Profesional]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Plan_Tratamiento_Profesional] ON [dbo].[Plan_Tratamiento]
 (
 	[id_profesional] ASC
@@ -2188,14 +2188,14 @@ CREATE NONCLUSTERED INDEX [IX_Plan_Tratamiento_Profesional] ON [dbo].[Plan_Trata
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Profesional_Estado_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Profesional_Estado_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Profesional_Estado_Covering] ON [dbo].[Profesional]
 (
 	[estado] ASC
 )
 INCLUDE([nombres],[apellidos],[registro_medico],[id_usuario]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Profesional_id_usuario]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Profesional_id_usuario]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Profesional_id_usuario] ON [dbo].[Profesional]
 (
 	[id_usuario] ASC
@@ -2203,13 +2203,13 @@ CREATE NONCLUSTERED INDEX [IX_Profesional_id_usuario] ON [dbo].[Profesional]
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ_Profesional_RegistroMedico]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_Profesional_RegistroMedico]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UQ_Profesional_RegistroMedico] ON [dbo].[Profesional]
 (
 	[registro_medico] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ_Profesional_Usuario]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_Profesional_Usuario]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UQ_Profesional_Usuario] ON [dbo].[Profesional]
 (
 	[id_usuario] ASC
@@ -2217,13 +2217,13 @@ CREATE UNIQUE NONCLUSTERED INDEX [UQ_Profesional_Usuario] ON [dbo].[Profesional]
 WHERE ([id_usuario] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Profesional_Especialidad_id_especialidad]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Profesional_Especialidad_id_especialidad]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Profesional_Especialidad_id_especialidad] ON [dbo].[Profesional_Especialidad]
 (
 	[id_especialidad] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_ProfesionalEspecialidad_Principal_Covering]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_ProfesionalEspecialidad_Principal_Covering]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_ProfesionalEspecialidad_Principal_Covering] ON [dbo].[Profesional_Especialidad]
 (
 	[id_profesional] ASC,
@@ -2231,7 +2231,7 @@ CREATE NONCLUSTERED INDEX [IX_ProfesionalEspecialidad_Principal_Covering] ON [db
 )
 INCLUDE([id_especialidad]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ_Profesional_Especialidad_Principal]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_Profesional_Especialidad_Principal]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE UNIQUE NONCLUSTERED INDEX [UQ_Profesional_Especialidad_Principal] ON [dbo].[Profesional_Especialidad]
 (
 	[id_profesional] ASC
@@ -2241,7 +2241,7 @@ WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNOR
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_Recordatorio_Estado_Fecha]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Recordatorio_Estado_Fecha]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Recordatorio_Estado_Fecha] ON [dbo].[Recordatorio_Cita]
 (
 	[estado] ASC,
@@ -2254,7 +2254,7 @@ GO
 CREATE NONCLUSTERED INDEX [IX_Recordatorio_Cita_Reclamo]
 ON [dbo].[Recordatorio_Cita]([estado], [proximo_intento_en], [reserva_hasta], [id_recordatorio])
 GO
-/****** Object:  Index [IX_RO_Historia]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_RO_Historia]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_RO_Historia] ON [dbo].[Registro_Odontograma]
 (
 	[id_historia] ASC
@@ -2262,20 +2262,20 @@ CREATE NONCLUSTERED INDEX [IX_RO_Historia] ON [dbo].[Registro_Odontograma]
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [IX_RO_Historia_FDI]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_RO_Historia_FDI]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_RO_Historia_FDI] ON [dbo].[Registro_Odontograma]
 (
 	[id_historia] ASC,
 	[numero_fdi] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_RO_Profesional]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_RO_Profesional]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_RO_Profesional] ON [dbo].[Registro_Odontograma]
 (
 	[id_profesional] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Servicio_IdEspecialidad]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Servicio_IdEspecialidad]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Servicio_IdEspecialidad] ON [dbo].[Servicio]
 (
 	[id_especialidad] ASC
@@ -2283,19 +2283,19 @@ CREATE NONCLUSTERED INDEX [IX_Servicio_IdEspecialidad] ON [dbo].[Servicio]
 GO
 SET ANSI_PADDING ON
 GO
-/****** Object:  Index [UQ__Ticket_S__85C4EB33E6DE6C91]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ__Ticket_S__85C4EB33E6DE6C91]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[Ticket_Soporte] ADD UNIQUE NONCLUSTERED
 (
 	[referencia] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [IX_Usuario_id_rol]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [IX_Usuario_id_rol]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 CREATE NONCLUSTERED INDEX [IX_Usuario_id_rol] ON [dbo].[Usuario]
 (
 	[id_rol] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-/****** Object:  Index [UQ_UsuariosPreferenciasConsultorio_Usuario]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  Index [UQ_UsuariosPreferenciasConsultorio_Usuario]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 ALTER TABLE [dbo].[UsuariosPreferenciasConsultorio] ADD  CONSTRAINT [UQ_UsuariosPreferenciasConsultorio_Usuario] UNIQUE NONCLUSTERED
 (
 	[id_usuario] ASC
@@ -3079,32 +3079,32 @@ ALTER TABLE [dbo].[Ticket_Soporte]  WITH CHECK ADD CHECK  (([modulo_afectado]='s
 GO
 ALTER TABLE [dbo].[Ticket_Soporte]  WITH CHECK ADD CHECK  (([severidad]='alta' OR [severidad]='media' OR [severidad]='baja'))
 GO
-/****** Object:  StoredProcedure [dbo].[sp_CrearCita]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_CrearCita]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 -- ============================================================
 -- 8) PROCEDIMIENTOS ALMACENADOS
--- Módulos: Gestión de Citas / Gestión de Profesionales
+-- MÃƒÂ³dulos: GestiÃƒÂ³n de Citas / GestiÃƒÂ³n de Profesionales
 -- ============================================================
 
--- ────────────────────────────────────────────────────────────
+-- Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 -- sp_CrearCita
 -- Crea una nueva cita validando:
---   • que el paciente exista y esté activo,
---   • que el profesional exista y esté activo,
---   • que la hora de inicio sea anterior a la de fin,
---   • que no exista solapamiento con otra cita del mismo
---     profesional en el mismo día,
---   • y sincroniza id_estado a partir del catálogo Estado_Cita.
+--   Ã¢â‚¬Â¢ que el paciente exista y estÃƒÂ© activo,
+--   Ã¢â‚¬Â¢ que el profesional exista y estÃƒÂ© activo,
+--   Ã¢â‚¬Â¢ que la hora de inicio sea anterior a la de fin,
+--   Ã¢â‚¬Â¢ que no exista solapamiento con otra cita del mismo
+--     profesional en el mismo dÃƒÂ­a,
+--   Ã¢â‚¬Â¢ y sincroniza id_estado a partir del catÃƒÂ¡logo Estado_Cita.
 --
 -- Columnas reales de dbo.Cita que usa este SP:
 --   id_cita, id_paciente, id_profesional, id_servicio,
 --   fecha_hora, fecha, hora_inicio, hora_fin,
 --   motivo_consulta, notas, id_consultorio, id_estado,
 --   estado, fecha_creacion, creado_por
--- ────────────────────────────────────────────────────────────
+-- Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 CREATE   PROCEDURE [dbo].[sp_CrearCita]
     @id_paciente     INT,
     @id_profesional  INT,
@@ -3139,14 +3139,14 @@ BEGIN
             WHERE id_profesional = @id_profesional
               AND estado = 'activo'
         )
-            THROW 50002, 'El profesional no existe o no está activo.', 1;
+            THROW 50002, 'El profesional no existe o no estÃƒÂ¡ activo.', 1;
 
         -- 3. Coherencia de horario
         IF @hora_inicio >= @hora_fin
-            THROW 50003, 'La hora de inicio debe ser menor que la hora de finalización.', 1;
+            THROW 50003, 'La hora de inicio debe ser menor que la hora de finalizaciÃƒÂ³n.', 1;
 
         -- 4. Evitar solapamiento de citas del profesional
-        --    Compara intervalos [hora_inicio, hora_fin) del mismo día.
+        --    Compara intervalos [hora_inicio, hora_fin) del mismo dÃƒÂ­a.
         --    Se excluyen citas canceladas y de no-asistencia porque
         --    esos slots quedan disponibles.
         IF EXISTS (
@@ -3160,7 +3160,7 @@ BEGIN
         )
             THROW 50004, 'El profesional ya tiene una cita asignada en ese horario.', 1;
 
-        -- 5. Resolver id_estado desde el catálogo
+        -- 5. Resolver id_estado desde el catÃƒÂ¡logo
         DECLARE @id_estado_nuevo INT;
         SELECT TOP 1 @id_estado_nuevo = id_estado
         FROM dbo.Estado_Cita
@@ -3189,7 +3189,7 @@ BEGIN
             @id_paciente,
             @id_profesional,
             @id_servicio,
-            -- fecha_hora = combinación de @fecha + @hora_inicio (columna heredada)
+            -- fecha_hora = combinaciÃƒÂ³n de @fecha + @hora_inicio (columna heredada)
             DATEADD(SECOND,
                     DATEDIFF(SECOND, CAST('00:00:00' AS TIME), @hora_inicio),
                     CAST(@fecha AS DATETIME)),
@@ -3215,17 +3215,17 @@ BEGIN
     END CATCH;
 END;
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ObtenerAgendaProfesional]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ObtenerAgendaProfesional]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
--- ────────────────────────────────────────────────────────────
+-- Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 -- sp_ObtenerAgendaProfesional
 -- Devuelve todas las citas de un profesional en una fecha dada,
 -- ordenadas por hora de inicio.
--- Útil para la vista st-odo-02-agenda y el panel auxiliar.
--- ────────────────────────────────────────────────────────────
+-- ÃƒÅ¡til para la vista st-odo-02-agenda y el panel auxiliar.
+-- Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 CREATE   PROCEDURE [dbo].[sp_ObtenerAgendaProfesional]
     @id_profesional INT,
     @fecha          DATE
@@ -3255,7 +3255,7 @@ BEGIN
     ORDER BY c.hora_inicio;
 END;
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_ActualizarPrecio]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_ActualizarPrecio]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3280,7 +3280,7 @@ BEGIN
       AND id_servicio = @IdServicio;
 
     IF @@ROWCOUNT = 0
-        THROW 51009, 'No existe la asignación indicada.', 1;
+        THROW 51009, 'No existe la asignaciÃƒÂ³n indicada.', 1;
 
     SELECT
         'Precio actualizado correctamente.' AS mensaje,
@@ -3292,7 +3292,7 @@ BEGIN
 END;
 
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_Asignar]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_Asignar]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3308,10 +3308,10 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF @IdProfesional IS NULL OR @IdProfesional <= 0
-        THROW 51001, 'El identificador del profesional no es válido.', 1;
+        THROW 51001, 'El identificador del profesional no es vÃƒÂ¡lido.', 1;
 
     IF @IdServicio IS NULL OR @IdServicio <= 0
-        THROW 51002, 'El identificador del servicio no es válido.', 1;
+        THROW 51002, 'El identificador del servicio no es vÃƒÂ¡lido.', 1;
 
     IF @PrecioPersonalizado IS NOT NULL
        AND @PrecioPersonalizado <= 0
@@ -3326,7 +3326,7 @@ BEGIN
             WHERE id_profesional = @IdProfesional
               AND estado = 'activo'
         )
-            THROW 51004, 'El profesional no existe o está inactivo.', 1;
+            THROW 51004, 'El profesional no existe o estÃƒÂ¡ inactivo.', 1;
 
         IF NOT EXISTS (
             SELECT 1
@@ -3334,7 +3334,7 @@ BEGIN
             WHERE id_servicio = @IdServicio
               AND estado = 'activo'
         )
-            THROW 51005, 'El servicio no existe o está inactivo.', 1;
+            THROW 51005, 'El servicio no existe o estÃƒÂ¡ inactivo.', 1;
 
         IF NOT EXISTS (
             SELECT 1
@@ -3352,7 +3352,7 @@ BEGIN
             WHERE id_profesional = @IdProfesional
               AND id_servicio = @IdServicio
         )
-            THROW 51007, 'Esta asignación ya existe.', 1;
+            THROW 51007, 'Esta asignaciÃƒÂ³n ya existe.', 1;
 
         INSERT INTO dbo.Profesional_Servicio (
             id_profesional,
@@ -3370,7 +3370,7 @@ BEGIN
         COMMIT TRANSACTION;
 
         SELECT
-            'Asignación creada correctamente.' AS mensaje,
+            'AsignaciÃƒÂ³n creada correctamente.' AS mensaje,
             @IdProfesional AS id_profesional,
             @IdServicio AS id_servicio;
 
@@ -3384,7 +3384,7 @@ BEGIN
 END;
 
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_CambiarEstado]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_CambiarEstado]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3409,7 +3409,7 @@ BEGIN
             WHERE id_profesional = @IdProfesional
               AND id_servicio = @IdServicio
         )
-            THROW 51010, 'No existe la asignación indicada.', 1;
+            THROW 51010, 'No existe la asignaciÃƒÂ³n indicada.', 1;
 
         IF @Activo = 1
         BEGIN
@@ -3419,7 +3419,7 @@ BEGIN
                 WHERE id_profesional = @IdProfesional
                   AND estado = 'activo'
             )
-                THROW 51011, 'No se puede activar: el profesional está inactivo.', 1;
+                THROW 51011, 'No se puede activar: el profesional estÃƒÂ¡ inactivo.', 1;
 
             IF NOT EXISTS (
                 SELECT 1
@@ -3427,7 +3427,7 @@ BEGIN
                 WHERE id_servicio = @IdServicio
                   AND estado = 'activo'
             )
-                THROW 51012, 'No se puede activar: el servicio está inactivo.', 1;
+                THROW 51012, 'No se puede activar: el servicio estÃƒÂ¡ inactivo.', 1;
 
             IF NOT EXISTS (
                 SELECT 1
@@ -3448,7 +3448,7 @@ BEGIN
         COMMIT TRANSACTION;
 
         SELECT
-            'Estado de asignación actualizado.' AS mensaje,
+            'Estado de asignaciÃƒÂ³n actualizado.' AS mensaje,
             @Activo AS activo;
 
     END TRY
@@ -3461,7 +3461,7 @@ BEGIN
 END;
 
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_ConsultarPorProfesional]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_ConsultarPorProfesional]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3507,7 +3507,7 @@ BEGIN
 END;
 
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_ConsultarPorServicio]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ProfesionalServicio_ConsultarPorServicio]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3551,7 +3551,7 @@ BEGIN
 END;
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[fn_VerificarDisponibilidadProfesional]    Script Date: 12/11/2026 8:06:36 p. m. ******/
+/****** Object:  UserDefinedFunction [dbo].[fn_VerificarDisponibilidadProfesional]    Script Date: 12/11/2026 8:06:36Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3569,7 +3569,7 @@ BEGIN
     DECLARE @FechaHoraFin DATETIME = DATEADD(MINUTE, @DuracionMinutos, @FechaHoraInicio);
     DECLARE @Fecha DATE = CAST(@FechaHoraInicio AS DATE);
 
-    -- Verificar que el profesional esté activo
+    -- Verificar que el profesional estÃƒÂ© activo
     IF EXISTS (SELECT 1 FROM dbo.Profesional WHERE id_profesional = @IdProfesional AND estado <> 'activo')
         RETURN 0;
 
@@ -3619,7 +3619,7 @@ BEGIN
     RETURN 1;
 END
 GO
-/****** Object:  StoredProcedure [dbo].[sp_RegistrarCitaConValidacion]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_RegistrarCitaConValidacion]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3680,7 +3680,7 @@ BEGIN
           AND DATEADD(MINUTE, ISNULL(duracion_minutos, @DuracionMinutos), fecha_hora) > @FechaHora
     )
     BEGIN
-        SET @MensajeError = 'El consultorio seleccionado ya está ocupado en ese horario.';
+        SET @MensajeError = 'El consultorio seleccionado ya estÃƒÂ¡ ocupado en ese horario.';
         ROLLBACK TRANSACTION;
         RETURN -3;
     END
@@ -3728,16 +3728,16 @@ BEGIN
     END CATCH
 END
 GO
-/****** Object:  StoredProcedure [dbo].[sp_ReporteCitas]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_ReporteCitas]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
--- ────────────────────────────────────────────────────────────
+-- Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 -- sp_ReporteCitas
 -- Devuelve el conteo de citas por estado dentro de un rango de
--- fechas. Útil para el dashboard de administrador y reportes.
--- ────────────────────────────────────────────────────────────
+-- fechas. ÃƒÅ¡til para el dashboard de administrador y reportes.
+-- Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 CREATE   PROCEDURE [dbo].[sp_ReporteCitas]
     @fecha_inicio DATE,
     @fecha_fin    DATE
@@ -3757,13 +3757,13 @@ BEGIN
     ORDER BY cantidad DESC;
 END;
 GO
-/****** Object:  StoredProcedure [dbo].[sp_Servicio_Actualizar]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_Servicio_Actualizar]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
--- sp_Servicio_Actualizar (BORRADOR: mantiene especialidad obligatoria y categoría periodoncia)
+-- sp_Servicio_Actualizar (BORRADOR: mantiene especialidad obligatoria y categorÃƒÂ­a periodoncia)
 CREATE   PROCEDURE [dbo].[sp_Servicio_Actualizar]
     @IdServicio INT,
     @Nombre NVARCHAR(150),
@@ -3782,7 +3782,7 @@ BEGIN
     SET @Categoria = LOWER(LTRIM(RTRIM(@Categoria)));
 
     IF @IdServicio IS NULL OR @IdServicio <= 0
-        THROW 50002, 'El identificador del servicio no es válido.', 1;
+        THROW 50002, 'El identificador del servicio no es vÃƒÂ¡lido.', 1;
 
     IF @Nombre IS NULL OR LEN(@Nombre) < 3 OR LEN(@Nombre) > 150
         THROW 50002, 'El nombre debe tener entre 3 y 150 caracteres.', 1;
@@ -3791,13 +3791,13 @@ BEGIN
         THROW 50002, 'El precio debe ser mayor que $0 COP.', 1;
 
     IF @DuracionMinutos IS NULL OR @DuracionMinutos NOT BETWEEN 5 AND 480
-        THROW 50002, 'La duración debe estar entre 5 y 480 minutos.', 1;
+        THROW 50002, 'La duraciÃƒÂ³n debe estar entre 5 y 480 minutos.', 1;
 
     IF @Categoria IS NULL OR @Categoria NOT IN (
         'prevencion','estetica','cirugia',
         'ortodoncia','endodoncia','general','periodoncia'
     )
-        THROW 50002, 'La categoría del servicio no es válida.', 1;
+        THROW 50002, 'La categorÃƒÂ­a del servicio no es vÃƒÂ¡lida.', 1;
 
     IF @IdEspecialidad IS NULL
        OR NOT EXISTS (
@@ -3805,7 +3805,7 @@ BEGIN
             FROM dbo.Especialidad
             WHERE id_especialidad = @IdEspecialidad
        )
-        THROW 50002, 'Debe seleccionar una especialidad válida.', 1;
+        THROW 50002, 'Debe seleccionar una especialidad vÃƒÂ¡lida.', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -3844,7 +3844,7 @@ BEGIN
 END;
 
 GO
-/****** Object:  StoredProcedure [dbo].[sp_Servicio_CambiarEstado]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_Servicio_CambiarEstado]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3861,7 +3861,7 @@ BEGIN
 
     IF @IdServicio IS NULL OR @IdServicio <= 0
     BEGIN
-        ;THROW 50002, 'El identificador del servicio no es válido.', 1;
+        ;THROW 50002, 'El identificador del servicio no es vÃƒÂ¡lido.', 1;
     END;
 
     IF @Estado IS NULL OR @Estado NOT IN ('activo', 'inactivo')
@@ -3879,12 +3879,12 @@ BEGIN
     END;
 END;
 GO
-/****** Object:  StoredProcedure [dbo].[sp_Servicio_Crear]    Script Date: 12/11/2026 8:06:46 p. m. ******/
+/****** Object:  StoredProcedure [dbo].[sp_Servicio_Crear]    Script Date: 12/11/2026 8:06:46Ã¢â‚¬Â¯p.Ã¢â‚¬Â¯m. ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
--- sp_Servicio_Crear (BORRADOR: mantiene especialidad obligatoria y categoría periodoncia)
+-- sp_Servicio_Crear (BORRADOR: mantiene especialidad obligatoria y categorÃƒÂ­a periodoncia)
 CREATE   PROCEDURE [dbo].[sp_Servicio_Crear]
     @Nombre NVARCHAR(150),
     @Descripcion NVARCHAR(500) = NULL,
@@ -3908,13 +3908,13 @@ BEGIN
         THROW 50002, 'El precio debe ser mayor que $0 COP.', 1;
 
     IF @DuracionMinutos IS NULL OR @DuracionMinutos NOT BETWEEN 5 AND 480
-        THROW 50002, 'La duración debe estar entre 5 y 480 minutos.', 1;
+        THROW 50002, 'La duraciÃƒÂ³n debe estar entre 5 y 480 minutos.', 1;
 
     IF @Categoria IS NULL OR @Categoria NOT IN (
         'prevencion','estetica','cirugia',
         'ortodoncia','endodoncia','general','periodoncia'
     )
-        THROW 50002, 'La categoría del servicio no es válida.', 1;
+        THROW 50002, 'La categorÃƒÂ­a del servicio no es vÃƒÂ¡lida.', 1;
 
     IF @IdEspecialidad IS NULL
        OR NOT EXISTS (
@@ -3922,7 +3922,7 @@ BEGIN
             FROM dbo.Especialidad
             WHERE id_especialidad = @IdEspecialidad
        )
-        THROW 50002, 'Debe seleccionar una especialidad válida.', 1;
+        THROW 50002, 'Debe seleccionar una especialidad vÃƒÂ¡lida.', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -4083,8 +4083,8 @@ GO
 DECLARE @EstadosBrechas TABLE ([nombre_estado] [nvarchar](50) NOT NULL);
 INSERT INTO @EstadosBrechas ([nombre_estado]) VALUES
     (N'Solicitada'), (N'Programada'), (N'Confirmada'),
-    (N'En sala de espera'), (N'En atención'), (N'Atendida'),
-    (N'Cancelada'), (N'No asistió'), (N'Rechazada');
+    (N'En sala de espera'), (N'En atenciÃƒÂ³n'), (N'Atendida'),
+    (N'Cancelada'), (N'No asistiÃƒÂ³'), (N'Rechazada');
 INSERT INTO [dbo].[Estado_Cita] ([nombre_estado])
 SELECT e.[nombre_estado] FROM @EstadosBrechas e
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[Estado_Cita] actual WHERE LOWER(actual.[nombre_estado]) = LOWER(e.[nombre_estado]));

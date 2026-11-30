@@ -96,6 +96,24 @@ public sealed class ChatbotService : IChatbotService
         var query = Normalize(message);
 
         if (!string.IsNullOrWhiteSpace(conversationKey) &&
+            ContainsAny(query, "registro un usuario", "registrar usuario", "crear usuario", "crear una cuenta"))
+        {
+            var userEntry = ChatbotKnowledgeCatalog.ForRole(profile.Key)
+                .FirstOrDefault(entry => entry.Id == "users-help" || entry.Id == "users-admin");
+            if (userEntry is not null)
+            {
+                RememberConversation(conversationKey, message, userEntry.Id);
+                return KnowledgeResponse(
+                    profile,
+                    userName,
+                    userEntry,
+                    safePath,
+                    false,
+                    FormatSteps(userEntry));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(conversationKey) &&
             IsFollowUpQuestion(query))
         {
             var previousTopicId = GetConversationState(conversationKey)?.CurrentTopicEntryId;

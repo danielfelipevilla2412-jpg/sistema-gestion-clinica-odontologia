@@ -418,11 +418,11 @@ public sealed class CitasApiController : ControllerBase
         try
         {
             string ipOrigen = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
-            var cita = await _citaService.AgendarCitaPacienteAsync(idPaciente.Value, dto, ct, idUsuario, ipOrigen);
+            var cita = await _citaService.SolicitarCitaPacienteAsync(idPaciente.Value, dto, ct, idUsuario, ipOrigen);
             return StatusCode(StatusCodes.Status201Created, new
             {
                 success = true,
-                message = "Tu cita quedó confirmada.",
+                message = "Tu solicitud quedó registrada y está pendiente de confirmación.",
                 id = cita.IdCita,
                 estado = cita.Estado
             });

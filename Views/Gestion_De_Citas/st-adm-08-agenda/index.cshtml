@@ -276,6 +276,31 @@
     </div>
 </div>
 
+<!-- Modal: Cancelar cita -->
+<div class="modal-overlay" id="modalCancelAppointment" role="dialog" aria-modal="true"
+     aria-labelledby="modalCancelAppointmentTitle" aria-hidden="true" inert>
+    <div class="modal modal-sm">
+        <button class="modal-close" id="modalCancelAppointmentClose" type="button" aria-label="Cerrar cancelación">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+        <h2 class="modal-title" id="modalCancelAppointmentTitle">Cancelar cita</h2>
+        <p id="modalCancelAppointmentPatient" class="form-hint"></p>
+        <form id="formCancelAppointment" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label for="cancelAppointmentReason">Motivo de cancelación</label>
+                <textarea id="cancelAppointmentReason" name="Motivo" minlength="5" maxlength="500" rows="4"
+                    required aria-required="true" placeholder="Describe el motivo (mínimo 5 caracteres)"></textarea>
+            </div>
+            <p id="modalCancelAppointmentStatus" class="form-hint" role="status" aria-live="polite" hidden></p>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="modalCancelAppointmentBack">Volver</button>
+                <button type="submit" class="btn-danger" id="modalCancelAppointmentConfirm">Confirmar cancelación</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @await Html.PartialAsync("~/Views/Shared/_ReagendarCitaModal.cshtml")
 
 @section Scripts {

@@ -2690,6 +2690,7 @@ private static string InferirTipoServicio(string? nombreServicio)
 
             var registrosClinicos = await _context.RegistrosOdontograma
                 .AsNoTracking()
+                .Include(registro => registro.Profesional)
                 .Where(registro => registro.IdHistoria == historia.IdHistoria)
                 .OrderByDescending(registro => registro.FechaRegistro)
                 .ToListAsync();
@@ -2773,7 +2774,10 @@ private static string InferirTipoServicio(string? nombreServicio)
                             {
                                 Key = registro.Estado,
                                 Obs = registro.Observacion,
-                                Fecha = registro.FechaRegistro.ToString("O")
+                                Fecha = registro.FechaRegistro.ToString("O"),
+                                Profesional = registro.Profesional != null
+                                    ? $"Dr(a). {registro.Profesional.Nombres} {registro.Profesional.Apellidos}".Trim()
+                                    : null
                             }
                         ]
                     },

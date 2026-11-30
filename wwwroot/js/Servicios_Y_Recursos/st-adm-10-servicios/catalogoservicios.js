@@ -70,10 +70,11 @@
     : { label: translate('status.inactive'), className: 'inactivo' };
 
   const formatPrice = (value) => {
-    const locale = window.I18N?.lang === 'en' ? 'en-US' : 'es-CO';
-    return `${new Intl.NumberFormat(locale, {
-      maximumFractionDigits: 2
-    }).format(Number(value) || 0)} COP`;
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      maximumFractionDigits: 0
+    }).format(Number(value) || 0);
   };
 
   let services = Array.isArray(window.RAZOR_SERVICIOS) ? [...window.RAZOR_SERVICIOS] : [];

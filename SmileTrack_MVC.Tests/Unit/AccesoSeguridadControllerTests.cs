@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -43,12 +44,19 @@ public sealed class AccesoSeguridadControllerTests
             var directorio = new DirectoryInfo(candidato);
             while (directorio is not null)
             {
-                string databaseDirectory = Path.Combine(directorio.FullName, "Database");
-                if (Directory.Exists(databaseDirectory) &&
-                    (File.Exists(Path.Combine(databaseDirectory, "seed-usuarios-prueba.sql")) ||
-                     File.Exists(Path.Combine(databaseDirectory, "SEED_USUARIOS_PRUEBA.sql"))))
+                foreach (string databaseDirectory in new[]
+                         {
+                             Path.Combine(directorio.FullName, "Database"),
+                             Path.Combine(directorio.FullName, "docker-deploy", "Database")
+                         })
                 {
-                    return databaseDirectory;
+                    if (Directory.Exists(databaseDirectory) &&
+                        (File.Exists(Path.Combine(databaseDirectory, "seed-usuarios-prueba.sql")) ||
+                         File.Exists(Path.Combine(databaseDirectory, "SEED_USUARIOS_PRUEBA.sql")) ||
+                         File.Exists(Path.Combine(databaseDirectory, "SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql"))))
+                    {
+                        return databaseDirectory;
+                    }
                 }
 
                 directorio = directorio.Parent;
@@ -511,11 +519,13 @@ public sealed class AccesoSeguridadControllerTests
     public void ScriptsUsuariosPrueba_UsanLaContrasenaCompartidaSolicitada()
     {
         string databaseDirectory = ObtenerDirectorioDatabase();
-        string[] archivosSeed =
+        string[] archivosSeed = new[]
         {
-            "seed-usuarios-prueba.sql",
-            "SEED_USUARIOS_PRUEBA.sql"
-        };
+            Path.Combine(databaseDirectory, "seed-usuarios-prueba.sql"),
+            Path.Combine(databaseDirectory, "SEED_USUARIOS_PRUEBA.sql"),
+            Path.Combine(databaseDirectory, "SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql")
+        }.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        Assert.NotEmpty(archivosSeed);
         string[] correos =
         {
             "admin@smiletrack.co",
@@ -535,30 +545,31 @@ public sealed class AccesoSeguridadControllerTests
 
         foreach (string archivoSeed in archivosSeed)
         {
-            string contenido = File.ReadAllText(Path.Combine(databaseDirectory, archivoSeed));
+            string contenido = File.ReadAllText(archivoSeed);
             foreach (string correo in correos)
             {
                 Assert.Contains(correo, contenido, StringComparison.OrdinalIgnoreCase);
             }
 
-            var hashes = new HashSet<string>();
-            foreach (Match match in Regex.Matches(
-                contenido,
-                @"\$2[ab]\$\d{2}\$[./A-Za-z0-9]{53}"))
+            foreach (string correo in correos)
             {
-                hashes.Add(match.Value);
-            }
-
-            Assert.NotEmpty(hashes);
-            foreach (string hash in hashes)
-            {
+                string? lineaUsuario = contenido
+                    .Split('\n')
+                    .FirstOrDefault(linea =>
+                        linea.Contains("[dbo].[Usuario]", StringComparison.OrdinalIgnoreCase) &&
+                        linea.Contains(correo, StringComparison.OrdinalIgnoreCase));
+                Assert.NotNull(lineaUsuario);
+                Match hashUsuario = Regex.Match(
+                    lineaUsuario!,
+                    @"\$2[ab]\$\d{2}\$[./A-Za-z0-9]{53}");
                 Assert.True(
-                    BCrypt.Net.BCrypt.Verify("123456", hash),
-                    $"El hash de {archivoSeed} no corresponde a la contraseña de prueba.");
+                    hashUsuario.Success &&
+                    BCrypt.Net.BCrypt.Verify("123456", hashUsuario.Value),
+                    $"La cuenta de prueba {correo} no usa la contraseña compartida solicitada.");
             }
         }
 
-        string scriptPrincipal = Path.Combine(databaseDirectory, "SCRIPT_SQL_UNICO_SMILETRACK.sql");
+        string scriptPrincipal = Path.Combine(databaseDirectory, "SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql");
         foreach (string correo in correos)
         {
             string? insercionUsuario = null;

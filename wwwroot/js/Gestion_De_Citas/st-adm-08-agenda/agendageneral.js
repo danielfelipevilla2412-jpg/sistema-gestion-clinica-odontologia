@@ -760,22 +760,54 @@ const initializeAppointmentDetailModal = () => {
 
     const handleCancelAppointmentClick = async () => {
         if (!selectedAppointmentData || cancelAppointmentButton.disabled) return;
+        const cancelModal = safeGetElement('modalCancelAppointment');
+        const reasonInput = safeGetElement('cancelAppointmentReason');
+        const patientLabel = safeGetElement('modalCancelAppointmentPatient');
+        if (cancelModal) {
+            if (patientLabel) patientLabel.textContent = `Paciente: ${selectedAppointmentData.patientName}`;
+            if (reasonInput) reasonInput.value = '';
+            cancelModal.classList.add('open');
+            cancelModal.setAttribute('aria-hidden', 'false');
+            cancelModal.removeAttribute('inert');
+            document.body.classList.add('modal-open');
+            reasonInput?.focus();
+        }
+    };
 
-        const reason = window.prompt('Indica el motivo de cancelación (entre 5 y 500 caracteres):');
-        if (reason === null) return;
-        const trimmedReason = reason.trim();
+    const closeCancelAppointmentModal = () => {
+        const cancelModal = safeGetElement('modalCancelAppointment');
+        if (!cancelModal) return;
+        cancelModal.classList.remove('open');
+        cancelModal.setAttribute('aria-hidden', 'true');
+        cancelModal.setAttribute('inert', '');
+        if (!modalElement.classList.contains('open')) document.body.classList.remove('modal-open');
+    };
+
+    const submitCancelAppointment = async (event) => {
+        event.preventDefault();
+        if (!selectedAppointmentData) return;
+        const reasonInput = safeGetElement('cancelAppointmentReason');
+        const statusElement = safeGetElement('modalCancelAppointmentStatus');
+        const confirmButton = safeGetElement('modalCancelAppointmentConfirm');
+        const trimmedReason = reasonInput?.value.trim() || '';
         if (trimmedReason.length < 5 || trimmedReason.length > 500) {
-            if (window.ToastService) window.ToastService.warning('El motivo debe tener entre 5 y 500 caracteres.');
+            if (statusElement) {
+                statusElement.hidden = false;
+                statusElement.textContent = 'El motivo debe tener entre 5 y 500 caracteres.';
+            }
+            reasonInput?.focus();
             return;
         }
-
         const token = document.querySelector('#formNewAppointment input[name="__RequestVerificationToken"]')?.value;
         if (!token) {
-            if (window.ToastService) window.ToastService.error('No se pudo validar la solicitud. Recarga la página e inténtalo de nuevo.');
+            if (statusElement) {
+                statusElement.hidden = false;
+                statusElement.textContent = 'No se pudo validar la solicitud. Recarga la página e inténtalo de nuevo.';
+            }
             return;
         }
 
-        cancelAppointmentButton.disabled = true;
+        if (confirmButton) confirmButton.disabled = true;
         try {
             const response = await window.SmileTrack.utils.fetchWithTimeout(`${API_BASE_URL}/citas/${encodeURIComponent(selectedAppointmentData.id)}`, {
                 method: 'DELETE',
@@ -793,6 +825,7 @@ const initializeAppointmentDetailModal = () => {
             }
 
             const currentWeekStart = safeGetElement('weekLabel')?.dataset.weekStart;
+            closeCancelAppointmentModal();
             closeDetailModal();
             const calendarUpdated = await loadWeekData(currentWeekStart || formatIsoDate(getMondayOfWeek(new Date())), false);
             if (window.ToastService) {
@@ -804,9 +837,12 @@ const initializeAppointmentDetailModal = () => {
             }
         } catch (error) {
             console.error('[SmileTrack][Agenda] Error al cancelar cita:', error);
-            if (window.ToastService) window.ToastService.error(error.message || 'No fue posible cancelar la cita.');
+            if (statusElement) {
+                statusElement.hidden = false;
+                statusElement.textContent = error.message || 'No fue posible cancelar la cita.';
+            }
         } finally {
-            cancelAppointmentButton.disabled = false;
+            if (confirmButton) confirmButton.disabled = false;
         }
     };
 
@@ -839,6 +875,12 @@ const initializeAppointmentDetailModal = () => {
     cancelButton.addEventListener('click', closeDetailModal);
     editButton.addEventListener('click', handleEditButtonClick);
     cancelAppointmentButton.addEventListener('click', handleCancelAppointmentClick);
+    safeGetElement('formCancelAppointment')?.addEventListener('submit', submitCancelAppointment);
+    safeGetElement('modalCancelAppointmentClose')?.addEventListener('click', closeCancelAppointmentModal);
+    safeGetElement('modalCancelAppointmentBack')?.addEventListener('click', closeCancelAppointmentModal);
+    safeGetElement('modalCancelAppointment')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeCancelAppointmentModal();
+    });
     const handleOverlayClick = (event) => {
         if (event.target === modalElement) closeDetailModal();
     };

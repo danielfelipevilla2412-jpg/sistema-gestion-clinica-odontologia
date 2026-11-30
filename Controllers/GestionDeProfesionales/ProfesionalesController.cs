@@ -429,6 +429,17 @@ public partial class GestionProfesionalesController(
                         .Where(d => d.IdProfesional == profesional.IdProfesional)
                         .OrderByDescending(d => d.FechaSubida)
                         .ToListAsync(ct);
+                ViewData["ServiciosProfesional"] = profesional is null
+                    ? new List<ProfesionalServicio>()
+                    : await _context.ProfesionalServicios.AsNoTracking()
+                        .Include(ps => ps.Servicio)
+                        .ThenInclude(s => s!.Especialidad)
+                        .Where(ps => ps.IdProfesional == profesional.IdProfesional
+                            && ps.Activo
+                            && ps.Servicio != null
+                            && ps.Servicio.Estado == "activo")
+                        .OrderBy(ps => ps.Servicio!.Nombre)
+                        .ToListAsync(ct);
             }
 
             return View("~/Views/Gestion_De_Profesionales/st-odo-09-perfil-profesional/index.cshtml");
@@ -439,6 +450,66 @@ public partial class GestionProfesionalesController(
             TempData["ErrorValidacion"] = MensajeErrorFallback;
             return View("~/Views/Gestion_De_Profesionales/st-odo-09-perfil-profesional/index.cshtml");
         }
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Profesional")]
+    [ValidateAntiForgeryToken]
+    [Route("gestion-de-profesionales/perfil-profesional/actualizar")]
+    public async Task<IActionResult> ActualizarPerfilProfesional(
+        [FromForm] string? nombres,
+        [FromForm] string? apellidos,
+        [FromForm] string? telefono,
+        [FromForm] string? correo,
+        [FromForm] string? descripcion,
+        [FromForm] string? categoria,
+        CancellationToken ct = default)
+    {
+        if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out int userId))
+            return Challenge();
+
+        var profesional = await _context.Profesionales
+            .Include(p => p.Usuario)
+            .FirstOrDefaultAsync(p => p.IdUsuario == userId, ct);
+        if (profesional is null)
+            return Forbid();
+
+        nombres = nombres?.Trim();
+        apellidos = apellidos?.Trim();
+        telefono = telefono?.Trim();
+        correo = correo?.Trim();
+        descripcion = descripcion?.Trim();
+        categoria = categoria?.Trim();
+
+        if (string.IsNullOrWhiteSpace(nombres) || nombres.Length > 100 ||
+            string.IsNullOrWhiteSpace(apellidos) || apellidos.Length > 100)
+        {
+            TempData["ErrorValidacion"] = "Nombres y apellidos son obligatorios.";
+            return RedirectToAction(nameof(Stodo09PerfilProfesional));
+        }
+        if (telefono?.Length > 30 || descripcion?.Length > 255 || categoria?.Length > 100)
+        {
+            TempData["ErrorValidacion"] = "Uno o más datos exceden la longitud permitida.";
+            return RedirectToAction(nameof(Stodo09PerfilProfesional));
+        }
+        if (!string.IsNullOrWhiteSpace(correo) &&
+            (correo.Length > 150 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(correo)))
+        {
+            TempData["ErrorValidacion"] = "El correo electrónico no es válido.";
+            return RedirectToAction(nameof(Stodo09PerfilProfesional));
+        }
+
+        profesional.Nombres = nombres;
+        profesional.Apellidos = apellidos;
+        profesional.Telefono = string.IsNullOrWhiteSpace(telefono) ? null : telefono;
+        profesional.Descripcion = string.IsNullOrWhiteSpace(descripcion) ? null : descripcion;
+        profesional.Categoria = string.IsNullOrWhiteSpace(categoria) ? null : categoria;
+        if (profesional.Usuario is not null && !string.IsNullOrWhiteSpace(correo))
+            profesional.Usuario.Correo = correo;
+
+        await _context.SaveChangesAsync(ct);
+        TempData["Mensaje"] = "Información profesional actualizada correctamente.";
+        return RedirectToAction(nameof(Stodo09PerfilProfesional));
     }
 
     [HttpPost]

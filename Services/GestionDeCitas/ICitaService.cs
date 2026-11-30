@@ -108,6 +108,13 @@ public interface ICitaService
         int? idUsuarioActor = null,
         string? ipOrigen = null);
 
+    Task<Cita> SolicitarCitaPacienteAsync(
+        int idPaciente,
+        CitaSolicitudPacienteDto dto,
+        CancellationToken ct = default,
+        int? idUsuarioActor = null,
+        string? ipOrigen = null);
+
     Task<ListaEsperaCita> RegistrarListaEsperaAsync(
         int idPaciente,
         ListaEsperaSolicitudDto dto,

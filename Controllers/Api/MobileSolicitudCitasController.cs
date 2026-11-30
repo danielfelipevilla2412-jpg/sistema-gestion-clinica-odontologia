@@ -163,7 +163,7 @@ public class MobileSolicitudCitasController : ControllerBase
 
         try
         {
-            var cita = await _citaService.AgendarCitaPacienteAsync(
+            var cita = await _citaService.SolicitarCitaPacienteAsync(
                 paciente.IdPaciente,
                 new CitaSolicitudPacienteDto
                 {
@@ -182,7 +182,7 @@ public class MobileSolicitudCitasController : ControllerBase
                 success = true,
                 id = cita.IdCita,
                 estado = cita.Estado,
-                message = "Tu cita quedó confirmada."
+                message = "Tu solicitud quedó registrada y está pendiente de confirmación."
             });
         }
         catch (InvalidOperationException ex)

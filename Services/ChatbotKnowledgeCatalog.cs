@@ -319,7 +319,6 @@ public static class ChatbotKnowledgeCatalog
     public static int EntryCount => Entries.Count;
     public static int ModuleCount => Entries.Select(entry => entry.Module).Distinct(StringComparer.OrdinalIgnoreCase).Count();
     public static int ViewCount => Entries
-        .Where(entry => NormalizePath(entry.Path) is not null)
         .Select(entry => entry.Path)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .Count();

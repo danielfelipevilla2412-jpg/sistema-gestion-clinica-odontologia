@@ -150,7 +150,8 @@ function normalizarRegistros(registros) {
                 ? tratamientos.map(tratamiento => ({
                     key: tratamiento.key ?? tratamiento.Key ?? '',
                     obs: tratamiento.obs ?? tratamiento.Obs ?? '',
-                    fecha: tratamiento.fecha ?? tratamiento.Fecha ?? ''
+                    fecha: tratamiento.fecha ?? tratamiento.Fecha ?? '',
+                    profesional: tratamiento.profesional ?? tratamiento.Profesional ?? ''
                 }))
                 : []
         }];

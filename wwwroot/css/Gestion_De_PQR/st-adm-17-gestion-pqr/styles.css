@@ -413,13 +413,16 @@ tbody tr.selected {
 }
 /* ==================== DETAIL PANEL ==================== */
 .detail-panel {
-    width: 450px;
+    width: min(700px, calc(100vw - 40px));
     background: white;
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     padding: 20px;
-    position: sticky;
-    top: 20px;
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(.98);
+    z-index: 1002;
     max-height: calc(100vh - 40px);
     overflow-y: auto;
     transition: all 0.3s ease;
@@ -716,24 +719,28 @@ tbody tr.selected {
 .detail-overlay.show {
     display: block;
 }
+.detail-panel.show {
+    transform: translate(-50%, -50%) scale(1);
+}
 /* ==================== RESPONSIVE DESIGN ==================== */
 @media (max-width: 1200px) {
     .detail-panel {
         position: fixed;
-        right: -100%;
-        top: 0;
-        height: 100vh;
-        width: 100%;
-        max-width: 450px;
-        z-index: 1002;
-        border-radius: 0;
-        max-height: 100vh;
-        transition: right 0.3s ease;
-        box-shadow: -5px 0 15px rgba(0, 0, 0, 0.2);
+        left: 50%;
+        right: auto;
+        top: 50%;
+        height: auto;
+        width: min(700px, calc(100vw - 32px));
+        max-width: none;
+        max-height: calc(100vh - 32px);
+        border-radius: 12px;
+        transform: translate(-50%, -50%) scale(.98);
+        transition: transform 0.3s ease;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, .28);
     }
 
     .detail-panel.show {
-        right: 0;
+        transform: translate(-50%, -50%) scale(1);
     }
 
     .content-container {

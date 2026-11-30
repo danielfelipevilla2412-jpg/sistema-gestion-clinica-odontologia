@@ -405,14 +405,6 @@ public class HistoriaClinicaStructuredDataTests
         });
         await db.SaveChangesAsync();
 
-        db.ProfesionalServicios.Add(new ProfesionalServicio
-        {
-            IdProfesional = profesional.IdProfesional,
-            IdServicio = servicio.IdServicio,
-            Activo = true
-        });
-        await db.SaveChangesAsync();
-
         var resultado = await controller.GuardarPlanTratamiento(new PlanTratamientoGuardarRequest
         {
             PacienteId = paciente.IdPaciente,

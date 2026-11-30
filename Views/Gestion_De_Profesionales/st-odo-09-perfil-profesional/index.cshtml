@@ -33,6 +33,7 @@ NOTAS DE MANTENIMIENTO:
     var professionalStatus = loggedProfesional?.Estado ?? "inactivo";
     var professionalStatusClass = string.Equals(professionalStatus, "activo", StringComparison.OrdinalIgnoreCase) ? "active" : "inactive";
     var credenciales = ViewData["CredencialesProfesional"] as List<SmileTrack_MVC.Models.Entities.CredencialProfesional> ?? new();
+    var serviciosProfesional = ViewData["ServiciosProfesional"] as List<SmileTrack_MVC.Models.Entities.ProfesionalServicio> ?? new();
     var profileError = TempData["ErrorValidacion"] as string;
 }
 
@@ -129,6 +130,39 @@ NOTAS DE MANTENIMIENTO:
               </div>
             </div>
           </div>
+
+          <div class="form-divider"></div>
+
+          <form id="profileInfoForm" method="post" action="/gestion-de-profesionales/perfil-profesional/actualizar" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="profileNames">Nombres</label>
+                <input class="form-input" id="profileNames" name="nombres" value="@loggedProfesional?.Nombres" maxlength="100" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profileSurnames">Apellidos</label>
+                <input class="form-input" id="profileSurnames" name="apellidos" value="@loggedProfesional?.Apellidos" maxlength="100" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profilePhone">Teléfono</label>
+                <input class="form-input" id="profilePhone" name="telefono" value="@loggedProfesional?.Telefono" maxlength="30" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profileEmail">Correo</label>
+                <input class="form-input" id="profileEmail" name="correo" type="email" value="@loggedProfesional?.Usuario?.Correo" maxlength="150" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profileCategory">Categoría</label>
+                <input class="form-input" id="profileCategory" name="categoria" value="@loggedProfesional?.Categoria" maxlength="100" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profileDescription">Descripción</label>
+                <textarea class="form-input" id="profileDescription" name="descripcion" rows="3" maxlength="255">@loggedProfesional?.Descripcion</textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Guardar información</button>
+          </form>
 
           <div class="form-divider"></div>
 
@@ -327,6 +361,32 @@ NOTAS DE MANTENIMIENTO:
             <div class="summary-text" id="totalDays">0 días laborales</div>
           </div>
         </div>
+
+        <section class="card professional-services-card" aria-labelledby="professionalServicesTitle">
+          <h3 class="card-title" id="professionalServicesTitle">
+            <span class="material-symbols-outlined icon-card-title" aria-hidden="true">medical_services</span>
+            Servicios asignados
+          </h3>
+          @if (serviciosProfesional.Count == 0)
+          {
+            <p class="page-subtitle">No tienes servicios asignados actualmente.</p>
+          }
+          else
+          {
+            <ul class="professional-services-list">
+              @foreach (var asignacion in serviciosProfesional)
+              {
+                var servicio = asignacion.Servicio!;
+                var precio = asignacion.PrecioPersonalizado ?? servicio.Precio;
+                <li>
+                  <strong>@servicio.Nombre</strong>
+                  <span>@(servicio.Especialidad?.Nombre ?? "Sin especialidad") · @servicio.DuracionMinutos min · @precio.ToString("C0", new System.Globalization.CultureInfo("es-CO")) COP</span>
+                </li>
+              }
+            </ul>
+          }
+          <a class="btn-secondary" href="/servicios-y-recursos/st-odo-05-servicios">Ver mis servicios</a>
+        </section>
       </div>
 
     </div>

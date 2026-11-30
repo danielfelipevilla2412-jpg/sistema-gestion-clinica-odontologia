@@ -535,7 +535,22 @@ public class ReportesController : Controller
                 IdPaciente = p.IdPaciente,
                 Name = $"{p.Nombres} {p.Apellidos}",
                 ContactInfo = !string.IsNullOrWhiteSpace(p.Telefono) ? p.Telefono : p.Correo ?? ""
-            }).ToList()
+            }).ToList(),
+            PacientesDisponibles = await _context.Pacientes.AsNoTracking()
+                .Where(p => p.Estado == "activo")
+                .OrderBy(p => p.Apellidos).ThenBy(p => p.Nombres)
+                .Select(p => new OpcionSelectViewModel { Id = p.IdPaciente, Nombre = $"{p.Nombres} {p.Apellidos}".Trim() })
+                .ToListAsync(ct),
+            ProfesionalesDisponibles = await _context.Profesionales.AsNoTracking()
+                .Where(p => p.Estado == "activo")
+                .OrderBy(p => p.Apellidos).ThenBy(p => p.Nombres)
+                .Select(p => new OpcionSelectViewModel { Id = p.IdProfesional, Nombre = $"{p.Nombres} {p.Apellidos}".Trim() })
+                .ToListAsync(ct),
+            ServiciosDisponibles = await _context.Servicios.AsNoTracking()
+                .Where(s => s.Estado == "activo")
+                .OrderBy(s => s.Nombre)
+                .Select(s => new OpcionSelectViewModel { Id = s.IdServicio, Nombre = s.Nombre })
+                .ToListAsync(ct)
         };
 
         return View("~/Views/Reportes/vista_recepcion/index.cshtml", model);

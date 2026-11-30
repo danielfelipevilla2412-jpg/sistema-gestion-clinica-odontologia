@@ -1087,6 +1087,75 @@ public class CitaService : ICitaService
         }, true, ct, idUsuarioActor, ipOrigen);
     }
 
+    public async Task<Cita> SolicitarCitaPacienteAsync(
+        int idPaciente,
+        CitaSolicitudPacienteDto dto,
+        CancellationToken ct = default,
+        int? idUsuarioActor = null,
+        string? ipOrigen = null)
+    {
+        if (dto is null)
+            throw new ArgumentNullException(nameof(dto));
+        if (idPaciente <= 0)
+            throw new InvalidOperationException("Identificador de paciente inválido.");
+        if (dto.IdServicio is not > 0)
+            throw new InvalidOperationException("Debe seleccionar un servicio para solicitar la cita.");
+        if (dto.IdProfesional is not > 0)
+            throw new InvalidOperationException("Debe indicar un profesional preferido.");
+
+        var pacienteActivo = await _context.Pacientes.AsNoTracking()
+            .AnyAsync(p => p.IdPaciente == idPaciente && p.Estado == "activo", ct);
+        if (!pacienteActivo)
+            throw new InvalidOperationException("El paciente no existe o no se encuentra activo.");
+
+        var servicioActivo = await _context.Servicios.AsNoTracking()
+            .AnyAsync(s => s.IdServicio == dto.IdServicio && s.Estado == "activo", ct);
+        if (!servicioActivo)
+            throw new InvalidOperationException("El servicio seleccionado no existe o no está activo.");
+
+        var profesionalActivo = await _context.Profesionales.AsNoTracking()
+            .AnyAsync(p => p.IdProfesional == dto.IdProfesional && p.Estado == "activo", ct);
+        if (!profesionalActivo)
+            throw new InvalidOperationException("El profesional preferido no está disponible.");
+
+        var fechaHora = dto.Fecha.Date.Add(dto.HoraInicio);
+        if (fechaHora <= ColombiaClock.Now)
+            throw new InvalidOperationException("La fecha y hora solicitadas deben ser futuras.");
+
+        var estadoSolicitada = await ResolverEstadoCatalogoAsync("Solicitada", ct);
+        if (estadoSolicitada is null)
+            throw new InvalidOperationException("No está configurado el estado 'Solicitada'.");
+
+        var cita = new Cita
+        {
+            IdPaciente = idPaciente,
+            IdProfesional = null,
+            IdProfesionalPreferido = dto.IdProfesional,
+            IdServicio = dto.IdServicio,
+            IdConsultorio = null,
+            FechaHora = fechaHora,
+            IdEstado = estadoSolicitada.IdEstado,
+            Estado = estadoSolicitada.NombreEstado,
+            Notas = dto.Notas?.Trim(),
+            DuracionMinutos = await _disponibilidad.ObtenerDuracionServicioAsync(dto.IdServicio.Value, ct),
+            FechaCreacion = ColombiaClock.Now,
+            CreadoPor = idUsuarioActor
+        };
+
+        _context.Citas.Add(cita);
+        AgregarHistorialEstado(cita, idUsuarioActor, "Solicitud móvil registrada sin reservar recursos.");
+        await _context.SaveChangesAsync(ct);
+        await CrearNotificacionInternaCitaAsync(
+            cita.IdCita,
+            idPaciente,
+            "cita_solicitada",
+            "Solicitud de cita registrada",
+            $"Tu solicitud para el {fechaHora:dd/MM/yyyy} a las {fechaHora:HH:mm} quedó pendiente de confirmación.",
+            ct);
+        await _context.SaveChangesAsync(ct);
+        return cita;
+    }
+
     private Task<int?> BuscarConsultorioLibreAsync(DateTime inicio, int duracion, int? idExcluir, CancellationToken ct)
     {
         var fin = inicio.AddMinutes(duracion);

@@ -764,10 +764,10 @@ public class GestionPacientesController : Controller
                 string.IsNullOrWhiteSpace(apellidosNormalizados) || apellidosNormalizados.Length > 100)
                 return BadRequest(new { ok = false, message = "Nombres y apellidos son obligatorios y deben tener hasta 100 caracteres." });
 
-            if (fechaNacimiento.Date < new DateTime(1900, 1, 1) || fechaNacimiento.Date > DateTime.Today)
+            if (fechaNacimiento.Date < new DateTime(1900, 1, 1) || fechaNacimiento.Date > SmileTrack_MVC.Helpers.ColombiaClock.Today)
                 return BadRequest(new { ok = false, message = "La fecha de nacimiento no es válida." });
 
-            if ((tipoDocumento == "TI" || fechaNacimiento.Date > DateTime.Today.AddYears(-18)) &&
+            if ((tipoDocumento == "TI" || fechaNacimiento.Date > SmileTrack_MVC.Helpers.ColombiaClock.Today.AddYears(-18)) &&
                 (string.IsNullOrWhiteSpace(contactoEmergencia) ||
                  !System.Text.RegularExpressions.Regex.IsMatch(
                      (telefonoEmergencia ?? "").Replace(" ", ""),
@@ -940,8 +940,9 @@ public class GestionPacientesController : Controller
         {
             return Conflict(new { ok = false, message = "Ya existe un paciente con ese documento." });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Error inesperado al crear el paciente desde {Rol}.", User.FindFirstValue(ClaimTypes.Role));
             return StatusCode(
                 StatusCodes.Status500InternalServerError,
                 new
