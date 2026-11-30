@@ -187,6 +187,45 @@ public sealed class ServiciosRecursosControllerTests
     }
 
     [Fact]
+    public async Task Stodo05Servicios_UsaNombreDeLaCuentaProfesionalVinculada()
+    {
+        await using var db = CrearContext();
+        var usuario = new Usuario
+        {
+            IdUsuario = 1,
+            Nombre = "Dra. Ana",
+            Apellidos = "Profesional",
+            Correo = "ana@example.test",
+            Contrasena = "test-hash",
+            Estado = "activo"
+        };
+        db.Usuarios.Add(usuario);
+        db.Profesionales.Add(new Profesional
+        {
+            IdProfesional = 1,
+            IdUsuario = usuario.IdUsuario,
+            Nombres = "Ana",
+            Apellidos = "Profesional",
+            RegistroMedico = "RM-1",
+            Estado = "activo",
+            Usuario = usuario
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CrearControlador(db);
+        controller.ControllerContext.HttpContext.User = new ClaimsPrincipal(
+            new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, "1"),
+                new Claim(ClaimTypes.Role, "Profesional")
+            ], "TestAuth"));
+
+        var result = Assert.IsType<ViewResult>(await controller.Stodo05Servicios(CancellationToken.None));
+
+        Assert.Equal("Dra. Ana Profesional", result.ViewData["NombreProfesional"]);
+    }
+
+    [Fact]
     public async Task ApiEquipos_RetornaJsonConEquipos()
     {
         await using var db = CrearContext();

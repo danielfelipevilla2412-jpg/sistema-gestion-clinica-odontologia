@@ -125,6 +125,20 @@ img { max-width: 100%; height: auto; display: block; }
 
 /* ═══ STATS CARDS (IDÉNTICO A st-pac-01) ═══ */
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.waitlist-panel { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 20px; }
+.waitlist-panel__header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.waitlist-panel__header h2 { color: var(--primary); font-size: 1.05rem; margin-bottom: 5px; }
+.waitlist-panel__header p { color: var(--text-muted); font-size: .8rem; }
+.waitlist-search { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.waitlist-search label { display: grid; gap: 5px; font-size: .75rem; font-weight: 600; color: var(--text); }
+.waitlist-search input, .waitlist-suggestion select { min-height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); color: var(--text); padding: 7px 9px; font: inherit; }
+.waitlist-status { color: var(--text-muted); font-size: .8rem; margin-top: 12px; }
+.waitlist-suggestions { display: grid; gap: 10px; margin-top: 10px; }
+.waitlist-suggestion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, auto) auto; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+.waitlist-suggestion__details { display: grid; gap: 3px; min-width: 0; }
+.waitlist-suggestion__details small { color: var(--text-muted); }
+.waitlist-suggestion select { min-width: 190px; }
+.waitlist-suggestion button:disabled { opacity: .6; cursor: wait; }
 .stat-card { background: var(--white); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); border-left: 4px solid transparent; transition: transform var(--tr), box-shadow var(--tr); cursor: default; }
 .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .stat-card[data-color="blue"] { border-left-color: #3b82f6; }
@@ -311,6 +325,10 @@ img { max-width: 100%; height: auto; display: block; }
   .page-header { flex-direction: column; align-items: flex-start; }
   .action-buttons-row { flex-direction: column; }
   .content-layout { grid-template-columns: 1fr; }
+  .waitlist-search { width: 100%; align-items: stretch; }
+  .waitlist-search label, .waitlist-search input, .waitlist-search button { width: 100%; }
+  .waitlist-suggestion { grid-template-columns: 1fr; }
+  .waitlist-suggestion select { width: 100%; }
   .mobile-nav { display: flex; }
 }
 @media (max-width: 480px) {

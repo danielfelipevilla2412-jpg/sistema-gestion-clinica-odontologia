@@ -163,26 +163,57 @@ public class MobileSolicitudCitasController : ControllerBase
 
         try
         {
-            var cita = await _citaService.AgendarCitaPacienteAsync(
-                paciente.IdPaciente,
-                new CitaSolicitudPacienteDto
-                {
-                    IdServicio = solicitud.IdServicio,
-                    IdProfesional = solicitud.IdProfesional,
-                    Fecha = solicitud.FechaHora.Date,
-                    HoraInicio = solicitud.FechaHora.TimeOfDay,
-                    Notas = solicitud.Notas
-                },
-                cancellationToken,
-                idUsuario,
-                HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida");
+            if (!await _context.Servicios.AnyAsync(
+                    s => s.IdServicio == solicitud.IdServicio && s.Estado == "activo",
+                    cancellationToken))
+            {
+                return BadRequest(new { message = "El servicio seleccionado no existe o no está activo." });
+            }
+
+            if (solicitud.IdProfesional is > 0 &&
+                !await _context.ProfesionalServicios.AnyAsync(
+                    ps => ps.IdProfesional == solicitud.IdProfesional.Value &&
+                          ps.IdServicio == solicitud.IdServicio &&
+                          ps.Activo,
+                    cancellationToken))
+            {
+                return BadRequest(new { message = "El profesional preferido no está habilitado para este servicio." });
+            }
+
+            var estadoSolicitada = await _context.EstadosCita
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    e => e.NombreEstado.ToLower() == "solicitada",
+                    cancellationToken);
+
+            var cita = new SmileTrack_MVC.Models.Entities.Cita
+            {
+                IdPaciente = paciente.IdPaciente,
+                IdProfesional = null,
+                IdProfesionalPreferido = solicitud.IdProfesional is > 0 ? solicitud.IdProfesional : null,
+                IdServicio = solicitud.IdServicio,
+                FechaHora = solicitud.FechaHora,
+                IdConsultorio = null,
+                IdEstado = estadoSolicitada?.IdEstado,
+                Estado = "Solicitada",
+                Notas = solicitud.Notas,
+                FechaCreacion = ColombiaClock.Now,
+                CreadoPor = idUsuario,
+                DuracionMinutos = await _context.Servicios
+                    .Where(s => s.IdServicio == solicitud.IdServicio)
+                    .Select(s => s.DuracionMinutos)
+                    .FirstAsync(cancellationToken)
+            };
+
+            _context.Citas.Add(cita);
+            await _context.SaveChangesAsync(cancellationToken);
 
             return Ok(new
             {
                 success = true,
                 id = cita.IdCita,
                 estado = cita.Estado,
-                message = "Tu cita quedó confirmada."
+                message = "Tu solicitud quedó registrada y está pendiente de confirmación por Recepción."
             });
         }
         catch (InvalidOperationException ex)

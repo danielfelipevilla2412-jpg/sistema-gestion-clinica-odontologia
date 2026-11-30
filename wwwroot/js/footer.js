@@ -27,27 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
-    const getCsrfToken = () => {
-      const chatbotToken = document.querySelector('#smiletrack-chatbot')?.dataset.chatbotToken;
-      const formToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
-      return chatbotToken || formToken || null;
-    };
-
-    document.querySelectorAll('.nav-item--logout').forEach((link) => {
-      link.addEventListener('click', async (event) => {
-        event.preventDefault();
-        clearAuthStorage();
-        try {
-          const token = getCsrfToken();
-          await fetch('/acceso-y-seguridad/logout', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: token ? { 'X-CSRF-TOKEN': token } : {}
-          });
-        } catch (error) {
-          console.warn('Error al invalidar sesión en el backend.', error);
-        }
-        window.location.href = '/acceso-y-seguridad/login';
-      });
+    document.querySelectorAll('form.nav-logout-form').forEach((form) => {
+      form.addEventListener('submit', clearAuthStorage);
     });
 });

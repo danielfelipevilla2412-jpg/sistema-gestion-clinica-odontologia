@@ -16,6 +16,11 @@ const getAntiForgeryToken = () =>
     document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
 
 const showToast = (message, type = 'success') => {
+    if (window.ToastService?.[type]) {
+        window.ToastService[type]('Odontograma', message);
+        return;
+    }
+
     const toast = safeGetElement('toast');
     if (!toast) return;
     toast.textContent = message;
@@ -333,15 +338,15 @@ function toggleMapeoFDI() {
 }
 
 function resetearMapeo() {
-    if (confirm('¿Seguro que quieres borrar todo el mapeo FDI?')) {
-        if (Object.keys(baseDatosTratamientos).length > 0) {
-            showToast('No puedes borrar el mapeo mientras existan registros dentales.', 'warning');
-            return;
-        }
+    if (Object.keys(baseDatosTratamientos).length > 0) {
+        showToast('No puedes borrar el mapeo mientras existan registros dentales.', 'warning');
+        return;
+    }
 
+    const confirmarReset = () => {
         const mapeoAnterior = mapeoFDI;
         mapeoFDI = {};
-        persistirEstado({ mostrarToast: false }).then((guardado) => {
+        return persistirEstado({ mostrarToast: false }).then((guardado) => {
             if (!guardado) {
                 mapeoFDI = mapeoAnterior;
                 showToast('No se pudo restablecer el mapeo.', 'error');
@@ -351,6 +356,19 @@ function resetearMapeo() {
             generarBotonesMapeo();
             actualizarProgresoMapeo();
         });
+    };
+
+    if (window.ModalService?.confirm) {
+        window.ModalService.confirm({
+            title: 'Restablecer mapeo FDI',
+            message: '¿Seguro que quieres borrar todo el mapeo FDI?',
+            confirmText: 'Restablecer',
+            cancelText: 'Cancelar',
+            isDanger: true,
+            onConfirm: confirmarReset
+        });
+    } else {
+        showToast('El diálogo de confirmación no está disponible. No se realizó ningún cambio.', 'warning');
     }
 }
 

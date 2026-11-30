@@ -25,14 +25,18 @@ NOTAS DE MANTENIMIENTO:
     Layout = "_Layout";
     ViewData["Title"] = "Mi Perfil";
     ViewData["UseGestionModulesDesignSystem"] = true;
+    ViewData["HasProfessionalMobileNavigation"] = true;
     var loggedProfesional = ViewData["LoggedProfesional"] as SmileTrack_MVC.Models.Entities.Profesional;
     var especialidades = loggedProfesional?.Especialidades?.Select(pe => pe.Especialidad?.Nombre).Where(n => n != null).ToList() ?? new List<string?>();
-    var initials = loggedProfesional != null && !string.IsNullOrEmpty(loggedProfesional.Nombres)
-        ? $"{loggedProfesional.Nombres[0]}{(string.IsNullOrEmpty(loggedProfesional.Apellidos) ? "" : loggedProfesional.Apellidos[0])}"
-        : "DR";
+    var professionalName = loggedProfesional?.NombreProfesional;
+    var nameParts = (professionalName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length == 0
+        ? "—"
+        : string.Concat(nameParts.Take(2).Select(part => part[0])).ToUpperInvariant();
     var professionalStatus = loggedProfesional?.Estado ?? "inactivo";
     var professionalStatusClass = string.Equals(professionalStatus, "activo", StringComparison.OrdinalIgnoreCase) ? "active" : "inactive";
     var credenciales = ViewData["CredencialesProfesional"] as List<SmileTrack_MVC.Models.Entities.CredencialProfesional> ?? new();
+    var serviciosAsignados = ViewData["ServiciosAsignadosProfesional"] as List<SmileTrack_MVC.Models.Entities.ProfesionalServicio> ?? new();
     var profileError = TempData["ErrorValidacion"] as string;
 }
 
@@ -64,7 +68,7 @@ NOTAS DE MANTENIMIENTO:
     <section class="profile-header-card" aria-labelledby="profileName">
       <div class="profile-avatar-large" aria-hidden="true">@initials</div>
       <div class="profile-info">
-        <h2 id="profileName">@(loggedProfesional != null ? $"{loggedProfesional.Nombres} {loggedProfesional.Apellidos}" : "Profesional no disponible")</h2>
+        <h2 id="profileName">@(string.IsNullOrWhiteSpace(professionalName) ? "Profesional no disponible" : professionalName)</h2>
         <div class="profile-tags" role="list">
           @if (loggedProfesional != null)
           {
@@ -139,6 +143,41 @@ NOTAS DE MANTENIMIENTO:
             <a href="@Url.Action("ChangePassword", "AccesoYSeguridad")" data-i18n="nav.item_cambiar_contrasena">Cambiar contraseña</a>
           </div>
         </div>
+
+        <section class="card" aria-labelledby="assignedServicesTitle">
+          <header class="credentials-header">
+            <div class="credentials-heading">
+              <span class="credentials-icon material-symbols-outlined" aria-hidden="true">medical_services</span>
+              <div>
+                <h2 class="credentials-title" id="assignedServicesTitle">Servicios asignados</h2>
+                <p class="credentials-description">Información de solo lectura administrada desde Gestión de Servicios.</p>
+              </div>
+            </div>
+            <span class="credentials-count" aria-label="Servicios asignados">@serviciosAsignados.Count</span>
+          </header>
+          @if (serviciosAsignados.Count == 0)
+          {
+            <p class="credential-feedback">No tienes servicios activos asignados.</p>
+          }
+          else
+          {
+            <div class="credentials-documents">
+              @foreach (var asignacion in serviciosAsignados)
+              {
+                var servicio = asignacion.Servicio;
+                if (servicio is null) { continue; }
+                var precio = asignacion.PrecioPersonalizado ?? servicio.Precio;
+                <article class="credentials-review-card">
+                  <h3>@servicio.Nombre</h3>
+                  <p>@(string.IsNullOrWhiteSpace(servicio.Descripcion) ? "Sin descripción registrada." : servicio.Descripcion)</p>
+                  <p><strong>Especialidad:</strong> @(servicio.Especialidad?.Nombre ?? "Sin especialidad")</p>
+                  <p><strong>Duración:</strong> @servicio.DuracionMinutos minutos</p>
+                  <p><strong>Precio vigente:</strong> @precio.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("es-CO")) COP</p>
+                </article>
+              }
+            </div>
+          }
+        </section>
 
         <section class="card credentials-card" aria-labelledby="credentialsTitle">
           <header class="credentials-header">
@@ -368,35 +407,6 @@ NOTAS DE MANTENIMIENTO:
       </div>
     </div>
   </div>
-
-  <!-- Toast -->
-  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-
-
-  <!-- Mobile bottom nav — Odontólogo -->
-  <nav class="mobile-nav" aria-label="Navegación móvil">
-    <a href="/gestion-de-profesionales/st-odo-01-dashboard" class="mobile-nav-item">
-      <span class="mobile-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>
-      <span>Dashboard</span>
-    </a>
-    <a href="/gestion-de-citas/st-odo-02-agenda" class="mobile-nav-item">
-      <span class="mobile-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span></span>
-      <span>Mi agenda</span>
-    </a>
-    <a href="/gestion-de-profesionales/st-odo-09-perfil-profesional" class="mobile-nav-item active" aria-current="page">
-      <span class="mobile-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">person</span></span>
-      <span>Perfil</span>
-    </a>
-  </nav>
-
-  <footer id="dynamic-footer" class="site-footer" role="contentinfo">
-    <div class="profile-footer-content">
-      <span class="material-symbols-outlined" aria-hidden="true">copyright</span>
-      <p>© @DateTime.Now.Year Smile Track — Todos los derechos reservados.</p>
-    </div>
-    <p class="footer-sub">Proyecto Formativo ADSO — SENA</p>
-
-  </footer>
 @section Scripts {
     <script src="~/js/shared/validation-utils.js" asp-append-version="true" defer></script>
     <script src="~/js/Gestion_De_Profesionales/st-odo-09-perfil-profesional/perfil.js" asp-append-version="true" defer></script>

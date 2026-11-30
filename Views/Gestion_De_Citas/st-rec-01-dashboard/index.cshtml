@@ -79,6 +79,21 @@
       </div>
     </section>
 
+    <section class="stats-grid" aria-label="Indicadores mensuales de citas">
+      <div class="stat-card" data-color="blue">
+        <span class="stat-number" id="kpiRecepcionMesTotal">0</span>
+        <span class="stat-label">Citas del mes</span>
+      </div>
+      <div class="stat-card" data-color="green">
+        <span class="stat-number" id="kpiRecepcionMesAtendidas">0</span>
+        <span class="stat-label">Atendidas</span>
+      </div>
+      <div class="stat-card" data-color="cancelled">
+        <span class="stat-number" id="kpiRecepcionMesCanceladas">0</span>
+        <span class="stat-label">Canceladas</span>
+      </div>
+    </section>
+
     <!-- Action Buttons -->
     <!-- [MEJORA]: role="group" para botones relacionados -->
     <div class="action-buttons-row" role="group" aria-label="Acciones rápidas" data-i18n-aria-label="rec01.quick_actions_aria">
@@ -93,6 +108,24 @@
         <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> <span data-i18n="rec01.btn_generate_invoice">Generar factura</span>
       </button>
     </div>
+
+    <section class="waitlist-panel" aria-labelledby="waitlistHeading">
+      <div class="waitlist-panel__header">
+        <div>
+          <h2 id="waitlistHeading">Sugerencias de lista de espera</h2>
+          <p>Revisa candidatos para una franja disponible y confirma manualmente antes de crear una cita.</p>
+        </div>
+        <div class="waitlist-search">
+          <label for="waitlistSlot">Franja disponible</label>
+          <input id="waitlistSlot" type="datetime-local" required />
+          <button class="btn-primary" id="searchWaitlistSuggestions" type="button">Buscar sugerencias</button>
+        </div>
+      </div>
+      <p class="waitlist-status" id="waitlistSuggestionsStatus" role="status" aria-live="polite">
+        Selecciona una franja para consultar coincidencias.
+      </p>
+      <div class="waitlist-suggestions" id="waitlistSuggestions"></div>
+    </section>
 
     <!-- Content Layout: Table + Widgets -->
     <div class="content-layout">

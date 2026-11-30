@@ -12,6 +12,7 @@ DATABASE=SmileTrackDB
 BOOTSTRAP_TABLE=dbo.SmileTrackBootstrap
 BOOTSTRAP_ID=1
 SQL_DIRECTORY=/docker-entrypoint-initdb.d
+CIT02_SCRIPT=${CIT02_SCRIPT_PATH:-$SQL_DIRECTORY/MIGRACION_CIT02_RECORDATORIOS.sql}
 
 if [ -z "${MSSQL_SA_PASSWORD:-}" ]; then
   echo "❌ MSSQL_SA_PASSWORD no está configurada."
@@ -67,8 +68,6 @@ else
     echo "❌ Error al ejecutar el script SQL."
     exit 1
   fi
-  "$SQLCMD" -S "$SQL_SERVER" -U sa -P "$MSSQL_SA_PASSWORD" -C -b \
-    -d "$DATABASE" -i "$SQL_DIRECTORY/MIGRACION_CIT02_RECORDATORIOS.sql"
 fi
 
 if ! SCHEMA_READY=$("$SQLCMD" \
@@ -114,6 +113,21 @@ SCHEMA_READY=$(printf '%s' "$SCHEMA_READY" | tr -d '[:space:]')
 if [ "$SCHEMA_READY" != "1" ]; then
   echo "❌ El esquema de SmileTrack está incompleto."
   exit 1
+fi
+
+if [ "$DB_EXISTS" = "0" ] || [ "${SMILETRACK_APPLY_CIT02_MIGRATION:-false}" = "true" ]; then
+  if [ ! -f "$CIT02_SCRIPT" ]; then
+    echo "❌ No se encontró la migración CIT-02: $CIT02_SCRIPT"
+    exit 1
+  fi
+
+  echo "🔄 Aplicando migración CIT-02 de recordatorios..."
+  if ! "$SQLCMD" \
+    -S "$SQL_SERVER" -U sa -P "$MSSQL_SA_PASSWORD" \
+    -C -b -d "$DATABASE" -i "$CIT02_SCRIPT"; then
+    echo "❌ Error al aplicar la migración CIT-02."
+    exit 1
+  fi
 fi
 
 # En bases existentes, CIT-02 requiere revisar el precheck antes de migrar.

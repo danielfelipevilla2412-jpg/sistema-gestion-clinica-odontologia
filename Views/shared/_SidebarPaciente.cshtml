@@ -132,12 +132,15 @@
 
         <div class="nav-separator" aria-hidden="true"></div>
 
-        <a href="/acceso-y-seguridad/login"
-           class="nav-item nav-item--logout"
-           data-icon="🚪"
-           aria-label="Cerrar sesión y volver al login" data-i18n-aria-label="sidebar_logout_aria" data-i18n="sidebar_logout_text">
-            Cerrar sesión
-        </a>
+        <form method="post" action="/acceso-y-seguridad/logout" class="nav-logout-form">
+            @Html.AntiForgeryToken()
+            <button type="submit"
+                    class="nav-item nav-item--logout"
+                    data-icon="🚪"
+                    aria-label="Cerrar sesión y volver al login"
+                    data-i18n-aria-label="sidebar_logout_aria"
+                    data-i18n="sidebar_logout_text">Cerrar sesión</button>
+        </form>
     </nav>
 
     <div class="sidebar-user">

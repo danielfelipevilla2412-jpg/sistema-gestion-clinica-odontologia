@@ -135,14 +135,25 @@ Dashboard personal del profesional. El layout compartido selecciona el sidebar c
         var progresoDia = citasHoyCount > 0 ? (int)Math.Round((double)atendidasHoyCount / citasHoyCount * 100) : 0;
     }
     <div class="progress-row" role="group" aria-label="Progreso del día" data-i18n-aria-label="odo01.daily_progress_aria">
-      <div class="progress-bar-wrap" role="progressbar" aria-valuenow="@progresoDia" aria-valuemin="0" aria-valuemax="100"
-           aria-label="Progreso del día: @progresoDia%" data-progress-aria>
-        <div class="progress-bar" id="topProgressBar" data-width="@progresoDia"></div>
-      </div>
-      <span class="progress-label" id="dailyProgressLabel" aria-live="polite"
-            data-attended="@atendidasHoyCount" data-total="@citasHoyCount" data-percent="@progresoDia">
-        @atendidasHoyCount de @citasHoyCount citas completadas hoy (@progresoDia%)
-      </span>
+      @if (citasHoyCount > 0)
+      {
+        <div class="progress-bar-wrap" role="progressbar" aria-valuenow="@progresoDia" aria-valuemin="0" aria-valuemax="100"
+             aria-label="Progreso del día: @progresoDia%" data-progress-aria>
+          <div class="progress-bar" id="topProgressBar" data-width="@progresoDia"></div>
+        </div>
+        <span class="progress-label" id="dailyProgressLabel" aria-live="polite"
+              data-attended="@atendidasHoyCount" data-total="@citasHoyCount" data-percent="@progresoDia">
+          @atendidasHoyCount de @citasHoyCount citas completadas hoy (@progresoDia%)
+        </span>
+      }
+      else
+      {
+        <div class="progress-bar-wrap" aria-hidden="true">
+          <div class="progress-bar" id="topProgressBar" data-width="0"></div>
+        </div>
+        <span class="progress-label" id="dailyProgressLabel" aria-live="polite"
+              data-i18n="odo01.performance_no_appointments">No hay citas programadas para hoy.</span>
+      }
     </div>
 
     <!-- Accesos Rápidos -->
@@ -288,13 +299,24 @@ Dashboard personal del profesional. El layout compartido selecciona el sidebar c
             var pctCanceladas = totalCitas > 0 ? (int)Math.Round((double)citasCanceladasMes / totalCitas * 100) : 0;
             var pctNoAsistio = totalCitas > 0 ? (int)Math.Round((double)citasNoAsistioMes / totalCitas * 100) : 0;
 
+            var citasHoyTotal = (int)(ViewData["CitasHoyTotal"] ?? 0);
+            var hayCitasHoy = citasHoyTotal > 0;
             var tasaAsistencia = (int)(ViewData["TasaAsistenciaHoy"] ?? 0);
-            var iconoMs = tasaAsistencia >= 80 ? "local_fire_department" : tasaAsistencia >= 50 ? "thumb_up" : "warning";
-            var mensajeRendimientoKey = tasaAsistencia >= 80
-                ? "odo01.performance_excellent"
-                : tasaAsistencia >= 50
-                    ? "odo01.performance_good"
-                    : "odo01.performance_low";
+            var iconoMs = !hayCitasHoy ? "event" : tasaAsistencia >= 80 ? "local_fire_department" : tasaAsistencia >= 50 ? "thumb_up" : "warning";
+            var mensajeRendimientoKey = !hayCitasHoy
+                ? "odo01.performance_no_appointments"
+                : tasaAsistencia >= 80
+                    ? "odo01.performance_excellent"
+                    : tasaAsistencia >= 50
+                        ? "odo01.performance_good"
+                        : "odo01.performance_low";
+            var claseRendimiento = !hayCitasHoy
+                ? "empty"
+                : tasaAsistencia >= 80
+                    ? "excellent"
+                    : tasaAsistencia >= 50
+                        ? "good"
+                        : "low";
             var citasPendientesConfirmar = (int)(ViewData["CitasPendientesConfirmar"] ?? 0);
             var pacientesEspera = (int)(ViewData["PacientesEnEspera"] ?? 0);
             var historiasPendientes = (int)(ViewData["HistoriasPendientes"] ?? 0);
@@ -324,12 +346,12 @@ Dashboard personal del profesional. El layout compartido selecciona el sidebar c
                     </svg>
                     <div class="score-text">
                         <span class="score-emoji material-symbols-outlined" aria-hidden="true">@iconoMs</span>
-                        <strong class="score-value">@tasaAsistencia%</strong>
+                        <strong class="score-value">@(hayCitasHoy ? $"{tasaAsistencia}%" : "—")</strong>
                         <span class="score-label" data-i18n="odo01.performance_attended">Atendidas</span>
                     </div>
                 </div>
                 <p class="performance-message">
-                    <strong class="performance-message--@((tasaAsistencia >= 80) ? "excellent" : (tasaAsistencia >= 50) ? "good" : "low")"
+                    <strong class="performance-message--@claseRendimiento"
                             data-i18n="@mensajeRendimientoKey"></strong>
                 </p>
             </div>

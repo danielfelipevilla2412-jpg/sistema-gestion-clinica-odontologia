@@ -1046,29 +1046,15 @@ app.Use(async (context, next) =>
 
 app.Use(async (context, next) =>
 {
-    string? path =
-        context.Request.Path.Value;
-
-    if (!string.IsNullOrWhiteSpace(path) &&
-        path.EndsWith(
-            ".cshtml",
-            StringComparison.OrdinalIgnoreCase) &&
-        !path.StartsWith(
-            "/ViewProxy/Render/",
-            StringComparison.OrdinalIgnoreCase))
+    if (context.Request.Path.StartsWithSegments("/uploads/pacientes", StringComparison.OrdinalIgnoreCase) ||
+        context.Request.Path.StartsWithSegments("/uploads/pqr", StringComparison.OrdinalIgnoreCase))
     {
-        string normalized =
-            path.Trim('/');
-
-        context.Request.Path =
-            $"/ViewProxy/Render/{normalized}";
+        context.Response.Headers.CacheControl = "no-store, no-cache, max-age=0, must-revalidate";
+        context.Response.Headers.Pragma = "no-cache";
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
     }
 
-    await next();
-});
-
-app.Use(async (context, next) =>
-{
     if (context.Request.Path.StartsWithSegments(
             "/uploads/centro-ayuda",
             StringComparison.OrdinalIgnoreCase))

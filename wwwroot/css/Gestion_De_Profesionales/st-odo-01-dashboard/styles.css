@@ -445,6 +445,10 @@
   color: var(--danger);
 }
 
+.professional-dashboard .performance-message--empty {
+  color: var(--text-muted);
+}
+
 .professional-dashboard .notifications-list {
   display: flex;
   flex-direction: column;

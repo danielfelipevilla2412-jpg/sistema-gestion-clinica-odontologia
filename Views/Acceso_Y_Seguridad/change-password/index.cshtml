@@ -14,15 +14,7 @@
         }
     }
 
-    var rolActual = User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value?.Trim().ToLowerInvariant();
-    var urlInicio = rolActual switch
-    {
-        "administrador" or "admin" => "/gestion-de-citas/st-adm-01-dashboard",
-        "recepcionista" => "/gestion-de-citas/st-rec-01-dashboard",
-        "auxiliar" => "/gestion-de-citas/st-aux-01-panel-operativo/panel-operativo",
-        "paciente" => "/gestion-de-citas/st-pac-01-mis-citas",
-        _ => "/gestion-de-profesionales/st-odo-01-dashboard"
-    };
+    var urlInicio = ViewData["HomeUrl"] as string ?? "/";
 }
 
 <form id="changePasswordForm" class="login-form" action="/acceso-y-seguridad/cambiar-contrasena" method="post" novalidate>

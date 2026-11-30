@@ -2672,8 +2672,21 @@ private static string InferirTipoServicio(string? nombreServicio)
         historia ??= await _context.HistoriasClinicas
             .FirstOrDefaultAsync(h => h.IdPaciente == paciente.IdPaciente && h.Activa);
 
-        string profesionalNombre = User.FindFirst(ClaimTypes.Name)?.Value ?? "Profesional";
-        string profesionalCorreo = User.FindFirst(ClaimTypes.Email)?.Value ?? "";
+        string? profesionalNombre = null;
+        string? profesionalCorreo = null;
+        if (int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var usuarioActualId))
+        {
+            var profesionalAutenticado = await _context.Profesionales
+                .AsNoTracking()
+                .Include(profesional => profesional.Usuario)
+                .FirstOrDefaultAsync(profesional => profesional.IdUsuario == usuarioActualId);
+
+            profesionalNombre = profesionalAutenticado?.NombreProfesional;
+            profesionalCorreo = profesionalAutenticado?.Usuario?.Correo;
+        }
+
+        profesionalNombre ??= User.FindFirst(ClaimTypes.Name)?.Value;
+        profesionalCorreo ??= User.FindFirst(ClaimTypes.Email)?.Value;
         string? estadoPersistido = historia?.ObservacionesGenerales;
 
         if (historia is not null)
@@ -2792,8 +2805,8 @@ private static string InferirTipoServicio(string? nombreServicio)
             PacienteNombre = paciente.NombresCompleto,
             CodigoHC = historia is null ? "Sin historia clínica" : $"HC-{historia.IdHistoria:0000}",
             FechaNacimiento = paciente.FechaNacimiento.ToString("yyyy-MM-dd"),
-            ProfesionalNombre = profesionalNombre,
-            ProfesionalCorreo = profesionalCorreo,
+            ProfesionalNombre = profesionalNombre ?? string.Empty,
+            ProfesionalCorreo = profesionalCorreo ?? string.Empty,
             ObservacionesGenerales = estadoPersistido,
             EstadoPersistido = estadoPersistido
         };

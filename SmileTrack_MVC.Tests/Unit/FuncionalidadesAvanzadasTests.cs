@@ -241,7 +241,7 @@ public class FuncionalidadesAvanzadasTests
     }
 
     [Fact]
-    public async Task CancelarAsync_NotificaAPacientesEnListaDeEspera()
+    public async Task CancelarAsync_GeneraSugerenciaSinAsignarAutomaticamente()
     {
         var db = CreateInMemoryDb($"db_espera_{Guid.NewGuid()}");
         var citaService = new CitaService(db, NullLogger<CitaService>.Instance);
@@ -279,14 +279,15 @@ public class FuncionalidadesAvanzadasTests
 
         Assert.True(cancelado);
 
-        // Paciente 2 debe recibir la cita liberada y quedar asociado a ella.
+        // Paciente 2 permanece pendiente y la liberación puede sugerirse a recepción.
         var espera = await db.ListaEsperaCitas.FirstOrDefaultAsync(l => l.IdPaciente == 2);
         Assert.NotNull(espera);
-        Assert.Equal("asignada", espera.Estado);
-        Assert.NotNull(espera.IdCitaAsignada);
+        Assert.Equal("pendiente", espera.Estado);
+        Assert.Null(espera.IdCitaAsignada);
 
-        var notifEspera = await db.Notificaciones.FirstOrDefaultAsync(n => n.IdPaciente == 2 && n.Tipo == "lista_espera_asignada");
-        Assert.NotNull(notifEspera);
-        Assert.Contains("Se asignó automáticamente tu cita", notifEspera.Contenido);
+        var sugerencias = await citaService.ObtenerSugerenciasListaEsperaAsync(
+            fechaCita, 1, 1);
+        Assert.NotEmpty(sugerencias);
+        Assert.Equal(espera.IdListaEspera, sugerencias[0].IdListaEspera);
     }
 }

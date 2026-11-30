@@ -98,6 +98,8 @@ services:
     volumes:
       - smiletrack-dataprotection:/root/.aspnet/DataProtection-Keys
       - smiletrack-clinical-files:/app/App_Data/clinical-documents
+      - smiletrack-private-files:/app/App_Data/private
+      - smiletrack-private-uploads:/app/private_uploads
     restart: unless-stopped
     networks:
       - smiletrack-net
@@ -107,6 +109,8 @@ volumes:
   smiletrack-sqldata:          # Datos de SQL Server (BD persistente)
   smiletrack-dataprotection:   # Claves de protección de datos ASP.NET
   smiletrack-clinical-files:   # Documentos clínicos subidos
+  smiletrack-private-files:    # Adjuntos privados de pacientes y PQR
+  smiletrack-private-uploads:  # Credenciales profesionales y adjuntos del chatbot
 
 # ─── Red interna Docker ───────────────────────────────────────────────────────
 networks:

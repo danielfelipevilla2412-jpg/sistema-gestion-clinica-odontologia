@@ -70,6 +70,8 @@ services:
     volumes:
       - smiletrack-dataprotection:/root/.aspnet/DataProtection-Keys
       - smiletrack-clinical-files:/app/App_Data/clinical-documents
+      - smiletrack-private-files:/app/App_Data/private
+      - smiletrack-private-uploads:/app/private_uploads
     restart: always
     networks:
       - smiletrack-net
@@ -79,6 +81,8 @@ volumes:
   smiletrack-sqldata:
   smiletrack-dataprotection:
   smiletrack-clinical-files:
+  smiletrack-private-files:
+  smiletrack-private-uploads:
 
 # ─── Red interna (aísla los contenedores del exterior) ───────────────────────
 networks:

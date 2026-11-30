@@ -338,6 +338,7 @@ public partial class GestionProfesionalesController(
                         c.FechaHora.Date == hoy &&
                         EstadoCitaHelper.Normalize(c.Estado) == "atendida");
                     
+                    ViewData["CitasHoyTotal"] = citasHoyTotal;
                     var tasaAsistencia = citasHoyTotal > 0 
                         ? (int)Math.Round((double)citasHoyAtendidas / citasHoyTotal * 100) 
                         : 0;
@@ -428,6 +429,19 @@ public partial class GestionProfesionalesController(
                     : await _context.CredencialesProfesionales.AsNoTracking()
                         .Where(d => d.IdProfesional == profesional.IdProfesional)
                         .OrderByDescending(d => d.FechaSubida)
+                        .ToListAsync(ct);
+                ViewData["ServiciosAsignadosProfesional"] = profesional is null
+                    ? new List<ProfesionalServicio>()
+                    : await _context.ProfesionalServicios
+                        .AsNoTracking()
+                        .Include(ps => ps.Servicio)
+                        .ThenInclude(s => s!.Especialidad)
+                        .Where(ps =>
+                            ps.IdProfesional == profesional.IdProfesional &&
+                            ps.Activo &&
+                            ps.Servicio != null &&
+                            ps.Servicio.Estado == "activo")
+                        .OrderBy(ps => ps.Servicio!.Nombre)
                         .ToListAsync(ct);
             }
 

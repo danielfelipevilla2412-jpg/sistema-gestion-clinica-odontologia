@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmileTrack_MVC.Controllers.Api;
 using SmileTrack_MVC.Data;
+using SmileTrack_MVC.Helpers;
 using SmileTrack_MVC.Models.Entities;
 using Xunit;
 
@@ -114,6 +115,42 @@ public sealed class MobileCitasControllerTests
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.NotNull(ok.Value);
         Assert.Equal(1, Contar((IEnumerable)ok.Value!));
+    }
+
+    [Fact]
+    public async Task MisCitas_PaginaYLimitaResultados()
+    {
+        await using var db = CrearContexto();
+        db.Pacientes.Add(new Paciente
+        {
+            IdPaciente = 1,
+            IdUsuario = 10,
+            Nombres = "Ana",
+            Apellidos = "Prueba",
+            Estado = "activo"
+        });
+        for (int i = 1; i <= 25; i++)
+        {
+            db.Citas.Add(new Cita
+            {
+                IdCita = i,
+                IdPaciente = 1,
+                Estado = "Programada",
+                FechaHora = ColombiaClock.Today.AddDays(i)
+            });
+        }
+        await db.SaveChangesAsync();
+
+        var controller = CrearControlador(db);
+        var result = await controller.MisCitas(2, 10, CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var items = Assert.IsAssignableFrom<IEnumerable>(ok.Value);
+        Assert.Equal(10, Contar(items));
+        Assert.Equal("2", controller.Response.Headers["X-Page"]);
+        Assert.Equal("10", controller.Response.Headers["X-Page-Size"]);
+        Assert.Equal("25", controller.Response.Headers["X-Total-Count"]);
+        Assert.Equal("3", controller.Response.Headers["X-Total-Pages"]);
     }
 
     [Fact]

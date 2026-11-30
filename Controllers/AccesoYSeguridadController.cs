@@ -23,6 +23,19 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
     private readonly IAntiforgery _antiforgery = antiforgery;
     private readonly IEmailService _emailService = emailService;
 
+    private static string GetDashboardUrlForRole(string? role)
+    {
+        return role?.Trim().ToLowerInvariant() switch
+        {
+            "administrador" or "admin" => "/gestion-de-citas/st-adm-01-dashboard",
+            "profesional" => "/gestion-de-profesionales/st-odo-01-dashboard",
+            "recepcionista" => "/gestion-de-citas/st-rec-01-dashboard",
+            "auxiliar" => "/gestion-de-citas/st-aux-01-panel-operativo/panel-operativo",
+            "paciente" => "/gestion-de-citas/st-pac-01-mis-citas",
+            _ => "/"
+        };
+    }
+
     [HttpGet]
     [Route("acceso-y-seguridad/login")]
     public IActionResult Login(string? returnUrl = null)
@@ -286,6 +299,7 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize]
     [Route("acceso-y-seguridad/logout")]
     public async Task<IActionResult> Logout()
     {
@@ -461,7 +475,11 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
     [HttpGet]
     [Authorize]
     [Route("acceso-y-seguridad/cambiar-contrasena")]
-    public IActionResult ChangePassword() => View("~/Views/Acceso_Y_Seguridad/change-password/index.cshtml");
+    public IActionResult ChangePassword()
+    {
+        ViewData["HomeUrl"] = GetDashboardUrlForRole(User.FindFirst(ClaimTypes.Role)?.Value);
+        return View("~/Views/Acceso_Y_Seguridad/change-password/index.cshtml");
+    }
 
     [HttpGet]
     [AllowAnonymous]
@@ -487,6 +505,7 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
             return RedirectToAction("Login");
         }
 
+        ViewData["HomeUrl"] = GetDashboardUrlForRole(User.FindFirst(ClaimTypes.Role)?.Value);
         var response = await _authService.ChangePasswordAsync(
             new ChangePasswordRequest
             {
@@ -501,9 +520,8 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
             return View("~/Views/Acceso_Y_Seguridad/change-password/index.cshtml");
         }
 
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         TempData["SuccessMessage"] = response.Message;
-        return RedirectToAction("Login");
+        return LocalRedirect(GetDashboardUrlForRole(User.FindFirst(ClaimTypes.Role)?.Value));
     }
 
     [HttpPost]
@@ -518,9 +536,7 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
         if (!response.Success)
             return BadRequest(new { success = false, message = response.Message });
 
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        Response.Cookies.Delete("SmileTrack-JWT");
-        return Ok(new { success = true, message = response.Message, requiresLogin = true });
+        return Ok(new { success = true, message = response.Message, requiresLogin = false });
     }
 
     [HttpGet]

@@ -11,6 +11,7 @@ using QuestPDF.Infrastructure;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Security.Claims;
 
 namespace SmileTrack_MVC.Controllers;
 
@@ -25,6 +26,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     [Route("reportes/vista-admin")]
     [Route("reportes")]
     public async Task<IActionResult> VistaAdmin(string? categoria)
@@ -278,6 +280,7 @@ public class ReportesController : Controller
         }
 
         var profesional = await _context.Profesionales.AsNoTracking()
+            .Include(p => p.Usuario)
             .FirstOrDefaultAsync(p => p.IdUsuario == userId);
         if (profesional is null)
         {
@@ -426,7 +429,7 @@ public class ReportesController : Controller
 
         var model = new ReportesProfesionalViewModel
         {
-            DoctorName = User.Identity?.Name ?? profesional.NombreProfesional,
+            DoctorName = profesional.NombreProfesional,
             DoctorRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Odontólogo(a)",
             TotalCitas = totalCitas,
             TendenciaCitas = CambioPorcentual((double)totalCitas, (double)totalCitasMesAnterior),
@@ -509,6 +512,36 @@ public class ReportesController : Controller
         {
             ReceptionistName = userName,
             ProximasCitas = proximasCitas,
+            PacientesDisponibles = await _context.Pacientes
+                .AsNoTracking()
+                .Where(p => p.Estado == "activo")
+                .OrderBy(p => p.Apellidos).ThenBy(p => p.Nombres)
+                .Select(p => new OpcionSelectViewModel
+                {
+                    Id = p.IdPaciente,
+                    Nombre = p.Nombres + " " + p.Apellidos
+                })
+                .ToListAsync(ct),
+            ProfesionalesDisponibles = await _context.Profesionales
+                .AsNoTracking()
+                .Where(p => p.Estado == "activo")
+                .OrderBy(p => p.Apellidos).ThenBy(p => p.Nombres)
+                .Select(p => new OpcionSelectViewModel
+                {
+                    Id = p.IdProfesional,
+                    Nombre = p.Nombres + " " + p.Apellidos
+                })
+                .ToListAsync(ct),
+            ServiciosDisponibles = await _context.Servicios
+                .AsNoTracking()
+                .Where(s => s.Estado == "activo")
+                .OrderBy(s => s.Nombre)
+                .Select(s => new OpcionSelectViewModel
+                {
+                    Id = s.IdServicio,
+                    Nombre = s.Nombre
+                })
+                .ToListAsync(ct),
             Kpis =
             [
                 new() { Label = "Citas del día", Value = citasHoy.Count.ToString(), Icon = "calendar_month" },
@@ -542,6 +575,7 @@ public class ReportesController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Administrador,Recepcionista,Profesional")]
     [ValidateAntiForgeryToken]
     [Route("reportes/generar")]
     public async Task<IActionResult> GenerarReporte(ReporteGeneradoRequest request)
@@ -604,6 +638,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador,Recepcionista,Profesional")]
     [Route("reportes/descargar/{id:int}")]
     public async Task<IActionResult> DescargarReporte(int id, string formato = "csv")
     {
@@ -617,6 +652,14 @@ public class ReportesController : Controller
         if (reporte is null)
         {
             return NotFound();
+        }
+        if (!User.IsInRole("Administrador") && !User.IsInRole("Recepcionista"))
+        {
+            int? userId = int.TryParse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier), out int parsed)
+                ? parsed
+                : null;
+            if (reporte.GeneradoPor != userId)
+                return Forbid();
         }
 
         if (!TryDeserializeSnapshot(reporte.DatosJson, out var snapshot))
@@ -640,6 +683,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador,Recepcionista")]
     [Route("reportes/exportar")]
     public async Task<IActionResult> Exportar(
         string formato,
@@ -648,6 +692,8 @@ public class ReportesController : Controller
         bool incluirGraficos = true,
         bool incluirResumen = true)
     {
+        if (todos && !User.IsInRole("Administrador"))
+            return Forbid();
         if (string.IsNullOrWhiteSpace(formato))
         {
             return BadRequest("El formato debe ser csv o pdf.");

@@ -225,6 +225,8 @@ public sealed class MobileSolicitudCitasControllerTests
 
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.Equal("Solicitada", ok.Value!.GetType().GetProperty("estado")!.GetValue(ok.Value));
+        var message = ok.Value.GetType().GetProperty("message")!.GetValue(ok.Value)?.ToString();
+        Assert.Contains("pendiente de confirmación", message);
 
         var cita = await db.Citas.SingleAsync();
         Assert.Equal(1, cita.IdPaciente);

@@ -11,6 +11,7 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var requestToken = Context.Items["AntiforgeryRequestToken"] as string ?? Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var homeUrl = ViewData["HomeUrl"] as string ?? "/";
 }
 <!DOCTYPE html>
 <html lang="es" class="light">
@@ -50,7 +51,7 @@
     @{ await Html.RenderPartialAsync("~/Views/shared/_LangSwitcher.cshtml"); }
 
     <!-- Enlace accesible de retorno a la página pública principal -->
-    <a href="/" class="back-link" aria-label="Volver al inicio" data-i18n-aria-label="common.back_to_home">
+    <a href="@homeUrl" class="back-link" aria-label="Volver al inicio" data-i18n-aria-label="common.back_to_home">
         <span class="material-symbols-outlined back-arrow" aria-hidden="true">arrow_back</span>
         <span data-i18n="common.back_to_home">Volver al inicio</span>
     </a>

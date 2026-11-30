@@ -1251,6 +1251,59 @@ public class GestionPacientesController : Controller
     // ARCHIVO ADJUNTO — Upload del documento/foto del paciente
     // =========================================================================
 
+    [HttpGet]
+    [Authorize(Roles = "Administrador,Recepcionista,Profesional")]
+    [Route("gestion-de-pacientes/{idPaciente:int}/archivo-adjunto")]
+    public async Task<IActionResult> DescargarArchivoAdjunto(
+        int idPaciente,
+        [FromServices] IWebHostEnvironment env)
+    {
+        if (User.IsInRole("Profesional") && !await ProfesionalPuedeAccederPacienteAsync(idPaciente))
+            return Forbid();
+
+        var paciente = await _context.Pacientes.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.IdPaciente == idPaciente);
+        if (paciente is null || string.IsNullOrWhiteSpace(paciente.ArchivoAdjunto))
+            return NotFound();
+
+        string? rutaFisica = ResolverArchivoPrivado(env, paciente.ArchivoAdjunto);
+        if (rutaFisica is null || !System.IO.File.Exists(rutaFisica))
+            return NotFound();
+
+        Response.Headers.CacheControl = "no-store, no-cache, max-age=0, must-revalidate";
+        Response.Headers.Pragma = "no-cache";
+        string extension = Path.GetExtension(rutaFisica).ToLowerInvariant();
+        string contentType = extension switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+        return PhysicalFile(rutaFisica, contentType, Path.GetFileName(rutaFisica), enableRangeProcessing: true);
+    }
+
+    private static string? ResolverArchivoPrivado(IWebHostEnvironment env, string ruta)
+    {
+        if (string.IsNullOrWhiteSpace(ruta) || ruta.Contains(".."))
+            return null;
+
+        string normalized = ruta.Replace('\\', '/').TrimStart('/');
+        if (normalized.StartsWith("uploads/pacientes/", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(env.WebRootPath, normalized.Replace('/', Path.DirectorySeparatorChar));
+
+        if (normalized.StartsWith("pacientes/", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("private/pacientes/", StringComparison.OrdinalIgnoreCase))
+        {
+            return Path.Combine(
+                env.ContentRootPath,
+                "App_Data",
+                "private",
+                normalized.Replace("private/", "", StringComparison.OrdinalIgnoreCase).Replace('/', Path.DirectorySeparatorChar));
+        }
+
+        return null;
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Yeray (2025) - SubirArchivoAdjunto
     //
@@ -1284,18 +1337,14 @@ public class GestionPacientesController : Controller
         IFormFile archivo,
         [FromServices] IWebHostEnvironment env)
     {
-        // ── Validaciones básicas ────────────────────────────────────────────
-        if (archivo is null || archivo.Length == 0)
-            return BadRequest(new { ok = false, message = "No se recibió ningún archivo." });
+        if (User.IsInRole("Profesional") && !await ProfesionalPuedeAccederPacienteAsync(idPaciente))
+            return Forbid();
 
-        const long maxBytes = 5 * 1024 * 1024; // 5 MB
-        if (archivo.Length > maxBytes)
-            return BadRequest(new { ok = false, message = "El archivo supera el límite de 5 MB." });
-
-        string[] tiposPermitidos = ["image/jpeg", "image/png", "image/webp"];
-        string contentType = archivo.ContentType.ToLowerInvariant();
-        if (!tiposPermitidos.Contains(contentType))
-            return BadRequest(new { ok = false, message = "Solo se permiten imágenes JPG, PNG o WEBP." });
+        var validacion = await SmileTrack_MVC.Helpers.SecureFileValidation.ValidarImagenOpcionAsync(
+            archivo,
+            HttpContext.RequestAborted);
+        if (!validacion.Valido)
+            return BadRequest(new { ok = false, message = validacion.Error });
 
         // ── Buscar paciente ─────────────────────────────────────────────────
         var paciente = await _context.Pacientes
@@ -1304,21 +1353,11 @@ public class GestionPacientesController : Controller
         if (paciente is null)
             return NotFound(new { ok = false, message = "Paciente no encontrado." });
 
-        // ── Determinar extensión segura ──────────────────────────────────────
-        string extension = contentType switch
-        {
-            "image/png"  => ".png",
-            "image/webp" => ".webp",
-            _            => ".jpg"
-        };
-
-        // ── Crear carpeta y ruta del archivo nuevo ───────────────────────────
-        string carpetaRelativa = Path.Combine("uploads", "pacientes", idPaciente.ToString());
-        string carpetaFisica   = Path.Combine(env.WebRootPath, carpetaRelativa);
+        string carpetaFisica = Path.Combine(env.ContentRootPath, "App_Data", "private", "pacientes", idPaciente.ToString());
         Directory.CreateDirectory(carpetaFisica);
 
-        string nombreFisico = $"{Guid.NewGuid()}{extension}";
-        string rutaRelativa = Path.Combine(carpetaRelativa, nombreFisico).Replace('\\', '/');
+        string nombreFisico = $"{Guid.NewGuid():N}{validacion.Extension}";
+        string rutaRelativa = Path.Combine("pacientes", idPaciente.ToString(), nombreFisico).Replace('\\', '/');
         string rutaFisica   = Path.Combine(carpetaFisica, nombreFisico);
 
         // ── Guardar el nuevo archivo en disco ────────────────────────────────
@@ -1327,18 +1366,7 @@ public class GestionPacientesController : Controller
             await archivo.CopyToAsync(stream);
         }
 
-        // ── Borrar el archivo anterior si existía ────────────────────────────
-        if (!string.IsNullOrWhiteSpace(paciente.ArchivoAdjunto))
-        {
-            string rutaAnterior = Path.Combine(
-                env.WebRootPath,
-                paciente.ArchivoAdjunto.Replace('/', Path.DirectorySeparatorChar));
-
-            if (System.IO.File.Exists(rutaAnterior))
-                System.IO.File.Delete(rutaAnterior);
-        }
-
-        // ── Actualizar BD ────────────────────────────────────────────────────
+        string? rutaAnterior = paciente.ArchivoAdjunto;
         paciente.ArchivoAdjunto = rutaRelativa;
 
         try
@@ -1348,7 +1376,7 @@ public class GestionPacientesController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "No se pudieron guardar los metadatos del archivo del paciente {PacienteId}.", idPaciente);
-            // Si falla la BD, eliminar el archivo ya guardado para no dejar basura
+            paciente.ArchivoAdjunto = rutaAnterior;
             if (System.IO.File.Exists(rutaFisica))
                 System.IO.File.Delete(rutaFisica);
 
@@ -1359,12 +1387,19 @@ public class GestionPacientesController : Controller
             });
         }
 
+        if (!string.IsNullOrWhiteSpace(rutaAnterior))
+        {
+            string? rutaAnteriorFisica = ResolverArchivoPrivado(env, rutaAnterior);
+            if (rutaAnteriorFisica is not null && System.IO.File.Exists(rutaAnteriorFisica))
+                System.IO.File.Delete(rutaAnteriorFisica);
+        }
+
         return Ok(new
         {
             ok           = true,
             message      = "Archivo adjunto guardado correctamente.",
             rutaRelativa,
-            urlPublica   = $"/{rutaRelativa}"
+            urlDescarga  = $"/gestion-de-pacientes/{idPaciente}/archivo-adjunto"
         });
     }
 
@@ -1382,6 +1417,9 @@ public class GestionPacientesController : Controller
         int idPaciente,
         [FromServices] IWebHostEnvironment env)
     {
+        if (User.IsInRole("Profesional") && !await ProfesionalPuedeAccederPacienteAsync(idPaciente))
+            return Forbid();
+
         var paciente = await _context.Pacientes
             .FirstOrDefaultAsync(p => p.IdPaciente == idPaciente);
 
@@ -1391,14 +1429,7 @@ public class GestionPacientesController : Controller
         if (string.IsNullOrWhiteSpace(paciente.ArchivoAdjunto))
             return BadRequest(new { ok = false, message = "El paciente no tiene archivo adjunto." });
 
-        // Eliminar del disco
-        string rutaFisica = Path.Combine(
-            env.WebRootPath,
-            paciente.ArchivoAdjunto.Replace('/', Path.DirectorySeparatorChar));
-
-        if (System.IO.File.Exists(rutaFisica))
-            System.IO.File.Delete(rutaFisica);
-
+        string? rutaFisica = ResolverArchivoPrivado(env, paciente.ArchivoAdjunto);
         paciente.ArchivoAdjunto = null;
 
         try
@@ -1414,6 +1445,9 @@ public class GestionPacientesController : Controller
                 message = "No fue posible eliminar el archivo adjunto."
             });
         }
+
+        if (rutaFisica is not null && System.IO.File.Exists(rutaFisica))
+            System.IO.File.Delete(rutaFisica);
 
         return Ok(new { ok = true, message = "Archivo adjunto eliminado correctamente." });
     }

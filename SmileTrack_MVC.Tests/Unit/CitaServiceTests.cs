@@ -1430,7 +1430,7 @@ public class CitaServiceTests
     }
 
     [Fact]
-    public async Task CancelarAsync_AsignaAutomaticamenteElEspacioAlPrimerPacienteEnListaDeEspera()
+    public async Task CancelarAsync_NoCreaCitaNiAsignaListaDeEspera()
     {
         await using var db = CrearDb();
         var datos = SeedBase(db);
@@ -1463,22 +1463,9 @@ public class CitaServiceTests
             "Paciente solicita cancelación");
 
         Assert.True(cancelada);
-        var citaAsignada = await db.Citas.SingleAsync(c => c.IdCita != citaCancelada.IdCita);
-        Assert.Equal("Confirmada", citaAsignada.Estado);
-        Assert.Equal(datos.Profesional.IdProfesional, citaAsignada.IdProfesional);
-        Assert.Equal(fecha, citaAsignada.FechaHora);
-        Assert.Equal("asignada", entrada.Estado);
-        Assert.Equal(citaAsignada.IdCita, entrada.IdCitaAsignada);
-        var auditoriaAsignacion = await db.Auditorias.SingleAsync(a =>
-            a.TablaAfectada == "Cita" && a.IdRegistro == citaAsignada.IdCita);
-        Assert.Equal("INSERT", auditoriaAsignacion.Accion);
-        Assert.Null(auditoriaAsignacion.IdUsuario);
-        Assert.Equal("ListaEsperaAutomatica", auditoriaAsignacion.IpOrigen);
-        Assert.Contains("Confirmada", auditoriaAsignacion.DatosNuevos);
-        Assert.Collection(
-            await db.CitasHistorialEstado.OrderBy(h => h.IdHistorial).ToListAsync(),
-            historialCancelacion => Assert.Equal(citaCancelada.IdCita, historialCancelacion.IdCita),
-            historialAsignacion => Assert.Equal(citaAsignada.IdCita, historialAsignacion.IdCita));
+        Assert.Equal("pendiente", entrada.Estado);
+        Assert.Null(entrada.IdCitaAsignada);
+        Assert.Single(await db.Citas.ToListAsync());
     }
 
     [Fact]

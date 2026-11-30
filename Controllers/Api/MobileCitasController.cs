@@ -26,6 +26,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmileTrack_MVC.Data;
+using SmileTrack_MVC.Helpers;
 
 namespace SmileTrack_MVC.Controllers.Api;
 
@@ -42,8 +43,17 @@ public class MobileCitasController : ControllerBase
     }
 
     [HttpGet("mis-citas")]
-    public async Task<IActionResult> MisCitas(CancellationToken cancellationToken)
+    public Task<IActionResult> MisCitas(CancellationToken cancellationToken)
+        => MisCitas(1, 20, cancellationToken);
+
+    public async Task<IActionResult> MisCitas(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 20);
+
         string? idUsuarioTexto =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -69,11 +79,11 @@ public class MobileCitasController : ControllerBase
             });
         }
 
-        var citas = await _context.Citas
+        var consulta = _context.Citas
             .AsNoTracking()
             .Where(c =>
                 c.IdPaciente == paciente.IdPaciente &&
-                c.FechaHora >= DateTime.Today)
+                c.FechaHora >= ColombiaClock.Today)
             .OrderBy(c => c.FechaHora)
             .Select(c => new
             {
@@ -92,8 +102,18 @@ public class MobileCitasController : ControllerBase
                     : c.Estado,
 
                 notas = c.Notas
-            })
+            });
+
+        var total = await consulta.CountAsync(cancellationToken);
+        var citas = await consulta
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        Response.Headers["X-Page"] = page.ToString();
+        Response.Headers["X-Page-Size"] = pageSize.ToString();
+        Response.Headers["X-Total-Count"] = total.ToString();
+        Response.Headers["X-Total-Pages"] = (total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize)).ToString();
 
         return Ok(citas);
     }

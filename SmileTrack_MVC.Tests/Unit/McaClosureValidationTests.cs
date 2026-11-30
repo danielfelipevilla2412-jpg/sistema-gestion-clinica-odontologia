@@ -18,10 +18,16 @@ public sealed class McaClosureValidationTests
     public void Catalog_Metrics_AreConsistent()
     {
         var entries = ChatbotKnowledgeCatalog.EntriesSnapshot;
-        Assert.Equal(75, ChatbotKnowledgeCatalog.EntryCount);
+        Assert.Equal(72, ChatbotKnowledgeCatalog.EntryCount);
         Assert.Equal(entries.Count, ChatbotKnowledgeCatalog.EntryCount);
-        Assert.Equal(53, entries.Select(e => e.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(ChatbotKnowledgeCatalog.ViewCount, entries.Select(e => e.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(51, entries.Select(e => e.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(
+            ChatbotKnowledgeCatalog.ViewCount,
+            entries
+                .Select(e => ChatbotKnowledgeCatalog.NormalizePath(e.Path))
+                .Where(path => path is not null)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count());
         Assert.Equal(ChatbotKnowledgeCatalog.ModuleCount, entries.Select(e => e.Module).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Equal(ChatbotKnowledgeCatalog.ProcedureCount, entries.Count(e => e.Steps.Count > 0));
         Assert.Equal(ChatbotKnowledgeCatalog.QuestionCount, entries.Sum(e => e.Questions.Count));
@@ -31,7 +37,9 @@ public sealed class McaClosureValidationTests
             Assert.False(string.IsNullOrWhiteSpace(e.Id));
             Assert.False(string.IsNullOrWhiteSpace(e.Title));
             Assert.False(string.IsNullOrWhiteSpace(e.Module));
-            Assert.False(string.IsNullOrWhiteSpace(e.Path));
+            Assert.True(
+                string.IsNullOrWhiteSpace(e.Path) ||
+                ChatbotKnowledgeCatalog.NormalizePath(e.Path) is not null);
             Assert.False(string.IsNullOrWhiteSpace(e.Summary));
             Assert.NotEmpty(e.Roles);
             Assert.All(e.Roles, r => Assert.Contains(r, new[] { "Administrador", "Recepcionista", "Profesional", "Auxiliar", "Paciente" }));

@@ -1,8 +1,11 @@
-﻿﻿﻿﻿﻿@using System.Text.Json
+﻿﻿@using System.Text.Json
 @using SmileTrack_MVC.Models.ViewModels
 @model OdontogramaViewModel
 @{
-    Layout = null;
+    Layout = "_Layout";
+    ViewData["Title"] = "Odontograma Digital 3D";
+    ViewData["Description"] = "Visualiza y gestiona el estado dental con odontograma 3D.";
+    ViewData["HasProfessionalMobileNavigation"] = true;
 
     @* Yeray (2025) - Se agrega citaId al config JS.
        Si el profesional llegó desde la agenda con ?citaId=N, ese valor llega aquí
@@ -24,52 +27,21 @@
     });
 }
 
-<!DOCTYPE html>
-<html lang="es">
+@section Styles {
+    <link rel="stylesheet" href="~/css/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.css" asp-append-version="true" />
+}
 
-<head>
-    <meta charset="UTF-8" />
-  @await Html.PartialAsync("~/Views/shared/_ThemeStartup.cshtml")
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SmileTrack — Odontograma Digital 3D</title>
-    <meta name="description" content="Visualiza y gestiona el estado dental con odontograma 3D holográfico" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
-
+@section Scripts {
     <script>
         window.smiletrackOdontogramaConfig = @Html.Raw(configJson);
     </script>
-
-    <!-- API de Sketchfab -->
     <script type="text/javascript" src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
-    <link rel="stylesheet" href="@Url.Content("~/css/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.css")" />
-    <!-- Shared: sidebar responsive (Sprint 1) -->
-    <link rel="stylesheet" href="@Url.Content("~/css/shared/sidebar.css")" />
-  <link rel="stylesheet" href="@Url.Content("~/css/shared/theme.css")" asp-append-version="true" />
-</head>
+    <script src="~/js/shared/odontograma-sketchfab-config.js" asp-append-version="true"></script>
+    <script src="~/js/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.js" asp-append-version="true"></script>
+}
 
-<body>
-  <button type="button" class="theme-toggle theme-toggle--standalone" data-theme-toggle aria-pressed="false" aria-label="Modo oscuro" hidden><span data-theme-icon aria-hidden="true"></span></button>
+<div hidden>@Html.AntiForgeryToken()</div>
 
-    <div hidden>@Html.AntiForgeryToken()</div>
-
-
- <!-- Enlace para saltar al contenido principal (accesibilidad) -->
-  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
-
-  @{ await Html.RenderPartialAsync("_SidebarProfesional"); }
-
-  <!-- ═════ HAMBURGER (móvil) ═════ -->
-  <button class="hamburger" id="hamburger" aria-label="Abrir menú" aria-expanded="false" aria-controls="sidebar">
-    <span aria-hidden="true"></span>
-    <span aria-hidden="true"></span>
-    <span aria-hidden="true"></span>
-  </button>
-  <div class="overlay" id="overlay" aria-hidden="true"></div>
-
-  <!-- ═════ MAIN ═════ -->
   <main class="main" id="main-content">
 
     <!-- BANNER MODO MAPEO -->
@@ -244,33 +216,6 @@
         </div>
     </div>
 
-    <!-- MOBILE BOTTOM NAV -->
-    <nav class="mobile-nav" aria-label="Navegación móvil">
-        <a href="/gestion-de-profesionales/st-odo-01-dashboard" class="mobile-nav-item">
-            <span class="mobile-nav-icon" aria-hidden="true">🏠</span>
-            <span>Dashboard</span>
-        </a>
-        <a href="/gestion-de-citas/st-odo-02-agenda" class="mobile-nav-item">
-            <span class="mobile-nav-icon" aria-hidden="true">📅</span>
-            <span>Agenda</span>
-        </a>
-        <a href="/historia-clinica/st-odo-06-pacientes" class="mobile-nav-item">
-            <span class="mobile-nav-icon" aria-hidden="true">👥</span>
-            <span>Pacientes</span>
-        </a>
-        <a href="/historia-clinica/st-odo-03-historial" class="mobile-nav-item">
-            <span class="mobile-nav-icon" aria-hidden="true">📋</span>
-            <span>Historial</span>
-        </a>
-        <a href="/gestion-de-profesionales/st-odo-09-perfil-profesional" class="mobile-nav-item">
-            <span class="mobile-nav-icon" aria-hidden="true">👤</span>
-            <span>Perfil</span>
-        </a>
-    </nav>
-
-    <!-- TOAST -->
-    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-
        <!-- Yeray - FLECHA GUÍA hacia el tooltip: SVG a pantalla completa, no bloquea clicks -->
     <svg id="tooltip-arrow-svg" style="position:fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; z-index:9998; display:none;">
         <defs>
@@ -283,33 +228,3 @@
 
     <!-- TOOLTIP FLOTANTE -->
     <div id="holo-tooltip"></div>
-
-    <script
-    src="@Url.Content("~/js/shared/odontograma-sketchfab-config.js")"
-    asp-append-version="true">
-</script>
-    <script
-    src="@Url.Content("~/js/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.js")"
-    asp-append-version="true">
-</script>
-
-    <footer id="dynamic-footer" class="site-footer" role="contentinfo">
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
-            <span style="font-size:1rem;">🦷</span>
-            <p>© 2025 Smile Track. Todos los derechos reservados.</p>
-        </div>
-        <p class="footer-sub">Proyecto Formativo ADSO – SENA</p>
-        <script src="@Url.Content("~/js/footer.js")"></script>
-        <link rel="stylesheet" href="@Url.Content("~/css/footer.css")">
-    </footer>
-
-
-    <!-- Shared modules (Sprint 1): sidebar interactivo, toasts y confirm modal -->
-    <script src="@Url.Content("~/js/shared/sidebar.js")"></script>
-    @{ await Html.RenderPartialAsync("~/Views/shared/_Toasts.cshtml"); }
-    @{ await Html.RenderPartialAsync("~/Views/shared/_ConfirmModal.cshtml"); }
-    <script src="@Url.Content("~/js/i18n-core.js")"></script>
-    <script src="@Url.Content("~/js/i18n.config.js")"></script>
-    @{ await Html.RenderPartialAsync("~/Views/shared/_Chatbot.cshtml"); }
-</body>
-</html>

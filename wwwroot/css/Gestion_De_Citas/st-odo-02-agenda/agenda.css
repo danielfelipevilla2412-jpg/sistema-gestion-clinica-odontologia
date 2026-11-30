@@ -1279,6 +1279,12 @@ img {
     }
 }
 
+@media screen and (max-width: 680px) {
+    html:has(.calendar-scroll-wrapper) {
+        overflow-x: hidden;
+    }
+}
+
 /* ═══ MEJORAS DE ACCESIBILIDAD ═══ */
 @media (prefers-reduced-motion: reduce) {
     .appointment,

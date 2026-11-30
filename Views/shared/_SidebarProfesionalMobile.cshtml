@@ -1,0 +1,28 @@
+@{
+    var rawPath = Context.Request.Path.Value ?? "/";
+    var currentPath = rawPath.TrimEnd('/');
+    if (string.IsNullOrEmpty(currentPath)) currentPath = "/";
+
+    var links = new[]
+    {
+        new { Href = "/gestion-de-profesionales/st-odo-01-dashboard", Label = "nav.item_mi_dashboard", Text = "Dashboard", Icon = "bar_chart" },
+        new { Href = "/gestion-de-citas/st-odo-02-agenda", Label = "nav.item_mi_agenda", Text = "Mi agenda", Icon = "calendar_month" },
+        new { Href = "/historia-clinica/st-odo-06-pacientes", Label = "nav.item_mis_pacientes", Text = "Pacientes", Icon = "groups" },
+        new { Href = "/historia-clinica/st-odo-04-odontograma", Label = "nav.item_odontograma", Text = "Odontograma", Icon = "dentistry" },
+        new { Href = "/historia-clinica/st-odo-03-historial", Label = "nav.item_historia_clinica", Text = "Historial", Icon = "clinical_notes" },
+        new { Href = "/gestion-de-profesionales/st-odo-09-perfil-profesional", Label = "nav.item_mi_perfil", Text = "Perfil", Icon = "person" }
+    };
+}
+
+<nav class="professional-mobile-nav" aria-label="Navegación móvil">
+    @foreach (var link in links)
+    {
+        var isActive = currentPath.Equals(link.Href, StringComparison.OrdinalIgnoreCase);
+        <a href="@link.Href"
+           class="professional-mobile-nav__item@(isActive ? " active" : string.Empty)"
+           aria-current="@(isActive ? "page" : null)">
+            <span class="material-symbols-outlined" aria-hidden="true">@link.Icon</span>
+            <span data-i18n="@link.Label">@link.Text</span>
+        </a>
+    }
+</nav>

@@ -1,4 +1,5 @@
 {
     "csharp-dev-tools.build.configuration": "Debug",
-    "liveServer.settings.multiRootWorkspaceName": "sistema-gestion-clinica-odontologia"
+    "liveServer.settings.multiRootWorkspaceName": "sistema-gestion-clinica-odontologia",
+    "csharp-dev-tools.debug.programArguments": ""
 }

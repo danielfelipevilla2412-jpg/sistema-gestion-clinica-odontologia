@@ -382,17 +382,13 @@ public sealed class SqlServerCitaServiceIntegrationTests
                 await using var verificacion = new AppDbContext(options);
                 var ids = new[] { fueraDeRango.IdListaEspera, primera.IdListaEspera, segunda.IdListaEspera };
                 var entradas = await verificacion.ListaEsperaCitas.Where(e => ids.Contains(e.IdListaEspera)).ToListAsync();
-                var asignada = Assert.Single(entradas, e => e.IdCitaAsignada.HasValue);
-                Assert.Equal("asignada", asignada.Estado);
-                Assert.Equal(primera.IdListaEspera, asignada.IdListaEspera);
-                Assert.All(entradas.Where(e => e.IdListaEspera != primera.IdListaEspera),
-                    e => Assert.Equal("pendiente", e.Estado));
-                var nuevaCita = await verificacion.Citas.SingleAsync(c => c.IdCita == asignada.IdCitaAsignada);
-                Assert.Equal(pacientes[1].IdPaciente, nuevaCita.IdPaciente);
-                Assert.Equal(fechaHora, nuevaCita.FechaHora);
-                Assert.Equal("Confirmada", nuevaCita.Estado);
-                Assert.Equal(1, await verificacion.Notificaciones.CountAsync(n =>
-                    n.IdCita == nuevaCita.IdCita && n.Tipo == "lista_espera_asignada"));
+                Assert.All(entradas, e => Assert.Equal("pendiente", e.Estado));
+                Assert.All(entradas, e => Assert.Null(e.IdCitaAsignada));
+                var sugerencias = await service.ObtenerSugerenciasListaEsperaAsync(
+                    fechaHora, servicio.IdServicio, profesional.IdProfesional);
+                Assert.Contains(sugerencias, s => s.IdListaEspera == primera.IdListaEspera);
+                Assert.DoesNotContain(await verificacion.Citas.Where(c => c.IdCita != cita.IdCita).ToListAsync(),
+                    c => c.FechaHora == fechaHora);
                 return;
             }
 

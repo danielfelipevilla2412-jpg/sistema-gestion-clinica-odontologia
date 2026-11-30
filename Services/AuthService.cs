@@ -1835,7 +1835,6 @@ namespace SmileTrack_MVC.Services
                 // se reinician al cambiar correctamente la contraseña.
                 user.IntentosFallidos = 0;
                 user.BloqueadoHasta = null;
-                user.UltimoLogout = DateTime.UtcNow;
 
                 _context.Usuarios.Update(user);
 

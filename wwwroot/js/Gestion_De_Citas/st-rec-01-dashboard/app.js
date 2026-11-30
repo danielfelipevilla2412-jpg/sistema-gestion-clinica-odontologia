@@ -29,6 +29,7 @@ const POLLING_INTERVAL_MS = 30000;
 
 const receptionAppointmentsList = window.smiletrackDashboardRecData?.appointments || [];
 let upcomingAppointmentsTimerRef = null;
+let currentWaitlistSlot = '';
 
 // ═══════════════════════════════════════════════════════════════════
 // 3. UTILIDADES Y HELPERS
@@ -84,6 +85,35 @@ const refreshUpcomingAppointmentsData = async () => {
   }
 };
 
+const refreshMonthlyKpis = async () => {
+  if (document.hidden) return;
+  try {
+    const response = await window.SmileTrack.utils.fetchWithTimeout('/api/citas/dashboard-kpis', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    if (payload.success !== true || !payload.kpis) return;
+    const updates = {
+      kpiRecepcionMesTotal: payload.kpis.total,
+      kpiRecepcionMesAtendidas: payload.kpis.atendidas,
+      kpiRecepcionMesCanceladas: payload.kpis.canceladas
+    };
+    Object.entries(updates).forEach(([id, value]) => {
+      const element = safeGetElement(id);
+      if (!element) return;
+      const numericValue = Number(value);
+      if (Number.isFinite(numericValue)) {
+        element.dataset.target = String(numericValue);
+        element.textContent = String(numericValue);
+      }
+    });
+  } catch (error) {
+    console.warn('[SmileTrack] No se pudieron actualizar los KPI mensuales:', error);
+  }
+};
+
 const refreshDashboardSummary = async () => {
   if (document.hidden) return;
   try {
@@ -123,6 +153,139 @@ const refreshDashboardSummary = async () => {
     renderAlertWidgets(payload);
   } catch (error) {
     console.warn('[SmileTrack] No se pudo actualizar el resumen del dashboard:', error);
+  }
+};
+
+const getCsrfRequestToken = () =>
+  document.querySelector('meta[name="csrf-request-token"]')?.content
+  || document.querySelector('input[name="__RequestVerificationToken"]')?.value
+  || '';
+
+const setWaitlistStatus = (message) => {
+  const status = safeGetElement('waitlistSuggestionsStatus');
+  if (status) status.textContent = message;
+};
+
+const renderWaitlistSuggestions = (suggestions) => {
+  const container = safeGetElement('waitlistSuggestions');
+  if (!container) return;
+
+  if (suggestions.length === 0) {
+    container.replaceChildren();
+    setWaitlistStatus('No hay candidatos compatibles para esta franja.');
+    return;
+  }
+
+  container.innerHTML = suggestions.map(suggestion => {
+    const professionals = Array.isArray(suggestion.profesionalesDisponibles)
+      ? suggestion.profesionalesDisponibles
+      : [];
+    const professionalOptions = professionals.map(professional =>
+      `<option value="${escapeHtml(professional.idProfesional)}">${escapeHtml(professional.nombreCompleto)}</option>`
+    ).join('');
+
+    return `
+      <article class="waitlist-suggestion" data-waitlist-id="${escapeHtml(suggestion.idListaEspera)}" data-slot="${escapeHtml(currentWaitlistSlot)}">
+        <div class="waitlist-suggestion__details">
+          <strong>${escapeHtml(suggestion.nombrePaciente)}</strong>
+          <span>${escapeHtml(suggestion.nombreServicio || 'Servicio no especificado')}</span>
+          ${suggestion.notas ? `<small>${escapeHtml(suggestion.notas)}</small>` : ''}
+        </div>
+        <label>
+          <span class="sr-only">Profesional para ${escapeHtml(suggestion.nombrePaciente)}</span>
+          <select data-waitlist-professional ${professionals.length ? '' : 'disabled'}>
+            <option value="">Selecciona un profesional</option>
+            ${professionalOptions}
+          </select>
+        </label>
+        <button class="btn-primary" type="button" data-confirm-waitlist ${professionals.length ? '' : 'disabled'}>
+          Confirmar cita
+        </button>
+      </article>`;
+  }).join('');
+  setWaitlistStatus(`${suggestions.length} sugerencia${suggestions.length === 1 ? '' : 's'} para revisar.`);
+};
+
+const loadWaitlistSuggestions = async () => {
+  const slot = safeGetElement('waitlistSlot')?.value;
+  const container = safeGetElement('waitlistSuggestions');
+  if (!slot) {
+    setWaitlistStatus('Selecciona una fecha y hora disponible.');
+    return;
+  }
+
+  currentWaitlistSlot = slot;
+  const searchButton = safeGetElement('searchWaitlistSuggestions');
+  if (searchButton) searchButton.disabled = true;
+  setWaitlistStatus('Buscando candidatos compatibles…');
+
+  try {
+    const query = new URLSearchParams({ fechaHora: slot });
+    const response = await window.SmileTrack.utils.fetchWithTimeout(
+      `/api/citas/lista-espera/sugerencias?${query}`,
+      { credentials: 'same-origin', headers: { Accept: 'application/json' } }
+    );
+    const payload = await response.json();
+    if (!response.ok || payload.success !== true || !Array.isArray(payload.data)) {
+      throw new Error(payload.message || `No fue posible consultar sugerencias (HTTP ${response.status}).`);
+    }
+    renderWaitlistSuggestions(payload.data);
+  } catch (error) {
+    if (container) container.replaceChildren();
+    setWaitlistStatus(error.message || 'No fue posible consultar sugerencias.');
+    console.error('[SmileTrack] No se pudieron consultar sugerencias de lista de espera:', error);
+  } finally {
+    if (searchButton) searchButton.disabled = false;
+  }
+};
+
+const confirmWaitlistSuggestion = async (button) => {
+  const suggestion = button.closest('[data-waitlist-id]');
+  const professionalSelect = suggestion?.querySelector('[data-waitlist-professional]');
+  const idListaEspera = Number(suggestion?.dataset.waitlistId);
+  const idProfesional = Number(professionalSelect?.value);
+  const [fecha, hora] = (suggestion?.dataset.slot || currentWaitlistSlot).split('T');
+
+  if (!Number.isInteger(idListaEspera) || idListaEspera <= 0 ||
+      !Number.isInteger(idProfesional) || idProfesional <= 0 || !fecha || !hora) {
+    setWaitlistStatus('Selecciona un profesional disponible antes de confirmar.');
+    return;
+  }
+
+  button.disabled = true;
+  setWaitlistStatus('Confirmando la sugerencia y creando la cita…');
+  try {
+    const token = getCsrfRequestToken();
+    if (!token) throw new Error('No fue posible validar la solicitud. Recarga la página e inténtalo de nuevo.');
+
+    const response = await window.SmileTrack.utils.fetchWithTimeout(
+      `/api/citas/lista-espera/${idListaEspera}/confirmar`,
+      {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': token
+        },
+        body: JSON.stringify({
+          idProfesional,
+          fecha: `${fecha}T00:00:00`,
+          horaInicio: `${hora}:00`
+        })
+      }
+    );
+    const payload = await response.json();
+    if (!response.ok || payload.success !== true) {
+      throw new Error(payload.message || `No fue posible confirmar la sugerencia (HTTP ${response.status}).`);
+    }
+
+    suggestion.remove();
+    setWaitlistStatus(payload.message || 'Sugerencia confirmada y cita creada.');
+  } catch (error) {
+    setWaitlistStatus(error.message || 'No fue posible confirmar la sugerencia.');
+    console.error('[SmileTrack] No se pudo confirmar la sugerencia de lista de espera:', error);
+    button.disabled = false;
   }
 };
 
@@ -365,9 +528,11 @@ const setupUpcomingAppointmentsPolling = () => {
     if (!document.hidden) {
       refreshUpcomingAppointmentsData();
       refreshDashboardSummary();
+      refreshMonthlyKpis();
       upcomingAppointmentsTimerRef = setInterval(() => {
         refreshUpcomingAppointmentsData();
         refreshDashboardSummary();
+        refreshMonthlyKpis();
       }, POLLING_INTERVAL_MS);
     }
   };
@@ -383,6 +548,12 @@ const initializeReceptionDashboardModule = () => {
   setupHeaderActionButtons();
   setupAlertButtons();
   setupUpcomingAppointmentsPolling();
+
+  safeGetElement('searchWaitlistSuggestions')?.addEventListener('click', loadWaitlistSuggestions);
+  safeGetElement('waitlistSuggestions')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-confirm-waitlist]');
+    if (button) confirmWaitlistSuggestion(button);
+  });
   
   const tableBody = safeGetElement('appointmentsTable');
   if (tableBody) {

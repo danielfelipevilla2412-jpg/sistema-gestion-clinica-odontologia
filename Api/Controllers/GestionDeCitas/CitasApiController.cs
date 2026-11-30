@@ -595,6 +595,49 @@ public sealed class CitasApiController : ControllerBase
         }
     }
 
+    [HttpPut]
+    [CookieAwareValidateAntiforgeryToken]
+    [Authorize(Roles = "Administrador,Recepcionista", Policy = "ApiOrCookie")]
+    [Route("api/citas/lista-espera/{idListaEspera:int}/confirmar")]
+    public async Task<IActionResult> ConfirmarAsignacionListaEspera(
+        int idListaEspera,
+        [FromBody] ConfirmarListaEsperaDto dto,
+        CancellationToken ct = default)
+    {
+        if (dto is null || !ModelState.IsValid)
+            return BadRequest(new { success = false, message = "Datos de confirmación inválidos." });
+
+        try
+        {
+            int? actorId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId)
+                ? userId
+                : null;
+            string ipOrigen = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+            var cita = await _citaService.ConfirmarAsignacionListaEsperaAsync(
+                idListaEspera, dto, ct, actorId, ipOrigen);
+            if (cita is null)
+                return NotFound(new { success = false, message = "Solicitud de espera no encontrada." });
+
+            return Ok(new
+            {
+                success = true,
+                message = "Sugerencia confirmada y cita creada.",
+                id = cita.IdCita,
+                estado = cita.Estado,
+                idListaEspera,
+                fechaHora = cita.FechaHora
+            });
+        }
+        catch (CitaConflictException ex)
+        {
+            return Conflict(new { success = false, message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // POST /api/citas/lista-espera
     [HttpPost]

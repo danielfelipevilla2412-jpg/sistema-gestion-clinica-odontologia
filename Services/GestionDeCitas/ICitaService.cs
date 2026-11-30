@@ -245,6 +245,13 @@ public interface ICitaService
         int? idProfesional,
         CancellationToken ct = default);
 
+    Task<Cita?> ConfirmarAsignacionListaEsperaAsync(
+        int idListaEspera,
+        ConfirmarListaEsperaDto dto,
+        CancellationToken ct = default,
+        int? idUsuarioActor = null,
+        string? ipOrigen = null);
+
     Task<ListaEsperaCita> RegistrarListaEsperaAsync(
         int idPaciente,
         RegistrarListaEsperaDto request,

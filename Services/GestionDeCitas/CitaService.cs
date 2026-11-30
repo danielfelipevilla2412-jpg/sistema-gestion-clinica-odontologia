@@ -997,11 +997,6 @@ public class CitaService : ICitaService
 
             await _context.SaveChangesAsync(ct);
 
-            await AsignarFranjaLiberadaAsync(
-                idServicio: cita.IdServicio,
-                idProfesional: cita.IdProfesional,
-                fechaHoraLiberada: fechaHoraCancelar,
-                ct: ct);
             return cita;
         }, ct, clearTrackerOnRetry: true);
 
@@ -1637,7 +1632,7 @@ public class CitaService : ICitaService
         RegistrarListaEsperaDto request,
         CancellationToken ct = default)
     {
-        if (request.FechaDeseadaInicio <= DateTime.Now || request.FechaDeseadaFin <= request.FechaDeseadaInicio)
+        if (request.FechaDeseadaInicio <= ColombiaClock.Now || request.FechaDeseadaFin <= request.FechaDeseadaInicio)
             throw new InvalidOperationException("El rango de fechas de la lista de espera no es válido.");
 
         bool pacienteActivo = await _context.Pacientes.AsNoTracking()
@@ -1661,7 +1656,7 @@ public class CitaService : ICitaService
             FechaDeseadaInicio = request.FechaDeseadaInicio,
             FechaDeseadaFin = request.FechaDeseadaFin,
             Estado = "pendiente",
-            FechaRegistro = DateTime.UtcNow,
+            FechaRegistro = ColombiaClock.Now,
             Notas = request.Notas?.Trim()
         };
 
@@ -1772,163 +1767,105 @@ public class CitaService : ICitaService
         }
     }
 
-    /// <summary>Asigna la franja liberada al primer candidato compatible y notifica al paciente.</summary>
-    private async Task AsignarFranjaLiberadaAsync(
-        int? idServicio,
-        int? idProfesional,
-        DateTime fechaHoraLiberada,
-        CancellationToken ct)
-    {
-        if (idServicio is not > 0 || idProfesional is not > 0)
-            return;
-
-        var candidatos = await _context.ListaEsperaCitas
-            .AsNoTracking()
-            .Where(l => l.Estado == "pendiente"
-                     && l.FechaDeseadaInicio <= fechaHoraLiberada
-                     && l.FechaDeseadaFin >= fechaHoraLiberada
-                     && (l.IdServicio == null || l.IdServicio == idServicio)
-                     && (l.IdProfesionalPreferido == null || l.IdProfesionalPreferido == idProfesional))
-            .OrderBy(l => l.FechaRegistro)
-            .ThenBy(l => l.IdListaEspera)
-            .Select(l => l.IdListaEspera)
-            .ToListAsync(ct);
-
-        foreach (int idListaEspera in candidatos)
-        {
-            var citaAsignada = await IntentarAsignarListaEsperaAsync(
-                idListaEspera, idServicio.Value, idProfesional.Value, fechaHoraLiberada, ct);
-            if (citaAsignada is not null)
-                return;
-        }
-    }
-
-    private async Task<Cita?> IntentarAsignarListaEsperaAsync(
+    /// <summary>
+    /// Confirma manualmente una sugerencia de lista de espera y crea la cita.
+    /// </summary>
+    public async Task<Cita?> ConfirmarAsignacionListaEsperaAsync(
         int idListaEspera,
-        int idServicio,
-        int idProfesional,
-        DateTime fechaHora,
-        CancellationToken ct)
+        ConfirmarListaEsperaDto dto,
+        CancellationToken ct = default,
+        int? idUsuarioActor = null,
+        string? ipOrigen = null)
     {
-        var entrada = await _context.ListaEsperaCitas
-            .FirstOrDefaultAsync(l => l.IdListaEspera == idListaEspera &&
-                                      l.Estado == "pendiente", ct);
-        if (entrada is null ||
-            (entrada.IdServicio.HasValue && entrada.IdServicio != idServicio) ||
-            (entrada.IdProfesionalPreferido.HasValue && entrada.IdProfesionalPreferido != idProfesional) ||
-            entrada.FechaDeseadaInicio > fechaHora ||
-            entrada.FechaDeseadaFin < fechaHora)
-            return null;
+        await ValidarPermisoRecepcionAsync("agendar", ct);
+        if (dto is null)
+            throw new ArgumentNullException(nameof(dto));
 
-        if (!await _context.Pacientes.AnyAsync(
-                p => p.IdPaciente == entrada.IdPaciente && p.Estado == "activo", ct))
-            return null;
-
-        var servicio = await _context.Servicios
-            .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.IdServicio == idServicio && s.Estado == "activo", ct);
-        if (servicio is null)
-            return null;
-
-        int duracion = await _disponibilidad.ObtenerDuracionServicioAsync(idServicio, ct);
-        var (horarioValido, _) = await ValidarHorarioClinicaAsync(fechaHora, duracion, ct);
-        if (!horarioValido)
-            return null;
-
-        var disponibilidad = await _disponibilidad.ValidarDisponibilidadProfesionalAsync(
-            idProfesional, idServicio, fechaHora, duracion, ct);
-        if (!disponibilidad.EsValida)
-            return null;
-
-        var consultorios = await _context.Consultorios
-            .AsNoTracking()
-            .Where(c => c.Estado == "disponible" || c.Estado == "activo")
-            .OrderBy(c => c.IdConsultorio)
-            .Select(c => c.IdConsultorio)
-            .ToListAsync(ct);
-        if (consultorios.Count == 0)
-            return null;
-
-        var estadoConfirmado = await ResolverEstadoCatalogoAsync("Confirmada", ct);
-        if (estadoConfirmado is null)
-            throw new InvalidOperationException("No está configurado el estado 'Confirmada' en el catálogo de citas.");
-
-        foreach (int idConsultorio in consultorios)
+        return await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
         {
+            var entrada = await _context.ListaEsperaCitas
+                .FirstOrDefaultAsync(l => l.IdListaEspera == idListaEspera &&
+                                          l.Estado == "pendiente", ct);
+            if (entrada is null)
+                return null;
+
+            int idServicio = entrada.IdServicio ?? 0;
+            if (idServicio <= 0)
+                throw new InvalidOperationException("La solicitud de espera no tiene un servicio válido.");
+
+            DateTime fechaHora = dto.Fecha.Date.Add(dto.HoraInicio);
+            int duracion = await _disponibilidad.ObtenerDuracionServicioAsync(idServicio, ct);
+            var horario = await ValidarHorarioClinicaAsync(fechaHora, duracion, ct);
+            if (!horario.Item1)
+                throw new CitaConflictException(horario.Item2!);
+
+            var disponibilidad = await _disponibilidad.ValidarDisponibilidadProfesionalAsync(
+                dto.IdProfesional, idServicio, fechaHora, duracion, ct);
+            if (!disponibilidad.EsValida)
+                throw new CitaConflictException(disponibilidad.Mensaje!);
+
+            int? idConsultorio = dto.IdConsultorio;
+            if (idConsultorio is null)
+                idConsultorio = await BuscarConsultorioLibreAsync(fechaHora, duracion, null, ct);
+            if (idConsultorio is null)
+                throw new CitaConflictException("No hay consultorios disponibles para el horario solicitado.");
+
             var conflicto = await VerificarConflictoCompletoAsync(
-                idProfesional,
-                entrada.IdPaciente,
-                idConsultorio,
-                fechaHora,
-                duracion,
-                ct: ct);
+                dto.IdProfesional, entrada.IdPaciente, idConsultorio, fechaHora, duracion, ct: ct);
             if (conflicto.HayConflicto)
-                continue;
+                throw new CitaConflictException(conflicto.Mensaje);
+
+            var estadoConfirmado = await ResolverEstadoCatalogoAsync("Confirmada", ct);
+            if (estadoConfirmado is null)
+                throw new InvalidOperationException("No está configurado el estado 'Confirmada'.");
 
             var cita = new Cita
             {
                 IdPaciente = entrada.IdPaciente,
-                IdProfesional = idProfesional,
+                IdProfesional = dto.IdProfesional,
+                IdProfesionalPreferido = null,
                 IdServicio = idServicio,
                 IdConsultorio = idConsultorio,
                 FechaHora = fechaHora,
                 IdEstado = estadoConfirmado.IdEstado,
                 Estado = estadoConfirmado.NombreEstado,
-                Notas = entrada.Notas,
+                Notas = dto.Notas?.Trim() ?? entrada.Notas,
                 DuracionMinutos = duracion,
-                FechaCreacion = ColombiaClock.Now
+                FechaCreacion = ColombiaClock.Now,
+                CreadoPor = idUsuarioActor
             };
             _context.Citas.Add(cita);
-            AgregarHistorialEstado(
-                cita,
-                null,
-                $"Asignación automática desde lista de espera {idListaEspera}.");
+            AgregarHistorialEstado(cita, idUsuarioActor,
+                $"Cita creada por confirmación humana desde lista de espera {idListaEspera}.");
             await _context.SaveChangesAsync(ct);
-
-            await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: true, ct);
 
             entrada.Estado = "asignada";
             entrada.IdCitaAsignada = cita.IdCita;
+            await _context.SaveChangesAsync(ct);
+
             _context.Auditorias.Add(new Auditoria
             {
                 Accion = "INSERT",
                 TablaAfectada = "Cita",
                 IdRegistro = cita.IdCita,
-                Descripcion = LimitarDescripcionAuditoria($"Cita asignada automáticamente desde lista de espera {idListaEspera}."),
+                Descripcion = LimitarDescripcionAuditoria(
+                    $"Cita creada desde lista de espera {idListaEspera} por recepción."),
                 DatosNuevos = System.Text.Json.JsonSerializer.Serialize(new
                 {
                     cita.IdPaciente,
                     cita.IdProfesional,
                     cita.IdServicio,
                     cita.IdConsultorio,
-                    cita.IdEstado,
-                    cita.Estado,
-                    cita.FechaHora
+                    cita.FechaHora,
+                    cita.Estado
                 }),
-                IdUsuario = null,
-                IpOrigen = "ListaEsperaAutomatica",
+                IdUsuario = idUsuarioActor,
+                IpOrigen = ipOrigen ?? "CitaService",
                 Fecha = ColombiaClock.Now
             });
-            _context.Auditorias.Add(new Auditoria
-            {
-                Accion = "UPDATE",
-                TablaAfectada = "Lista_Espera_Cita",
-                IdRegistro = entrada.IdListaEspera,
-                Descripcion = LimitarDescripcionAuditoria($"Solicitud asignada automáticamente a la cita {cita.IdCita}."),
-                IdUsuario = null,
-                IpOrigen = "ListaEsperaAutomatica",
-                Fecha = ColombiaClock.Now
-            });
-            AgregarNotificacionInternaCita(
-                cita.IdCita,
-                cita.IdPaciente,
-                "lista_espera_asignada",
-                "Cita asignada desde lista de espera",
-                $"Se asignó automáticamente tu cita para el {fechaHora:dd/MM/yyyy} a las {fechaHora:HH:mm}.");
+            await SincronizarRecordatoriosAsync(cita, nuevaProgramacion: true, ct);
             await _context.SaveChangesAsync(ct);
             return cita;
-        }
-
-        return null;
+        }, ct, clearTrackerOnRetry: true);
     }
 }

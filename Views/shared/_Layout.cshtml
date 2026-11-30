@@ -1,4 +1,6 @@
 ﻿@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using Microsoft.EntityFrameworkCore
+@inject SmileTrack_MVC.Data.AppDbContext ProfessionalDbContext
 @*
   SmileTrack — Layout Master (_Layout.cshtml)
   ═══════════════════════════════════════════
@@ -74,9 +76,38 @@
     @* Estilos de impresión: solo se aplican al imprimir *@
     <link rel="stylesheet" href="~/css/shared/print.css" media="print" asp-append-version="true" />
   <link rel="stylesheet" href="@Url.Content("~/css/shared/theme.css")" asp-append-version="true" />
+  @if (User.IsInRole("Profesional"))
+  {
+      <link rel="stylesheet" href="~/css/shared/profesional-consistency.css" asp-append-version="true" />
+  }
 </head>
 
-<body>
+@{
+    var bodyClass = User.IsInRole("Profesional") ? "role-profesional" : string.Empty;
+    if (User.IsInRole("Profesional"))
+    {
+        bodyClass += " has-professional-mobile-nav";
+    }
+
+    if (User.IsInRole("Profesional"))
+    {
+        var professionalUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(professionalUserId, out var userId))
+        {
+            var authenticatedProfessional = await ProfessionalDbContext.Profesionales
+                .AsNoTracking()
+                .Include(professional => professional.Usuario)
+                .FirstOrDefaultAsync(professional => professional.IdUsuario == userId);
+
+            if (authenticatedProfessional is not null)
+            {
+                ViewData["ProfessionalDisplayName"] = authenticatedProfessional.NombreProfesional;
+                ViewData["ProfessionalDisplayEmail"] = authenticatedProfessional.Usuario?.Correo;
+            }
+        }
+    }
+}
+<body class="@bodyClass">
     @* Accesibilidad: saltar al contenido principal *@
     <a href="#main-content" class="skip-link" data-i18n="layout_skip_to_content">Saltar al contenido principal</a>
 
@@ -98,6 +129,10 @@
 
     @* Contenido de la vista *@
     @RenderBody()
+    @if (User.IsInRole("Profesional"))
+    {
+        await Html.RenderPartialAsync("~/Views/shared/_SidebarProfesionalMobile.cshtml");
+    }
 
     @*
       Orden canónico de scripts al final del body:

@@ -163,6 +163,21 @@ public class GestionCitasController(
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador,Recepcionista")]
+    [Route("api/citas/dashboard-kpis")]
+    public async Task<IActionResult> ObtenerKpisMensualesCitas(
+        CancellationToken ct = default)
+    {
+        var kpis = await _citaService.ObtenerKpisGestionAsync(
+            ColombiaClock.Today, ct);
+        return Ok(new
+        {
+            success = true,
+            kpis
+        });
+    }
+
+    [HttpGet]
     [Authorize(Roles = "Administrador,Auxiliar")]
     [Route("gestion-de-citas/st-adm-01-dashboard/exportar-pdf")]
     public async Task<IActionResult> ExportarDashboardPdf(CancellationToken ct = default)

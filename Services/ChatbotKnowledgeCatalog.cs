@@ -320,7 +320,7 @@ public static class ChatbotKnowledgeCatalog
     public static int ModuleCount => Entries.Select(entry => entry.Module).Distinct(StringComparer.OrdinalIgnoreCase).Count();
     public static int ViewCount => Entries
         .Where(entry => NormalizePath(entry.Path) is not null)
-        .Select(entry => entry.Path)
+        .Select(entry => NormalizePath(entry.Path)!)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .Count();
     public static int ProcedureCount => Entries.Count(entry => entry.Steps.Count > 0);

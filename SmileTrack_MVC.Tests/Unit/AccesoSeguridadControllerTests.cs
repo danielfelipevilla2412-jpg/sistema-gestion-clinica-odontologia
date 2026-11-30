@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -45,8 +47,7 @@ public sealed class AccesoSeguridadControllerTests
             {
                 string databaseDirectory = Path.Combine(directorio.FullName, "Database");
                 if (Directory.Exists(databaseDirectory) &&
-                    (File.Exists(Path.Combine(databaseDirectory, "seed-usuarios-prueba.sql")) ||
-                     File.Exists(Path.Combine(databaseDirectory, "SEED_USUARIOS_PRUEBA.sql"))))
+                    File.Exists(Path.Combine(databaseDirectory, "SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql")))
                 {
                     return databaseDirectory;
                 }
@@ -121,6 +122,7 @@ public sealed class AccesoSeguridadControllerTests
     {
         public ClaimsPrincipal? SignedInPrincipal { get; private set; }
         public AuthenticationProperties? SignedInProperties { get; private set; }
+        public int SignOutCount { get; private set; }
 
         public Task<AuthenticateResult> AuthenticateAsync(
             HttpContext context,
@@ -154,7 +156,22 @@ public sealed class AccesoSeguridadControllerTests
             HttpContext context,
             string? scheme,
             AuthenticationProperties? properties) =>
-            Task.CompletedTask;
+            RecordSignOut();
+
+        private Task RecordSignOut()
+        {
+            SignOutCount++;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeTempDataProvider : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values)
+        {
+        }
     }
 
     private static AccesoYSeguridadController CrearControlador(
@@ -511,11 +528,8 @@ public sealed class AccesoSeguridadControllerTests
     public void ScriptsUsuariosPrueba_UsanLaContrasenaCompartidaSolicitada()
     {
         string databaseDirectory = ObtenerDirectorioDatabase();
-        string[] archivosSeed =
-        {
-            "seed-usuarios-prueba.sql",
-            "SEED_USUARIOS_PRUEBA.sql"
-        };
+        string scriptPrincipal = Path.Combine(databaseDirectory, "SCRIPT_SQL_DEPLOYMENT_SMILETRACK.sql");
+        string[] archivosSeed = { scriptPrincipal };
         string[] correos =
         {
             "admin@smiletrack.co",
@@ -535,30 +549,31 @@ public sealed class AccesoSeguridadControllerTests
 
         foreach (string archivoSeed in archivosSeed)
         {
-            string contenido = File.ReadAllText(Path.Combine(databaseDirectory, archivoSeed));
+            string contenido = File.ReadAllText(archivoSeed);
             foreach (string correo in correos)
             {
                 Assert.Contains(correo, contenido, StringComparison.OrdinalIgnoreCase);
             }
 
-            var hashes = new HashSet<string>();
-            foreach (Match match in Regex.Matches(
-                contenido,
-                @"\$2[ab]\$\d{2}\$[./A-Za-z0-9]{53}"))
+            foreach (string correo in correos)
             {
-                hashes.Add(match.Value);
-            }
+                string? lineaUsuario = contenido
+                    .Split('\n')
+                    .FirstOrDefault(linea =>
+                        linea.StartsWith("INSERT [dbo].[Usuario]", StringComparison.OrdinalIgnoreCase) &&
+                        linea.Contains(correo, StringComparison.OrdinalIgnoreCase));
 
-            Assert.NotEmpty(hashes);
-            foreach (string hash in hashes)
-            {
+                Assert.NotNull(lineaUsuario);
+                Match hashUsuario = Regex.Match(
+                    lineaUsuario!,
+                    @"\$2[ab]\$\d{2}\$[./A-Za-z0-9]{53}");
+                Assert.True(hashUsuario.Success);
                 Assert.True(
-                    BCrypt.Net.BCrypt.Verify("123456", hash),
-                    $"El hash de {archivoSeed} no corresponde a la contraseña de prueba.");
+                    BCrypt.Net.BCrypt.Verify("123456", hashUsuario.Value),
+                    $"El usuario {correo} no corresponde a la contraseña de prueba compartida.");
             }
         }
 
-        string scriptPrincipal = Path.Combine(databaseDirectory, "SCRIPT_SQL_UNICO_SMILETRACK.sql");
         foreach (string correo in correos)
         {
             string? insercionUsuario = null;
@@ -706,6 +721,12 @@ public sealed class AccesoSeguridadControllerTests
     [Fact]
     public async Task Logout_ConUsuarioAutenticado_RedirigeALoginYRegistraUltimoLogout()
     {
+        var logoutAction = typeof(AccesoYSeguridadController).GetMethod(
+            nameof(AccesoYSeguridadController.Logout));
+        Assert.NotNull(logoutAction);
+        Assert.NotNull(Attribute.GetCustomAttribute(logoutAction, typeof(HttpPostAttribute)));
+        Assert.NotNull(Attribute.GetCustomAttribute(logoutAction, typeof(ValidateAntiForgeryTokenAttribute)));
+
         await using var db = CrearContext();
         db.Usuarios.Add(new Usuario
         {
@@ -974,7 +995,7 @@ public sealed class AccesoSeguridadControllerTests
     }
 
     [Fact]
-    public async Task ChangePasswordApi_CambioExitoso_RetornaOkYRequiereLogin()
+    public async Task ChangePasswordApi_CambioExitoso_ConservaLaSesionActual()
     {
         await using var db = CrearContext();
         db.Usuarios.Add(new Usuario
@@ -994,7 +1015,8 @@ public sealed class AccesoSeguridadControllerTests
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 new[] { new Claim(ClaimTypes.NameIdentifier, "5") }, "TestAuth"))
         };
-        ctx.RequestServices = CrearServiciosHttp();
+        var authenticationService = new CapturingAuthenticationService();
+        ctx.RequestServices = CrearServiciosHttp(authenticationService);
         var accessor = new HttpContextAccessor { HttpContext = ctx };
         var controller = CrearControlador(db, CrearAuthService(db, accessor, new FakeEmailService()), new FakeAntiforgery(), new FakeEmailService(), ctx);
 
@@ -1007,8 +1029,63 @@ public sealed class AccesoSeguridadControllerTests
 
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.True((bool)ok.Value!.GetType().GetProperty("success")!.GetValue(ok.Value)!);
-        Assert.True((bool)ok.Value!.GetType().GetProperty("requiresLogin")!.GetValue(ok.Value)!);
-        Assert.NotNull((await db.Usuarios.FindAsync(5))!.UltimoLogout);
+        Assert.False((bool)ok.Value!.GetType().GetProperty("requiresLogin")!.GetValue(ok.Value)!);
+        Assert.Equal(0, authenticationService.SignOutCount);
+        Assert.Null((await db.Usuarios.FindAsync(5))!.UltimoLogout);
+    }
+
+    [Theory]
+    [InlineData("Administrador", "/gestion-de-citas/st-adm-01-dashboard")]
+    [InlineData("Profesional", "/gestion-de-profesionales/st-odo-01-dashboard")]
+    [InlineData("Recepcionista", "/gestion-de-citas/st-rec-01-dashboard")]
+    [InlineData("Auxiliar", "/gestion-de-citas/st-aux-01-panel-operativo/panel-operativo")]
+    [InlineData("Paciente", "/gestion-de-citas/st-pac-01-mis-citas")]
+    public async Task ChangePasswordPost_CambioExitoso_ConservaSesionYRedirigeAlInicioDelRol(
+        string role,
+        string dashboardUrl)
+    {
+        await using var db = CrearContext();
+        db.Usuarios.Add(new Usuario
+        {
+            IdUsuario = 5,
+            Nombre = "Usuario",
+            Apellidos = "Prueba",
+            Correo = "usuario@test.com",
+            Contrasena = BCrypt.Net.BCrypt.HashPassword("Actual123!"),
+            IdRol = 1,
+            Estado = "activo"
+        });
+        await db.SaveChangesAsync();
+
+        var authenticationService = new CapturingAuthenticationService();
+        var ctx = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, "5"),
+                    new Claim(ClaimTypes.Role, role)
+                },
+                CookieAuthenticationDefaults.AuthenticationScheme)),
+            RequestServices = CrearServiciosHttp(authenticationService)
+        };
+        var accessor = new HttpContextAccessor { HttpContext = ctx };
+        var emailService = new FakeEmailService();
+        var controller = CrearControlador(
+            db,
+            CrearAuthService(db, accessor, emailService),
+            new FakeAntiforgery(),
+            emailService,
+            ctx);
+        controller.TempData = new TempDataDictionary(ctx, new FakeTempDataProvider());
+
+        var result = await controller.ChangePasswordPost("Actual123!", "Nueva123!", "Nueva123!");
+
+        var redirect = Assert.IsType<LocalRedirectResult>(result);
+        Assert.Equal(dashboardUrl, redirect.Url);
+        Assert.True(ctx.User.Identity!.IsAuthenticated);
+        Assert.Equal(0, authenticationService.SignOutCount);
+        Assert.Null((await db.Usuarios.FindAsync(5))!.UltimoLogout);
     }
 
     [Fact]

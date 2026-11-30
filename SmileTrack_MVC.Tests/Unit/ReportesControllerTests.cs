@@ -273,6 +273,16 @@ public sealed class ReportesControllerTests
         await using var db = CrearContext();
         var ahora = SmileTrack_MVC.Helpers.ColombiaClock.Now;
         var mesAnterior = new DateTime(ahora.Year, ahora.Month, 1).AddMonths(-1).AddDays(1).AddHours(9);
+        var usuarioProfesional = new Usuario
+        {
+            IdUsuario = 1,
+            Nombre = "Dra. Ana",
+            Apellidos = "Profesional",
+            Correo = "ana@example.test",
+            Contrasena = "test-hash",
+            Estado = "activo"
+        };
+        db.Usuarios.Add(usuarioProfesional);
         db.Profesionales.Add(new Profesional
         {
             IdProfesional = 1,
@@ -280,7 +290,8 @@ public sealed class ReportesControllerTests
             Nombres = "Ana",
             Apellidos = "Profesional",
             RegistroMedico = "RM-1",
-            Estado = "activo"
+            Estado = "activo",
+            Usuario = usuarioProfesional
         });
         db.Profesionales.Add(new Profesional
         {
@@ -305,6 +316,12 @@ public sealed class ReportesControllerTests
         await db.SaveChangesAsync();
 
         var controller = CrearControladorProfesional(db);
+        controller.ControllerContext.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, "1"),
+            new Claim(ClaimTypes.Name, "Nombre de sesión desactualizado"),
+            new Claim(ClaimTypes.Role, "Profesional")
+        ], "TestAuth"));
 
         var result = await controller.VistaProf();
 

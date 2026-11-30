@@ -159,6 +159,44 @@
         });
     };
 
+    const refreshMonthlyKpis = async () => {
+        if (document.hidden) return;
+        try {
+            const response = await window.SmileTrack.utils.fetchWithTimeout('/api/citas/dashboard-kpis', {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const payload = await response.json();
+            if (payload.success !== true || !payload.kpis) return;
+
+            const updates = {
+                kpiAtendidas: payload.kpis.atendidas,
+                kpiProgramadas: payload.kpis.programadas,
+                kpiCanceladas: payload.kpis.canceladas
+            };
+            Object.entries(updates).forEach(([id, value]) => {
+                const element = document.getElementById(id);
+                if (!element) return;
+                const numericValue = Number(value);
+                if (!Number.isFinite(numericValue)) return;
+                element.dataset.target = String(numericValue);
+                element.textContent = String(numericValue);
+            });
+        } catch (error) {
+            console.warn('[SmileTrack][Dashboard] No se pudieron actualizar los KPI mensuales:', error);
+        }
+    };
+
+    const setupMonthlyKpiPolling = () => {
+        refreshMonthlyKpis();
+        const timer = window.setInterval(refreshMonthlyKpis, 30000);
+        window.addEventListener('pagehide', () => window.clearInterval(timer), { once: true });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshMonthlyKpis();
+        });
+    };
+
     // ═══════════════════════════════════════════════════════════════════
     // 7. INICIALIZACIÓN
     // ═══════════════════════════════════════════════════════════════════
@@ -166,6 +204,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         initExportButton();
         initOccupancyBar();
+        setupMonthlyKpiPolling();
     });
 
 })();

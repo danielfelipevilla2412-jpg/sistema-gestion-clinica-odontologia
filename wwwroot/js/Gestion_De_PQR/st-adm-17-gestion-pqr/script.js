@@ -398,8 +398,18 @@ function showDetail(id) {
       showToast('El archivo adjunto no tiene una ruta válida.', 'error');
       evidenciaSection.hidden = true;
     } else {
-      evidenciaLink.href = `/${attachmentPath.replace(/^\/+/, '')}`;
-      evidenciaSection.hidden = false;
+      const match = attachmentPath.match(/(?:^|\/)pqr(?:\/|$)/i);
+      if (!match) {
+        showToast('El archivo adjunto no tiene una ruta válida.', 'error');
+        evidenciaSection.hidden = true;
+      } else {
+        if (!currentId) {
+          evidenciaSection.hidden = true;
+        } else {
+          evidenciaLink.href = `/gestion-de-pqr/${currentId}/evidencia`;
+          evidenciaSection.hidden = false;
+        }
+      }
     }
   } else {
     evidenciaSection.hidden = true;

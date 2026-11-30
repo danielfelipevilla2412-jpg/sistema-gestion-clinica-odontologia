@@ -248,38 +248,31 @@ public class PqrController : Controller
         }
 
         string? rutaRelativaEvidencia = null;
+        string? rutaFisicaEvidencia = null;
         if (evidencia is { Length: > 0 })
         {
-            if (evidencia.Length > TamanoMaximoArchivo)
-            {
-                return BadRequest(new { success = false, message = "El archivo adjunto supera el límite de 5 MB." });
-            }
-
-            string contentType = evidencia.ContentType.ToLowerInvariant();
-            if (!TiposArchivoPermitidos.Contains(contentType))
+            if (!TiposArchivoPermitidos.Any(t => t.Equals(evidencia.ContentType, StringComparison.OrdinalIgnoreCase)))
             {
                 return BadRequest(new { success = false, message = "Tipo de archivo no permitido. Solo JPG, PNG y PDF." });
             }
 
-            string carpetaRelativa = Path.Combine("uploads", "pqr", paciente?.IdPaciente.ToString() ?? $"soporte-{userId}");
-            string carpetaFisica = Path.Combine(env.WebRootPath, carpetaRelativa);
+            var validacion = await SmileTrack_MVC.Helpers.SecureFileValidation.ValidarEvidenciaPqrAsync(
+                evidencia,
+                HttpContext.RequestAborted);
+            if (!validacion.Valido)
+                return BadRequest(new { success = false, message = validacion.Error });
+
+            string propietario = paciente?.IdPaciente.ToString() ?? $"soporte-{userId}";
+            string carpetaFisica = Path.Combine(env.ContentRootPath, "App_Data", "private", "pqr", propietario);
             Directory.CreateDirectory(carpetaFisica);
+            string nombreFisico = $"{Guid.NewGuid():N}{validacion.Extension}";
+            rutaFisicaEvidencia = Path.Combine(carpetaFisica, nombreFisico);
 
-            string extension = contentType switch
-            {
-                "image/jpeg" => ".jpg",
-                "image/png" => ".png",
-                _ => ".pdf"
-            };
-            string nombreFisico = $"{Guid.NewGuid():N}{extension}";
-            string rutaFisica = Path.Combine(carpetaFisica, nombreFisico);
-
-            await using (var stream = new FileStream(rutaFisica, FileMode.Create, FileAccess.Write))
+            await using (var stream = new FileStream(rutaFisicaEvidencia, FileMode.Create, FileAccess.Write))
             {
                 await evidencia.CopyToAsync(stream);
             }
-
-            rutaRelativaEvidencia = Path.Combine(carpetaRelativa, nombreFisico).Replace('\\', '/');
+            rutaRelativaEvidencia = Path.Combine("pqr", propietario, nombreFisico).Replace('\\', '/');
         }
 
         var nuevaPqr = new PqrEntity
@@ -299,7 +292,16 @@ public class PqrController : Controller
         };
 
         _context.PQRs.Add(nuevaPqr);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            if (rutaFisicaEvidencia is not null && System.IO.File.Exists(rutaFisicaEvidencia))
+                System.IO.File.Delete(rutaFisicaEvidencia);
+            throw;
+        }
 
         return Json(new { success = true, message = "PQR registrada exitosamente.", id = nuevaPqr.IdPqr });
     }
@@ -353,6 +355,72 @@ public class PqrController : Controller
             p.atendidaPor,
             evidenciaAdjunto = p.EvidenciaAdjunto
         }).ToList();
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Administrador,Paciente,Profesional")]
+    [Route("gestion-de-pqr/{idPqr:int}/evidencia")]
+    public async Task<IActionResult> DescargarEvidenciaPqr(
+        int idPqr,
+        [FromServices] IWebHostEnvironment env)
+    {
+        int? userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int parsed)
+            ? parsed
+            : null;
+        if (userId is null) return Forbid();
+
+        var pqr = await _context.PQRs.AsNoTracking()
+            .Include(p => p.Paciente)
+            .FirstOrDefaultAsync(p => p.IdPqr == idPqr);
+        if (pqr is null || string.IsNullOrWhiteSpace(pqr.EvidenciaAdjunto))
+            return NotFound();
+
+        bool propietario = pqr.IdUsuario == userId;
+        if (!User.IsInRole("Administrador") && !propietario)
+        {
+            if (!User.IsInRole("Profesional"))
+                return Forbid();
+
+            int? idProfesional = await _context.Profesionales.AsNoTracking()
+                .Where(p => p.IdUsuario == userId)
+                .Select(p => (int?)p.IdProfesional)
+                .FirstOrDefaultAsync();
+            if (pqr.IdProfesional != idProfesional)
+                return Forbid();
+        }
+
+        string normalized = pqr.EvidenciaAdjunto.Replace('\\', '/').TrimStart('/');
+        string? rutaFisica;
+        if (normalized.StartsWith("uploads/pqr/", StringComparison.OrdinalIgnoreCase))
+        {
+            rutaFisica = Path.Combine(env.WebRootPath, normalized.Replace('/', Path.DirectorySeparatorChar));
+        }
+        else if (normalized.StartsWith("pqr/", StringComparison.OrdinalIgnoreCase))
+        {
+            rutaFisica = Path.Combine(
+                env.ContentRootPath,
+                "App_Data",
+                "private",
+                normalized.Replace('/', Path.DirectorySeparatorChar));
+        }
+        else
+        {
+            return NotFound();
+        }
+
+        if (!System.IO.File.Exists(rutaFisica))
+            return NotFound();
+
+        Response.Headers.CacheControl = "no-store, no-cache, max-age=0, must-revalidate";
+        Response.Headers.Pragma = "no-cache";
+        string extension = Path.GetExtension(rutaFisica).ToLowerInvariant();
+        string contentType = extension switch
+        {
+            ".png" => "image/png",
+            ".pdf" => "application/pdf",
+            _ => "image/jpeg"
+        };
+        return PhysicalFile(rutaFisica, contentType, Path.GetFileName(rutaFisica), enableRangeProcessing: true);
     }
 
     [HttpGet]

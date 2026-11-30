@@ -196,6 +196,7 @@ public class ServiciosRecursosController : Controller
         if (!int.TryParse(claim, out var usuarioId)) return Challenge();
 
         var profesional = await _context.Profesionales.AsNoTracking()
+            .Include(p => p.Usuario)
             .FirstOrDefaultAsync(
     p => p.IdUsuario == usuarioId && p.Estado == "activo",
     ct);
@@ -205,7 +206,7 @@ public class ServiciosRecursosController : Controller
                 new List<SmileTrack_MVC.Models.Entities.ProfesionalServicio>());
         }
 
-        ViewData["NombreProfesional"] = $"{profesional.Nombres} {profesional.Apellidos}".Trim();
+        ViewData["NombreProfesional"] = profesional.NombreProfesional;
         var asignaciones = await _context.ProfesionalServicios
     .AsNoTracking()
     .Include(ps => ps.Servicio)

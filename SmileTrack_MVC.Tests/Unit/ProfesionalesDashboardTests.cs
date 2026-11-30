@@ -180,6 +180,28 @@ public sealed class ProfesionalesDashboardTests
         db.CredencialesProfesionales.AddRange(
             CreateCredential(profesional.IdProfesional, "Propia"),
             CreateCredential(otroProfesional.IdProfesional, "Ajena"));
+        var servicioPropio = new Servicio
+        {
+            IdServicio = 71,
+            Nombre = "Limpieza profesional",
+            Estado = "activo",
+            DuracionMinutos = 30,
+            Precio = 45000
+        };
+        db.Servicios.Add(servicioPropio);
+        db.ProfesionalServicios.AddRange(
+            new ProfesionalServicio
+            {
+                IdProfesional = profesional.IdProfesional,
+                IdServicio = servicioPropio.IdServicio,
+                Activo = true
+            },
+            new ProfesionalServicio
+            {
+                IdProfesional = otroProfesional.IdProfesional,
+                IdServicio = servicioPropio.IdServicio,
+                Activo = true
+            });
         await db.SaveChangesAsync();
 
         var controller = CreateController(db, 42);
@@ -195,6 +217,11 @@ public sealed class ProfesionalesDashboardTests
             Assert.Equal(profesional.IdProfesional, credential.IdProfesional);
             Assert.Equal("Propia", credential.NombreOriginal);
         });
+        var services = Assert.IsAssignableFrom<System.Collections.Generic.List<ProfesionalServicio>>(
+            controller.ViewData["ServiciosAsignadosProfesional"]);
+        Assert.Single(services);
+        Assert.Equal(profesional.IdProfesional, services[0].IdProfesional);
+        Assert.Equal("Limpieza profesional", services[0].Servicio?.Nombre);
         Assert.Null(controller.ViewData["Profesionales"]);
     }
 
