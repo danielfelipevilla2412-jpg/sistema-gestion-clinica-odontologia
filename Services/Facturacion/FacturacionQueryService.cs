@@ -31,10 +31,11 @@ public sealed class FacturacionQueryService : IFacturacionQueryService
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             buscar = buscar.Trim();
+            var ignorarTildes = _db.Database.IsSqlServer();
             query = query.Where(factura =>
                 factura.NumeroFactura.Contains(buscar) ||
                 (factura.Paciente != null &&
-                 (factura.Paciente.Nombres + " " + factura.Paciente.Apellidos).Contains(buscar)) ||
+                 (ignorarTildes ? EF.Functions.Collate((factura.Paciente.Nombres + " " + factura.Paciente.Apellidos), "Latin1_General_100_CI_AI") : (factura.Paciente.Nombres + " " + factura.Paciente.Apellidos)).Contains(buscar)) ||
                 (factura.Paciente != null && factura.Paciente.Documento.Contains(buscar)));
         }
 

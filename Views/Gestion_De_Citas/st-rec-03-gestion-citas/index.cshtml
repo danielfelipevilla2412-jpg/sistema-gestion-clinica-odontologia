@@ -669,7 +669,8 @@
     </div>
   </div>
 
-<script src="@Url.Content("~/js/Gestion_De_Citas/st-rec-03-gestion-citas/app.js")" defer></script>
+<script src="~/js/shared/server-list-search.js" asp-append-version="true" defer></script>
+<script src="~/js/Gestion_De_Citas/st-rec-03-gestion-citas/app.js" asp-append-version="true" defer></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -726,12 +727,9 @@
     };
 
     // Enlazar botones Cancelar cita de la tabla
-    document.querySelectorAll('.btn-delete[data-action="cancel"]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-id');
-        const paciente = btn.getAttribute('data-paciente') || '';
-        window.openConfirmCancelCita(id, paciente, btn);
-      });
+    document.getElementById('appointmentsTable')?.addEventListener('click', event => {
+      const button = event.target.closest('.btn-delete[data-action="cancel"]');
+      if (button) window.openConfirmCancelCita(button.dataset.id, button.dataset.paciente || '', button);
     });
 
     // Botones cerrar/cancelar del modal

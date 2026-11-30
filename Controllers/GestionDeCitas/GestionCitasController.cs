@@ -3517,6 +3517,7 @@ public class GestionCitasController(
                 string pattern =
                     $"%{searchTerm}%";
 
+                var ignorarTildes = _context.Database.IsSqlServer();
                 citasQuery =
                     citasQuery.Where(
                         c =>
@@ -3524,11 +3525,11 @@ public class GestionCitasController(
                                 c.Paciente != null &&
                                 (
                                     EF.Functions.Like(
-                                        c.Paciente.Nombres,
+                                        (ignorarTildes ? EF.Functions.Collate(c.Paciente.Nombres, "Latin1_General_100_CI_AI") : c.Paciente.Nombres),
                                         pattern) ||
 
                                     EF.Functions.Like(
-                                        c.Paciente.Apellidos,
+                                        (ignorarTildes ? EF.Functions.Collate(c.Paciente.Apellidos, "Latin1_General_100_CI_AI") : c.Paciente.Apellidos),
                                         pattern)
                                 )
                             )

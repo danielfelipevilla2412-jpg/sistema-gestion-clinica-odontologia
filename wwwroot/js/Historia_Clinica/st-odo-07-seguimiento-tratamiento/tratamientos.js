@@ -152,7 +152,7 @@ const aplicarFiltros = () => {
   
   tratamientosFiltrados = allTratamientos.filter(t => {
     const matchSearch = !searchTerm || 
-      t.paciente.toLowerCase().includes(searchTerm) ||
+      t.paciente.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(searchTerm.normalize('NFD').replace(/\p{M}/gu, '')) ||
       t.nombre.toLowerCase().includes(searchTerm) ||
       t.cedula.includes(searchTerm);
     

@@ -173,7 +173,7 @@ const getFilteredInvoices = () => {
       const number = String(i.number || '').toLowerCase();
       const patient = String(i.patient || '').toLowerCase();
       const documentNumber = String(i.doc || '').toLowerCase();
-      if (!number.includes(query) && !patient.includes(query) && !documentNumber.includes(query)) return false;
+      if (!number.includes(query) && !patient.normalize('NFD').replace(/\p{M}/gu, '').includes(query.normalize('NFD').replace(/\p{M}/gu, '')) && !documentNumber.includes(query)) return false;
     }
     
     // Filtro por estado

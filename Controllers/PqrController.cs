@@ -427,6 +427,7 @@ public class PqrController : Controller
             var numero = termino.StartsWith("PQR-", StringComparison.OrdinalIgnoreCase)
                 ? termino[4..] : termino;
             var esRadicado = int.TryParse(numero, out var idBuscado);
+            var ignorarTildes = _context.Database.IsSqlServer();
             consulta = esRadicado && termino.StartsWith("PQR-", StringComparison.OrdinalIgnoreCase)
                 ? consulta.Where(p => p.IdPqr == idBuscado)
                 : consulta.Where(p =>
@@ -434,8 +435,8 @@ public class PqrController : Controller
                 (p.ModuloSoftware != null && p.ModuloSoftware.Contains(termino)) ||
                 (p.IdPaciente == null && p.Usuario != null &&
                     (p.Usuario.Nombre.Contains(termino) || p.Usuario.Apellidos.Contains(termino))) ||
-                (p.Paciente != null && (p.Paciente.Nombres.Contains(termino)
-                    || p.Paciente.Apellidos.Contains(termino))) ||
+                (p.Paciente != null && ((ignorarTildes ? EF.Functions.Collate(p.Paciente.Nombres, "Latin1_General_100_CI_AI") : p.Paciente.Nombres).Contains(termino)
+                    || (ignorarTildes ? EF.Functions.Collate(p.Paciente.Apellidos, "Latin1_General_100_CI_AI") : p.Paciente.Apellidos).Contains(termino))) ||
                 (esRadicado && p.IdPqr == idBuscado));
         }
         if (!string.IsNullOrWhiteSpace(tipo) && tipo != "todos")

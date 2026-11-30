@@ -339,3 +339,48 @@
     text-align: start;
   }
 }
+
+
+/* Some views render dialogs beside .main, outside its theme variables. */
+@media screen {
+  [data-st-theme="dark"] :is(
+    dialog, .modal, .modal-content, .modal-box, .modal-schedule,
+    .panel-lateral, .drawer-panel, .detail-panel, .report-alert-panel,
+    .pqr-detail-modal, .saved-invoices-modal, .new-invoice-modal,
+    .invoice-details-modal, .payment-success-modal
+  ) {
+    --white: var(--st-panel);
+    --bg-soft: var(--st-raised);
+    --primary-light: var(--st-raised);
+    background: var(--st-panel);
+    border-color: var(--st-border);
+    color: var(--st-text);
+  }
+
+  [data-st-theme="dark"] [role="dialog"] :is(.panel-header, .panel-close) {
+    --white: #fff;
+  }
+
+  [data-st-theme="dark"] :is(
+    dialog, [role="dialog"], .modal-overlay, .modal-backdrop
+  ) :is(
+    .modal-footer, .drawer-footer, .new-invoice-footer,
+    .invoice-details-footer, .modal-doc-placeholder
+  ) {
+    background: var(--st-panel);
+    border-color: var(--st-border);
+    color: var(--st-text);
+  }
+
+  [data-st-theme="dark"] :is(
+    dialog, [role="dialog"], .modal-overlay, .modal-backdrop
+  ) :is(.modal-close, .modal-close-btn, .btn-modal-cancel, .modal-btn-secondary):hover {
+    background: var(--st-raised);
+    color: var(--st-link);
+  }
+
+  [data-st-theme="dark"] :is(dialog, [role="dialog"]) select option {
+    background: var(--st-bg);
+    color: var(--st-text);
+  }
+}

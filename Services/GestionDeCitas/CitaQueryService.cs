@@ -106,9 +106,10 @@ public sealed class CitaQueryService : ICitaQueryService
         if (!string.IsNullOrWhiteSpace(search))
         {
             string searchTerm = search.Trim();
+            var ignorarTildes = _context.Database.IsSqlServer();
             query = query.Where(c =>
                 (c.Paciente != null &&
-                 (c.Paciente.Nombres.Contains(searchTerm) || c.Paciente.Apellidos.Contains(searchTerm))) ||
+                 ((ignorarTildes ? EF.Functions.Collate(c.Paciente.Nombres, "Latin1_General_100_CI_AI") : c.Paciente.Nombres).Contains(searchTerm) || (ignorarTildes ? EF.Functions.Collate(c.Paciente.Apellidos, "Latin1_General_100_CI_AI") : c.Paciente.Apellidos).Contains(searchTerm))) ||
                 (c.Profesional != null &&
                  (c.Profesional.Nombres.Contains(searchTerm) || c.Profesional.Apellidos.Contains(searchTerm))) ||
                 (c.Servicio != null && c.Servicio.Nombre.Contains(searchTerm)) ||
@@ -192,10 +193,11 @@ public sealed class CitaQueryService : ICitaQueryService
             string searchTerm = pagination.Search.Trim();
             string pattern = $"%{searchTerm}%";
 
+            var ignorarTildes = _context.Database.IsSqlServer();
             citasQuery = citasQuery.Where(c =>
                 (c.Paciente != null &&
-                 (EF.Functions.Like(c.Paciente.Nombres, pattern) ||
-                  EF.Functions.Like(c.Paciente.Apellidos, pattern))) ||
+                 (EF.Functions.Like((ignorarTildes ? EF.Functions.Collate(c.Paciente.Nombres, "Latin1_General_100_CI_AI") : c.Paciente.Nombres), pattern) ||
+                  EF.Functions.Like((ignorarTildes ? EF.Functions.Collate(c.Paciente.Apellidos, "Latin1_General_100_CI_AI") : c.Paciente.Apellidos), pattern))) ||
                 (c.Profesional != null &&
                  c.Profesional.Usuario != null &&
                  (EF.Functions.Like(c.Profesional.Usuario.Nombre, pattern) ||
