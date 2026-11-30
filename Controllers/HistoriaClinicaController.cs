@@ -1496,12 +1496,16 @@ public class HistoriaClinicaController(
             return Forbid();
 
         int? idProfesional = await ObtenerIdProfesionalActualAsync();
+        if (idProfesional is not > 0)
+            return Forbid();
+
         var profesional = idProfesional.HasValue
             ? await _context.Profesionales.FirstOrDefaultAsync(p => p.IdProfesional == idProfesional.Value, ct)
             : null;
-        string doctor = profesional is null
-            ? "Profesional"
-            : $"Dr(a). {profesional.Nombres} {profesional.Apellidos}";
+        if (profesional is null)
+            return Forbid();
+
+        string doctor = $"Dr(a). {profesional.Nombres} {profesional.Apellidos}";
 
         var (success, message) = await _historiaService.FinalizarConsultaAsync(
             request,

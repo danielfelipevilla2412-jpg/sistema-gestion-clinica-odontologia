@@ -210,6 +210,9 @@ public sealed class CitasApiController : ControllerBase
                 cita.IdPaciente,
                 cita.IdProfesional,
                 cita.IdServicio,
+                Servicio = cita.Servicio == null
+                    ? null
+                    : new { cita.Servicio.IdServicio, cita.Servicio.Nombre },
                 cita.IdConsultorio,
                 cita.IdEstado,
                 cita.FechaHora,

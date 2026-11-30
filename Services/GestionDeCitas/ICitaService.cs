@@ -78,7 +78,9 @@ public interface ICitaService
         string nuevoEstado,
         int? idUsuarioActor = null,
         CancellationToken ct = default,
-        string? ipOrigen = null);
+        string? ipOrigen = null,
+        bool permitirCorreccionInasistencia = false,
+        int? idProfesionalActor = null);
 
     Task<Cita?> ActualizarNotasAsync(
         int id,

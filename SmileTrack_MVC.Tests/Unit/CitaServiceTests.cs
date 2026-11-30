@@ -1496,6 +1496,64 @@ public class CitaServiceTests
     }
 
     [Fact]
+    public async Task SolicitarCitaPacienteAsync_PermiteProfesionalPreferidoOpcional()
+    {
+        await using var db = CrearDb();
+        var datos = SeedBase(db);
+        DateTime fecha = ColombiaClock.Today.AddDays(1);
+        while (fecha.DayOfWeek != DayOfWeek.Monday)
+            fecha = fecha.AddDays(1);
+
+        var solicitud = await CrearServicio(db).SolicitarCitaPacienteAsync(
+            datos.Paciente.IdPaciente,
+            new CitaSolicitudPacienteDto
+            {
+                Fecha = fecha,
+                HoraInicio = TimeSpan.FromHours(9),
+                IdServicio = datos.Servicio.IdServicio
+            });
+
+        Assert.Equal("Solicitada", solicitud.Estado);
+        Assert.Null(solicitud.IdProfesional);
+        Assert.Null(solicitud.IdProfesionalPreferido);
+        Assert.Null(solicitud.IdConsultorio);
+    }
+
+    [Fact]
+    public async Task SolicitarCitaPacienteAsync_RechazaHorarioQueDejoDeEstarDisponible()
+    {
+        await using var db = CrearDb();
+        var datos = SeedBase(db);
+        DateTime fecha = ColombiaClock.Today.AddDays(1);
+        while (fecha.DayOfWeek != DayOfWeek.Monday)
+            fecha = fecha.AddDays(1);
+        fecha = fecha.Date.AddHours(9);
+        db.Citas.Add(new Cita
+        {
+            IdPaciente = datos.Paciente.IdPaciente,
+            IdProfesional = datos.Profesional.IdProfesional,
+            IdServicio = datos.Servicio.IdServicio,
+            IdConsultorio = datos.Consultorio.IdConsultorio,
+            FechaHora = fecha,
+            Estado = "Confirmada",
+            DuracionMinutos = datos.Servicio.DuracionMinutos
+        });
+        await db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<CitaConflictException>(() =>
+            CrearServicio(db).SolicitarCitaPacienteAsync(
+                datos.Paciente.IdPaciente,
+                new CitaSolicitudPacienteDto
+                {
+                    Fecha = fecha.Date,
+                    HoraInicio = fecha.TimeOfDay,
+                    IdServicio = datos.Servicio.IdServicio
+                }));
+
+        Assert.Single(await db.Citas.ToListAsync());
+    }
+
+    [Fact]
     public async Task RegistrarListaEsperaAsync_GuardaRangoYPreferenciaSinReservarCita()
     {
         await using var db = CrearDb();

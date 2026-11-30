@@ -120,14 +120,23 @@ public class HistoriaClinicaServiceTests
             Documento = "123456",
             FechaNacimiento = new DateTime(1990, 1, 1)
         };
+        var profesional = new Profesional
+        {
+            IdProfesional = 7,
+            Nombres = "Ana",
+            Apellidos = "Profesional",
+            RegistroMedico = "RM-FINALIZAR-TEST",
+            Estado = "activo"
+        };
         var enConsulta = new EstadoCita { NombreEstado = "En consulta" };
         var atendida = new EstadoCita { NombreEstado = "Atendida" };
-        db.AddRange(paciente, enConsulta, atendida);
+        db.AddRange(paciente, profesional, enConsulta, atendida);
         await db.SaveChangesAsync();
 
         var cita = new Cita
         {
             IdPaciente = paciente.IdPaciente,
+            IdProfesional = profesional.IdProfesional,
             IdEstado = enConsulta.IdEstado,
             Estado = enConsulta.NombreEstado,
             FechaHora = ColombiaClock.Now.AddMinutes(-15)
@@ -146,7 +155,7 @@ public class HistoriaClinicaServiceTests
                     Procedimiento = "Consulta registrada"
                 }
             },
-            idProfesional: null,
+            idProfesional: profesional.IdProfesional,
             doctorNombre: "Profesional de prueba");
 
         Assert.True(result.Success, result.Message);
@@ -155,6 +164,94 @@ public class HistoriaClinicaServiceTests
         Assert.Equal("Evaluación general", nota.Diagnostico);
         Assert.Equal("Consulta registrada", nota.Procedimiento);
         Assert.Single(await db.HistoriasClinicas.Where(h => h.IdPaciente == paciente.IdPaciente).ToListAsync());
+    }
+
+    [Fact]
+    public async Task FinalizarConsultaAsync_CorrigeInasistenciaSoloAlProfesionalAsignado()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
+        await using var db = new AppDbContext(options);
+        var paciente = new Paciente
+        {
+            Nombres = "Paciente",
+            Apellidos = "Prueba",
+            Documento = "654321",
+            FechaNacimiento = new DateTime(1990, 1, 1)
+        };
+        var profesionalAsignado = new Profesional
+        {
+            IdProfesional = 7,
+            Nombres = "Ana",
+            Apellidos = "Profesional",
+            RegistroMedico = "RM-INASISTENCIA-TEST",
+            Estado = "activo"
+        };
+        var otroProfesional = new Profesional
+        {
+            IdProfesional = 8,
+            Nombres = "Luis",
+            Apellidos = "Profesional",
+            RegistroMedico = "RM-OTRO-TEST",
+            Estado = "activo"
+        };
+        var noAsistio = new EstadoCita { NombreEstado = "No asistió" };
+        var atendida = new EstadoCita { NombreEstado = "Atendida" };
+        db.AddRange(paciente, profesionalAsignado, otroProfesional, noAsistio, atendida);
+        await db.SaveChangesAsync();
+
+        var cita = new Cita
+        {
+            IdPaciente = paciente.IdPaciente,
+            IdProfesional = profesionalAsignado.IdProfesional,
+            IdEstado = noAsistio.IdEstado,
+            Estado = noAsistio.NombreEstado,
+            FechaHora = ColombiaClock.Now.AddDays(-1)
+        };
+        db.Citas.Add(cita);
+        await db.SaveChangesAsync();
+
+        var request = new FinalizarConsultaRequest
+        {
+            PacienteId = paciente.IdPaciente,
+            CitaId = cita.IdCita,
+            Nota = new NotaClinicaGuardarRequest
+            {
+                Diagnostico = "Caries dental",
+                Procedimiento = "Restauración"
+            }
+        };
+        var service = CreateService(db);
+
+        var denied = await service.FinalizarConsultaAsync(
+            request,
+            otroProfesional.IdProfesional,
+            "Profesional no asignado");
+
+        Assert.False(denied.Success);
+        Assert.Equal("No asistió", (await db.Citas.FindAsync(cita.IdCita))?.Estado);
+        Assert.Empty(await db.NotasClinicas.Where(n => n.IdCita == cita.IdCita).ToListAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CitaService(db, NullLogger<CitaService>.Instance).CambiarEstadoAsync(
+                cita.IdCita,
+                "Atendida",
+                ct: default,
+                permitirCorreccionInasistencia: true,
+                idProfesionalActor: otroProfesional.IdProfesional));
+
+        var result = await service.FinalizarConsultaAsync(
+            request,
+            profesionalAsignado.IdProfesional,
+            "Profesional asignado");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Atendida", (await db.Citas.FindAsync(cita.IdCita))?.Estado);
+        Assert.Contains(
+            "Inasistencia corregida",
+            (await db.CitasHistorialEstado.SingleAsync(h => h.IdCita == cita.IdCita)).Motivo);
     }
 
     [Fact]

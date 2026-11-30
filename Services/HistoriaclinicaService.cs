@@ -413,11 +413,21 @@ public sealed class HistoriaClinicaService : IHistoriaClinicaService
         string doctorNombre,
         CancellationToken ct = default)
     {
-        bool citaPertenece = await _context.Citas.AnyAsync(
-            c => c.IdCita == request.CitaId && c.IdPaciente == request.PacienteId,
-            ct);
-        if (!citaPertenece)
+        var cita = await _context.Citas
+            .AsNoTracking()
+            .Where(c => c.IdCita == request.CitaId && c.IdPaciente == request.PacienteId)
+            .Select(c => new { c.IdProfesional, c.Estado })
+            .FirstOrDefaultAsync(ct);
+        if (cita is null)
             return (false, "La cita no pertenece al paciente indicado.");
+        if (idProfesional is not > 0 || cita.IdProfesional != idProfesional)
+            return (false, "Solo el profesional asignado puede finalizar esta consulta.");
+        if (EstadoCitaHelper.Normalize(cita.Estado) == "no_asistida"
+            && string.IsNullOrWhiteSpace(request.Nota.Diagnostico)
+            && string.IsNullOrWhiteSpace(request.Nota.Procedimiento))
+        {
+            return (false, "Registra el diagnóstico o procedimiento para corregir la inasistencia.");
+        }
 
         int? idUsuarioActor = idProfesional is > 0
             ? await _context.Profesionales
@@ -469,7 +479,9 @@ public sealed class HistoriaClinicaService : IHistoriaClinicaService
                     request.CitaId,
                     "Atendida",
                     idUsuarioActor,
-                    ct);
+                    ct,
+                    permitirCorreccionInasistencia: true,
+                    idProfesionalActor: idProfesional);
                 if (citaActualizada is null)
                 {
                     await transaction.RollbackAsync(ct);

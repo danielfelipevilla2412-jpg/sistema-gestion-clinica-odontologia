@@ -148,13 +148,14 @@ La cancelación registra el cambio de estado, el historial, la auditoría y el a
 
 **Identificador:** RF-21 (etiqueta original RF-26)  
 **Nombre:** Flujo operativo de estados de cita  
-**Descripción:** El sistema deberá conservar separados los estados Cancelada y No asistió y aplicar transiciones permitidas según el rol: Recepción registra llegada/sala de espera, el Auxiliar solo puede cambiar una cita a En sala de espera o En proceso cuando la transición sea válida, el Profesional inicia y finaliza la atención de sus citas y Administración gestiona las transiciones autorizadas.
+**Descripción:** El sistema deberá conservar separados los estados Cancelada y No asistió y aplicar transiciones permitidas según el rol. El profesional asignado puede iniciar desde Programada o Confirmada al llegar la fecha y hora de la cita, finalizar desde En consulta y registrar inasistencia antes de iniciar. Si una cita ya está en No asistió, solo el profesional asignado puede corregirla a Atendida al finalizarla con diagnóstico o procedimiento; la corrección debe quedar auditada. Recepción y Auxiliar registran llegada/sala de espera según sus permisos; Administración gestiona las transiciones autorizadas.
 
 **Prioridad:** Crítica  
 **Actor(es):** Recepcionista, Profesional, Administrador, Auxiliar
 
-**Precondición:** El actor inició sesión, tiene autorización para la cita y la transición está permitida desde el estado actual.  
-**Postcondición (criterio de aceptación):** La transición válida actualiza estado e historial y produce las notificaciones aplicables; una transición inválida o no autorizada se rechaza sin modificar la cita. Los filtros y KPI distinguen inasistencia de cancelación.  
+**Precondición:** El actor inició sesión, tiene autorización para la cita y la transición está permitida desde el estado actual. Para iniciar atención o registrar inasistencia, ya llegó la fecha y hora programadas; el profesional solo puede actuar sobre sus propias citas. La corrección de una cita en estado No asistió requiere que el profesional asignado registre diagnóstico o procedimiento.
+
+**Postcondición (criterio de aceptación):** La transición válida actualiza estado e historial y produce las notificaciones aplicables; una transición inválida o no autorizada se rechaza sin modificar la cita. La corrección de inasistencia queda reflejada en el historial y la auditoría. No se permite registrar inasistencia después de iniciar la atención. Los filtros y KPI distinguen inasistencia de cancelación.
 **Responsable de desarrollo:** Johan Santamaria
 
 ### RF-22 — Navegar y filtrar agendas
@@ -171,12 +172,14 @@ La cancelación registra el cambio de estado, el historial, la auditoría y el a
 ### RF-23 — Agendar cita como paciente
 
 **Identificador:** RF-23 (etiqueta original RF-28)  
-**Nombre:** Agendamiento directo de cita
-**Descripción:** El paciente selecciona un servicio y una franja disponible. Puede elegir un profesional. SmileTrack valida la disponibilidad y asigna un profesional compatible y un consultorio libre.
+**Nombre:** Solicitud de cita por paciente
+
+**Descripción:** El paciente selecciona un servicio y una franja disponible; puede indicar un profesional preferido. El sistema registra una solicitud pendiente sin reservar profesional ni consultorio. Recepción o Administración revisa la solicitud, valida la disponibilidad y asigna los recursos al confirmarla.
 **Prioridad:** Alta  
-**Actor(es):** Paciente, Recepcionista  
+**Actor(es):** Paciente, Recepcionista, Administrador
+
 **Precondición:** El paciente inició sesión, completó su perfil y seleccionó un servicio activo y un horario válido.  
-**Postcondición (criterio de aceptación):** La cita queda Confirmada con profesional y consultorio asignados. Si la franja deja de estar disponible, el sistema devuelve un conflicto y el paciente puede seleccionar otro horario.
+**Postcondición (criterio de aceptación):** La solicitud queda en estado Solicitada y el paciente recibe confirmación de recepción de la solicitud, no de la cita. La disponibilidad se valida de nuevo al enviarla y al asignar recursos; si la franja deja de estar disponible, el paciente recibe un conflicto con alternativas.
 **Responsable de desarrollo:** Johan Santamaria
 
 ### RF-24 — Inscribirse en lista de espera
@@ -249,7 +252,7 @@ Validación automatizada al 2026-11-20: **521 pruebas aprobadas, 0 fallidas y 1 
 | RF-20 | Implementado en servicio/API: motivo, límites, anticipación de cancelación del paciente y guardas de reagendamiento; Profesional solo cancela citas propias. | No se enviaron solicitudes autenticadas de cancelación o reagendamiento. |
 | RF-21 | Implementado en helper, controladores MVC/API y vistas: transición de estado por rol; Auxiliar limitado a En sala de espera y En proceso. | No se probó manualmente el rechazo HTTP por cada rol en el navegador. |
 | RF-22 | Implementado en vistas y endpoints de agenda, con manejo de error. | No se simuló una caída de servicio en la comprobación visual. |
-| RF-23 | La web y la API móvil usan el agendamiento directo con confirmación automática. | La prueba SQL de concurrencia verifica que solo se reserve una cita para la franja disputada. |
+| RF-23 | La web y la API móvil registran solicitudes pendientes; la preferencia de profesional es opcional. Recepción o Administración valida disponibilidad y asigna profesional/consultorio al confirmar. | La integración de confirmación y concurrencia debe verificarse en una base migrada. |
 | RF-24 | Implementado en inscripción, persistencia y asignación transaccional al cancelar, con comprobación de compatibilidad y conflictos. | Requiere validar con una base migrada y casos concurrentes. |
 | RF-25 | Implementado en el código de notificaciones y recordatorios. | No se verificó la entrega real por correo. |
 | RF-26 | Implementado en los módulos existentes. | No se guardaron registros de asistencia/procedimiento en esta revisión. |

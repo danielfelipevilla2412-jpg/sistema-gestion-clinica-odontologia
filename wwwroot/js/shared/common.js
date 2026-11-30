@@ -488,6 +488,7 @@
         RECHAZADA:   'rechazada',
         PROGRAMADA:  'programada',
         CONFIRMADA:  'confirmada',
+        EN_SALA_DE_ESPERA: 'en_sala_de_espera',
         EN_PROCESO:  'en_proceso',
         FINALIZADA:  'finalizada',
         ATENDIDA:    'atendida',
@@ -503,7 +504,8 @@
         // M8: Solicitada es el estado inicial de solicitudes de paciente (RF-23)
         [APPOINTMENT_STATUS.SOLICITADA]:  { label: 'Solicitada', cls: 'badge-solicitada' },
         [APPOINTMENT_STATUS.RECHAZADA]:  { label: 'Rechazada', cls: 'badge-rechazada' },
-        [APPOINTMENT_STATUS.EN_PROCESO]:  { label: 'En curso',   cls: 'badge-confirmada' },
+        [APPOINTMENT_STATUS.EN_SALA_DE_ESPERA]: { label: 'En sala de espera', cls: 'badge-pendiente' },
+        [APPOINTMENT_STATUS.EN_PROCESO]:  { label: 'En curso',   cls: 'badge-proceso' },
         [APPOINTMENT_STATUS.FINALIZADA]:  { label: 'Completada', cls: 'badge-completada' },
         [APPOINTMENT_STATUS.ATENDIDA]:    { label: 'Completada', cls: 'badge-completada' },
         [APPOINTMENT_STATUS.CANCELADA]:   { label: 'Cancelada',  cls: 'badge-cancelada'  },
@@ -519,7 +521,10 @@
         'Rechazada':  APPOINTMENT_STATUS.RECHAZADA,
         'Agendada':   APPOINTMENT_STATUS.PROGRAMADA,
         'Confirmada': APPOINTMENT_STATUS.CONFIRMADA,
+        'En sala de espera': APPOINTMENT_STATUS.EN_SALA_DE_ESPERA,
+        'En atención': APPOINTMENT_STATUS.EN_PROCESO,
         'En curso':   APPOINTMENT_STATUS.EN_PROCESO,
+        'Finalizada': APPOINTMENT_STATUS.FINALIZADA,
         'Completada': APPOINTMENT_STATUS.FINALIZADA,
         'Cancelada':  APPOINTMENT_STATUS.CANCELADA,
         'No asistió': APPOINTMENT_STATUS.NO_ASISTIDA
@@ -533,11 +538,18 @@
 
         return {
             solicitado: 'solicitada',
+            solicitud_pendiente: APPOINTMENT_STATUS.SOLICITADA,
+            pendiente_confirmacion: APPOINTMENT_STATUS.SOLICITADA,
             rechazada: APPOINTMENT_STATUS.RECHAZADA,
+            rechazado: APPOINTMENT_STATUS.RECHAZADA,
             agendada: APPOINTMENT_STATUS.PROGRAMADA,
             programado: APPOINTMENT_STATUS.PROGRAMADA,
             confirmado: APPOINTMENT_STATUS.CONFIRMADA,
             en_consulta: APPOINTMENT_STATUS.EN_PROCESO,
+            en_atencion: APPOINTMENT_STATUS.EN_PROCESO,
+            en_espera: APPOINTMENT_STATUS.EN_SALA_DE_ESPERA,
+            sala_de_espera: APPOINTMENT_STATUS.EN_SALA_DE_ESPERA,
+            en_sala_espera: APPOINTMENT_STATUS.EN_SALA_DE_ESPERA,
             finalizada: APPOINTMENT_STATUS.FINALIZADA,
             atendida: APPOINTMENT_STATUS.ATENDIDA,
             realizada: APPOINTMENT_STATUS.ATENDIDA,
@@ -551,10 +563,6 @@
     /** Normaliza valor de estado server al key canónico. */
     function mapEstadoServerToClient(estado) {
         const normalized = normalizeAppointmentStatus(estado);
-        // M8: solicitada tiene su propio estado canónico
-        if (normalized === 'solicitada') return APPOINTMENT_STATUS.SOLICITADA;
-        if (normalized === APPOINTMENT_STATUS.RECHAZADA) return APPOINTMENT_STATUS.RECHAZADA;
-        if (normalized === APPOINTMENT_STATUS.FINALIZADA || normalized === APPOINTMENT_STATUS.ATENDIDA || normalized === APPOINTMENT_STATUS.EN_PROCESO) return APPOINTMENT_STATUS.FINALIZADA;
         if (STATUS_MAP_SERVER[normalized]) return normalized;
         return APPOINTMENT_STATUS.PROGRAMADA;
     }

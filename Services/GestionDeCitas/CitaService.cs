@@ -715,7 +715,7 @@ public class CitaService : ICitaService
     // =========================================================================
 
     public async Task<Cita?> CambiarEstadoAsync(int id, string nuevoEstado, int? idUsuarioActor = null, CancellationToken ct = default,
-        string? ipOrigen = null)
+        string? ipOrigen = null, bool permitirCorreccionInasistencia = false, int? idProfesionalActor = null)
     {
         return await ExecuteWithSerializableTransactionAsync<Cita?>(async () =>
         {
@@ -725,6 +725,14 @@ public class CitaService : ICitaService
 
             string estadoActual = NormalizarEstado(cita.Estado);
             string estadoNuevo = NormalizarEstado(nuevoEstado);
+            bool correccionInasistencia = permitirCorreccionInasistencia
+                && estadoActual == "no_asistida"
+                && estadoNuevo == "atendida";
+            if (correccionInasistencia
+                && (idProfesionalActor is not > 0 || cita.IdProfesional != idProfesionalActor))
+            {
+                throw new InvalidOperationException("Solo el profesional asignado puede corregir una inasistencia al finalizar la consulta.");
+            }
             if (estadoNuevo == "cancelada" && NormalizarEstado(cita.Estado) != estadoNuevo)
                 await ValidarPermisoRecepcionAsync("cancelar", ct);
 
@@ -735,7 +743,8 @@ public class CitaService : ICitaService
                     "La atención solo puede iniciarse o finalizarse desde el día programado y a partir de la hora de la cita.");
             }
 
-            if (string.IsNullOrWhiteSpace(estadoNuevo) || !EstadoCitaHelper.IsTransitionAllowed(estadoActual, estadoNuevo))
+            if (string.IsNullOrWhiteSpace(estadoNuevo)
+                || (!correccionInasistencia && !EstadoCitaHelper.IsTransitionAllowed(estadoActual, estadoNuevo)))
                 throw new InvalidOperationException(EstadoCitaHelper.ConstruirMensajeTransicionNoPermitida(estadoActual, estadoNuevo));
 
             if (estadoNuevo is "confirmada" or "en_sala_de_espera" or "en_proceso")
@@ -774,6 +783,9 @@ public class CitaService : ICitaService
             string estadoAnteriorTexto = cita.Estado;
             int? idEstadoAnterior = cita.IdEstado;
             bool eraRecordable = EsEstadoRecordable(estadoAnteriorTexto);
+            string motivoCambioEstado = correccionInasistencia
+                ? $"Inasistencia corregida al finalizar la consulta por el profesional asignado: '{estadoAnteriorTexto}' a '{estadoDestino.NombreEstado}'"
+                : $"Estado cambiado de '{estadoAnteriorTexto}' a '{estadoDestino.NombreEstado}'";
 
             cita.IdEstado = estadoDestino.IdEstado;
             cita.Estado = estadoDestino.NombreEstado;
@@ -808,7 +820,7 @@ public class CitaService : ICitaService
                 IdEstado = cita.IdEstado,
                 EstadoTexto = cita.Estado,
                 IdUsuario = idUsuarioActor,
-                Motivo = $"Estado cambiado de '{estadoAnteriorTexto}' a '{cita.Estado}'",
+                Motivo = motivoCambioEstado,
                 FechaCambio = ColombiaClock.Now
             });
             _context.Auditorias.Add(new Auditoria
@@ -816,7 +828,7 @@ public class CitaService : ICitaService
                 Accion = "UPDATE",
                 TablaAfectada = "Cita",
                 IdRegistro = cita.IdCita,
-                Descripcion = LimitarDescripcionAuditoria($"Estado cambiado de '{estadoAnteriorTexto}' a '{cita.Estado}'."),
+                Descripcion = LimitarDescripcionAuditoria($"{motivoCambioEstado}."),
                 DatosAnteriores = System.Text.Json.JsonSerializer.Serialize(new
                 {
                     IdEstado = idEstadoAnterior,
@@ -1096,8 +1108,12 @@ public class CitaService : ICitaService
             throw new InvalidOperationException("Identificador de paciente inválido.");
         if (dto.IdServicio is not > 0)
             throw new InvalidOperationException("Debe seleccionar un servicio para solicitar la cita.");
-        if (dto.IdProfesional is not > 0)
-            throw new InvalidOperationException("Debe indicar un profesional preferido.");
+        if (dto.IdProfesional is <= 0)
+            throw new InvalidOperationException("El profesional preferido no es válido.");
+        if (dto.HoraInicio < TimeSpan.Zero || dto.HoraInicio >= TimeSpan.FromDays(1))
+            throw new InvalidOperationException("La hora solicitada no es válida.");
+        if (dto.Notas?.Length > 4000)
+            throw new InvalidOperationException("Las notas no pueden superar los 4000 caracteres.");
 
         var pacienteActivo = await _context.Pacientes.AsNoTracking()
             .AnyAsync(p => p.IdPaciente == idPaciente && p.Estado == "activo", ct);
@@ -1109,14 +1125,22 @@ public class CitaService : ICitaService
         if (!servicioActivo)
             throw new InvalidOperationException("El servicio seleccionado no existe o no está activo.");
 
-        var profesionalActivo = await _context.Profesionales.AsNoTracking()
-            .AnyAsync(p => p.IdProfesional == dto.IdProfesional && p.Estado == "activo", ct);
-        if (!profesionalActivo)
-            throw new InvalidOperationException("El profesional preferido no está disponible.");
+        if (dto.IdProfesional.HasValue)
+        {
+            var profesionalActivo = await _context.Profesionales.AsNoTracking()
+                .AnyAsync(p => p.IdProfesional == dto.IdProfesional && p.Estado == "activo", ct);
+            if (!profesionalActivo)
+                throw new InvalidOperationException("El profesional preferido no está disponible.");
+        }
 
         var fechaHora = dto.Fecha.Date.Add(dto.HoraInicio);
         if (fechaHora <= ColombiaClock.Now)
             throw new InvalidOperationException("La fecha y hora solicitadas deben ser futuras.");
+
+        var horariosDisponibles = await ObtenerHorariosSolicitudPacienteAsync(
+            idPaciente, dto.IdServicio.Value, dto.IdProfesional, fechaHora.Date, ct);
+        if (!horariosDisponibles.Contains(fechaHora.TimeOfDay))
+            throw new CitaConflictException("El horario seleccionado ya no está disponible. Selecciona otra opción.");
 
         var estadoSolicitada = await ResolverEstadoCatalogoAsync("Solicitada", ct);
         if (estadoSolicitada is null)
@@ -1139,7 +1163,7 @@ public class CitaService : ICitaService
         };
 
         _context.Citas.Add(cita);
-        AgregarHistorialEstado(cita, idUsuarioActor, "Solicitud móvil registrada sin reservar recursos.");
+        AgregarHistorialEstado(cita, idUsuarioActor, "Solicitud de cita registrada sin reservar recursos.");
         AgregarNotificacionInternaCita(
             idCita: cita.IdCita,
             idPaciente: idPaciente,

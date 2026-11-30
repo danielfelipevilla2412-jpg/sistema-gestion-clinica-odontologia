@@ -248,9 +248,9 @@ const loadAvailableProfessionals = async () => {
   const professionalSelect = safeGetElement('citaProfesional');
   if (!professionalSelect) return;
 
-  resetProfessionalAndTimeOptions(t('pac_miscitas.loading_professionals', 'Cargando profesionales...'), t('citas.select_professional_first', 'Selecciona un profesional primero'));
+  resetProfessionalAndTimeOptions(t('pac_miscitas.loading_professionals', 'Cargando profesionales...'), t('pac_miscitas.checking_schedules', 'Consultando horarios...'));
   if (!dateInput?.value || !serviceSelect?.value) {
-    resetProfessionalAndTimeOptions(t('citas.select_date_service_first', 'Selecciona fecha y servicio primero'), t('citas.select_professional_first', 'Selecciona un profesional primero'));
+    resetProfessionalAndTimeOptions(t('citas.select_date_service_first', 'Selecciona fecha y servicio primero'), t('citas.select_date_service_first', 'Selecciona fecha y servicio primero'));
     return;
   }
 
@@ -282,7 +282,8 @@ const loadAvailableProfessionals = async () => {
       return;
     }
     const help = safeGetElement('citaDisponibilidadAyuda');
-    if (help) help.textContent = t('pac_miscitas.select_professional_help', 'Selecciona un profesional para ver sus horarios disponibles.');
+    if (help) help.textContent = t('pac_miscitas.select_professional_help', 'Se muestran horarios para cualquier profesional; puedes filtrar por tu preferido.');
+    await loadAvailableAppointmentTimes();
   } catch (error) {
     if (requestId !== professionalOptionsRequestId) return;
     resetProfessionalAndTimeOptions(t('pac_miscitas.error_load_professionals_short', 'No se pudieron cargar profesionales'), t('pac_miscitas.no_schedules', 'No hay horarios disponibles'));
@@ -449,7 +450,7 @@ const handleNewAppointmentSubmit = async () => {
     Notas: noteTextarea?.value?.trim() || null
   };
 
-  if (confirmButton) { confirmButton.disabled = true; confirmButton.textContent = t('pac_miscitas.scheduling', 'Agendando…'); }
+  if (confirmButton) { confirmButton.disabled = true; confirmButton.textContent = t('pac_miscitas.scheduling', 'Enviando solicitud…'); }
 
   try {
     const headers = buildAuthHeaders();
@@ -469,8 +470,8 @@ const handleNewAppointmentSubmit = async () => {
         modalElement.setAttribute('aria-hidden', 'true');
         modalElement.setAttribute('inert', '');
       }
-      notifyUser('success', t('common.success', 'Cita confirmada'),
-        payload.message || 'Tu cita quedó confirmada.');
+      notifyUser('success', t('pac_miscitas.request_sent', 'Solicitud enviada'),
+        payload.message || 'Tu solicitud quedó registrada y está pendiente de confirmación.');
       professionalOptionsRequestId += 1;
       availableTimesRequestId += 1;
       await fetchPatientAppointments();
@@ -479,8 +480,8 @@ const handleNewAppointmentSubmit = async () => {
       renderAppointmentsTable();
     } else {
       const failureMsg = payload?.message || (response.ok
-        ? t('pac_miscitas.server_not_confirmed', 'El servidor no confirmó el agendamiento de la cita.')
-        : t('pac_miscitas.error_schedule', 'No fue posible agendar la cita. Inténtalo de nuevo.'));
+        ? t('pac_miscitas.server_not_confirmed', 'El servidor no confirmó el registro de la solicitud.')
+        : t('pac_miscitas.error_schedule', 'No fue posible enviar la solicitud. Inténtalo de nuevo.'));
       if (Array.isArray(payload?.data)) {
         timeSelect.innerHTML = `<option value="">${t('pac_miscitas.schedule_taken_alt', 'El horario elegido se ocupó; selecciona una alternativa')}</option>`;
         payload.data.forEach(time => {
@@ -492,7 +493,7 @@ const handleNewAppointmentSubmit = async () => {
         timeSelect.disabled = payload.data.length === 0;
         const help = safeGetElement('citaDisponibilidadAyuda');
         if (help) help.textContent = payload.data.length
-          ? t('pac_miscitas.schedule_taken_help', 'El horario se ocupó mientras confirmabas. Elige una de estas alternativas.')
+          ? t('pac_miscitas.schedule_taken_help', 'El horario se ocupó mientras enviabas la solicitud. Elige una de estas alternativas.')
           : t('pac_miscitas.schedule_taken_no_more', 'Ese horario se ocupó y no hay más horarios disponibles para esta fecha. Prueba otra fecha.');
       }
       notifyUser('error', t('pac_miscitas.error_schedule_title', 'No se pudo agendar'), failureMsg);
@@ -501,7 +502,7 @@ const handleNewAppointmentSubmit = async () => {
     console.warn('[SmileTrack] Error al solicitar cita:', err);
     notifyUser('error', t('pac_miscitas.no_connection_title', 'Sin conexión'), t('pac_miscitas.no_connection_msg', 'No fue posible conectar con el servidor. Verifica tu conexión y vuelve a intentarlo.'));
   } finally {
-    if (confirmButton) { confirmButton.disabled = false; confirmButton.textContent = t('citas.btn_schedule', 'Agendar cita'); }
+    if (confirmButton) { confirmButton.disabled = false; confirmButton.textContent = t('pac_miscitas.send_request', 'Enviar solicitud'); }
   }
 };
 
@@ -780,9 +781,9 @@ const setupNewAppointmentModal = () => {
     setMinimumRequestDate(dateInput);
     if (dateInput) dateInput.value = '';
     if (serviceSelect) serviceSelect.value = '';
-    resetProfessionalAndTimeOptions(t('citas.select_date_service_first', 'Selecciona fecha y servicio primero'), t('citas.select_professional_first', 'Selecciona un profesional primero'));
+    resetProfessionalAndTimeOptions(t('citas.select_date_service_first', 'Selecciona fecha y servicio primero'), t('citas.select_date_service_first', 'Selecciona fecha y servicio primero'));
     const help = safeGetElement('citaDisponibilidadAyuda');
-    if (help) help.textContent = t('citas.schedule_help', 'Elige una fecha, servicio y profesional para consultar horarios disponibles.');
+    if (help) help.textContent = t('citas.schedule_help', 'Elige una fecha y servicio; el profesional preferido es opcional.');
     newAppointmentModal.classList.add('open');
     newAppointmentModal.setAttribute('aria-hidden', 'false');
     newAppointmentModal.removeAttribute('inert');

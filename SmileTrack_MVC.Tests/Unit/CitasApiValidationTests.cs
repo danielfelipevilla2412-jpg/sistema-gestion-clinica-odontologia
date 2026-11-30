@@ -280,6 +280,13 @@ public class CitasApiValidationTests
     public async Task ObtenerPorId_UsaDuracionPropiaDeLaCita()
     {
         var db = CreateInMemoryDb($"citas_api_horafin_detail_{Guid.NewGuid()}");
+        var servicio = new SmileTrack_MVC.Models.Entities.Servicio
+        {
+            IdServicio = 1,
+            Nombre = "Limpieza dental",
+            Estado = "activo",
+            DuracionMinutos = 30
+        };
         db.ConfiguracionesGenerales.Add(new SmileTrack_MVC.Models.Entities.ConfiguracionGeneral
         {
             IdConfiguracion = 1,
@@ -290,10 +297,12 @@ public class CitasApiValidationTests
         {
             IdCita = 1,
             IdPaciente = 1,
+            IdServicio = servicio.IdServicio,
             FechaHora = ColombiaClock.Today.AddHours(9),
             DuracionMinutos = 30,
             Estado = "Programada"
         });
+        db.Servicios.Add(servicio);
         await db.SaveChangesAsync();
 
         var result = await BuildController(db, "Administrador").ObtenerPorId(1);
@@ -303,6 +312,8 @@ public class CitasApiValidationTests
         Assert.Equal(
             new TimeSpan(9, 30, 0),
             data.GetType().GetProperty("HoraFin")!.GetValue(data));
+        var servicioData = data.GetType().GetProperty("Servicio")!.GetValue(data)!;
+        Assert.Equal("Limpieza dental", servicioData.GetType().GetProperty("Nombre")!.GetValue(servicioData));
     }
 
     [Fact]

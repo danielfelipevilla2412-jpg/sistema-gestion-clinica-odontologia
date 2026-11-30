@@ -247,17 +247,31 @@ function renderOdontogramaFDI() {
     const odontograma = window.SmileTrackOdontogramaFDI;
     if (!container || typeof odontograma?.render !== 'function') return;
 
-    odontograma.render(container, obtenerEstadosActualesPorFDI(), seleccionarPiezaFDI, null, seleccionadoNumeroFDI);
+    ocultarTooltipFDI();
+    odontograma.render(container, obtenerEstadosActualesPorFDI(), seleccionarPiezaFDI, mostrarTooltipFDI, seleccionadoNumeroFDI);
+}
+
+function resolverInstanceIdFDI(numeroFDI) {
+    const instanciaFallback = `fdi-${numeroFDI}`;
+    const instanciasMapeadas = Object.keys(mapeoFDI)
+        .filter(id => String(mapeoFDI[id]) === String(numeroFDI));
+    const candidatos = [
+        ...instanciasMapeadas.filter(id => id !== instanciaFallback),
+        instanciaFallback,
+        ...instanciasMapeadas
+    ];
+
+    return candidatos.find(id =>
+        Array.isArray(baseDatosTratamientos[id]?.tratamientos)
+        && baseDatosTratamientos[id].tratamientos.length > 0
+    ) || candidatos[0];
 }
 
 function seleccionarPiezaFDI(numeroFDI) {
     if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI, numeroFDI)) return;
 
-    const instanceID = Object.keys(mapeoFDI).find(id =>
-        mapeoFDI[id] === numeroFDI && !/^fdi-\d{2}$/.test(id)
-    ) || Object.keys(mapeoFDI).find(id => mapeoFDI[id] === numeroFDI) || `fdi-${numeroFDI}`;
-
-    seleccionadoNodeId = instanceID;
+    ocultarTooltipFDI();
+    seleccionadoNodeId = resolverInstanceIdFDI(numeroFDI);
     seleccionadoNumeroFDI = numeroFDI;
     seleccionadoNombre = `${numeroFDI} - ${MAPEO_FDI[numeroFDI]}`;
     abrirPanelDiagnostico();
@@ -308,6 +322,36 @@ function generarTooltipContent(hoverName, instanceID) {
         content += `<div class="tooltip-empty">Sin registros de tratamiento</div>`;
     }
     return content;
+}
+
+function mostrarTooltipFDI(numeroFDI, toothElement) {
+    const tooltip = safeGetElement('holo-tooltip');
+    if (numeroFDI == null || !toothElement || !tooltip) {
+        ocultarTooltipFDI();
+        return;
+    }
+
+    const instanceID = resolverInstanceIdFDI(numeroFDI);
+    tooltip.innerHTML = generarTooltipContent(
+        `${numeroFDI} - ${MAPEO_FDI[numeroFDI]}`,
+        instanceID
+    );
+    tooltip.style.display = 'block';
+    tooltipVisible = false;
+
+    const bounds = toothElement.getBoundingClientRect();
+    actualizarPosicionTooltip({
+        clientX: bounds.left + bounds.width / 2,
+        clientY: bounds.top + bounds.height / 2
+    });
+}
+
+function ocultarTooltipFDI() {
+    const tooltip = safeGetElement('holo-tooltip');
+    if (tooltip) tooltip.style.display = 'none';
+    tooltipVisible = false;
+    ultimoInstanceId = null;
+    ocultarFlechaTooltip();
 }
 
 function actualizarPosicionTooltip(e) {
@@ -384,24 +428,47 @@ function toggleMapeoFDI() {
 }
 
 function resetearMapeo() {
-    if (confirm('¿Seguro que quieres borrar todo el mapeo FDI?')) {
-        if (Object.keys(baseDatosTratamientos).length > 0) {
-            showToast('No puedes borrar el mapeo mientras existan registros dentales.', 'warning');
+    if (Object.keys(baseDatosTratamientos).length > 0) {
+        showToast('No puedes borrar el mapeo mientras existan registros dentales.', 'warning');
+        return;
+    }
+
+    openModal(safeGetElement('modalResetear'));
+}
+
+async function confirmarResetMapeo() {
+    const modal = safeGetElement('modalResetear');
+    const confirmButton = safeGetElement('modalResetearConfirm');
+    if (Object.keys(baseDatosTratamientos).length > 0) {
+        closeModal(modal);
+        showToast('No puedes borrar el mapeo mientras existan registros dentales.', 'warning');
+        return;
+    }
+
+    const mapeoAnterior = mapeoFDI;
+    mapeoFDI = {};
+    if (confirmButton) confirmButton.disabled = true;
+    closeModal(modal);
+
+    try {
+        if (!await persistirEstado({ mostrarToast: false })) {
+            mapeoFDI = mapeoAnterior;
+            showToast('No se pudo restablecer el mapeo.', 'error');
             return;
         }
 
-        const mapeoAnterior = mapeoFDI;
-        mapeoFDI = {};
-        persistirEstado({ mostrarToast: false }).then((guardado) => {
-            if (!guardado) {
-                mapeoFDI = mapeoAnterior;
-                showToast('No se pudo restablecer el mapeo.', 'error');
-            } else {
-                showToast('Mapeo restablecido', 'success');
-            }
-            generarBotonesMapeo();
-            actualizarProgresoMapeo();
-        });
+        dienteActualMapeo = null;
+        safeGetElement('mapeo-current')?.classList.remove('visible');
+        generarBotonesMapeo();
+        actualizarProgresoMapeo();
+        renderOdontogramaFDI();
+        showToast('Mapeo restablecido', 'success');
+    } catch (error) {
+        mapeoFDI = mapeoAnterior;
+        console.error('No se pudo restablecer el mapeo FDI.', error);
+        showToast('No se pudo restablecer el mapeo.', 'error');
+    } finally {
+        if (confirmButton) confirmButton.disabled = false;
     }
 }
 
@@ -602,13 +669,7 @@ function inicializarVisor() {
                     }
 
                     if (!mapeoFDI[instanceID]) {
-                        dienteActualMapeo = { instanceID, nodeName: nombreNodo };
-                        toggleMapeoFDI();
-                        const current = safeGetElement('mapeo-current');
-                        current?.classList.add('visible');
-                        const currentValue = safeGetElement('mapeo-current-value');
-                        if (currentValue) currentValue.textContent = `${nombreNodo} (ID: ${instanceID})`;
-                        showToast('Asigna un número FDI a esta pieza para registrar su estado.', 'warning');
+                        showToast('Activa “Mapear” para asignar un número FDI a esta pieza.', 'warning');
                         return;
                     }
 
@@ -1100,11 +1161,18 @@ function init() {
     safeGetElement('modalGuardar')?.addEventListener('click', (e) => {
         if (e.target.id === 'modalGuardar') closeModal(e.target);
     });
+    safeGetElement('modalResetearClose')?.addEventListener('click', () => closeModal(safeGetElement('modalResetear')));
+    safeGetElement('modalResetearCancel')?.addEventListener('click', () => closeModal(safeGetElement('modalResetear')));
+    safeGetElement('modalResetearConfirm')?.addEventListener('click', confirmarResetMapeo);
+    safeGetElement('modalResetear')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modalResetear') closeModal(e.target);
+    });
 
     // Escape cierra modal/sidebar
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeModal(safeGetElement('modalGuardar'));
+            closeModal(safeGetElement('modalResetear'));
             toggleSidebar(false);
         }
     });

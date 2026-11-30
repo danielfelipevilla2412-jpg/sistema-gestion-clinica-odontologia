@@ -90,15 +90,26 @@ El sistema **SmileTrack** clasifica los actores del sistema en 4 roles fundament
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Programada: Agendada por Paciente / Recepción / Admin
-    Programada --> Confirmada: Confirmación por Paciente / Recordatorio
-    Programada --> Cancelada: Cancelada por Paciente / Recepción / Admin
+    [*] --> Solicitada: Paciente envía solicitud web / móvil
+    [*] --> Programada: Agendada por Recepción / Admin
+    Solicitada --> Confirmada: Recepción / Admin asigna profesional y consultorio
+    Solicitada --> Rechazada: Recepción / Admin rechaza con motivo
+    Solicitada --> Cancelada: Paciente / Recepción / Admin cancela
+    Programada --> Confirmada: Recepción / Admin confirma
+    Programada --> Cancelada: Paciente / Recepción / Admin / Odontólogo asignado
+    Programada --> EnConsulta: Odontólogo inicia atención a la hora programada
+    Programada --> EnEspera: Recepción registra llegada
+    Programada --> NoAsistio: Odontólogo / Recepción registra inasistencia
     
     Confirmada --> EnConsulta: Odontólogo presiona "Iniciar Atención"
+    Confirmada --> EnEspera: Recepción registra llegada
     Confirmada --> NoAsistio: Odontólogo / Recepción registra inasistencia
-    Confirmada --> Cancelada: Cancelación de último minuto
+    Confirmada --> Cancelada: Paciente / Recepción / Admin / Odontólogo asignado
 
+    EnEspera --> EnConsulta: Odontólogo inicia atención
+    EnEspera --> NoAsistio: Se registra inasistencia
     EnConsulta --> Atendida: Odontólogo finaliza tratamiento
+    NoAsistio --> Atendida: Profesional asignado finaliza con nota clínica (corrección auditada)
     
     Atendida --> [*]
     Cancelada --> [*]
@@ -109,10 +120,10 @@ stateDiagram-v2
 
 | Fase | Sub-Paso | Descripción de la Operación | Responsable | Validación / Control | Impacto en SQL Server |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| **A** | **Reserva** | Selección de servicio, profesional, fecha y hora inicio. | Paciente / Recepción | Verifica horarios, ausencia activa y traslape. | `INSERT INTO dbo.Cita` |
+| **A** | **Solicitud** | El paciente selecciona servicio y horario; el profesional preferido es opcional. | Paciente | Registra `Solicitada` sin reservar profesional ni consultorio; vuelve a validar el horario disponible. | `INSERT INTO dbo.Cita` sin recursos asignados |
 | **A** | **Congelación** | Asignación de duración estimada según el servicio. | Sistema | Adopta `duracion_minutos` del catálogo. | Inserción de `Cita.duracion_minutos` |
-| **B** | **Notificación** | Envío de confirmación e inyección en cola. | Sistema | Genera alertas dinámicas. | `INSERT INTO dbo.Notificacion` |
-| **B** | **Confirmación** | El paciente o la clínica confirman asistencia. | Paciente / Auxiliar | Cambia estado a `Confirmada`. | `UPDATE dbo.Cita.estado = 'Confirmada'` |
+| **B** | **Notificación** | Aviso interno de solicitud registrada y avisos de cambios posteriores. | Sistema | El paciente recibe la notificación de solicitud; la confirmación/rechazo se comunica al completar la revisión. | `INSERT INTO dbo.Notificacion` |
+| **B** | **Asignación y confirmación** | Recepción o Administración revisa la solicitud, asigna profesional y consultorio compatibles y confirma la cita. | Recepción / Administración | Revalida disponibilidad y conflictos antes de reservar recursos; el paciente recibe el resultado. | `UPDATE dbo.Cita` con recursos e historial |
 | **C** | **Atención** | El odontólogo inicia la consulta médica. | Odontólogo | Cambia estado a `En consulta` y abre Odontograma. | `UPDATE dbo.Cita` + Trigger Audit |
 | **C** | **Cierre** | El odontólogo registra procedimientos y finaliza. | Odontólogo | Cambia estado a `Atendida`. | `UPDATE dbo.Cita.estado = 'Atendida'` |
 | **D** | **Cancelación** | Se anula la cita liberando el cupo. | Todos | Aplica motivo de cancelación. | `UPDATE dbo.Cita.estado = 'Cancelada'` |
@@ -187,11 +198,15 @@ gantt
 | **03** | Cambiar de Semana | Botones `< Anterior`, `Hoy`, `Siguiente >` | Clic en navegación | Modifica parámetro `weekStart` en la URL y recarga vista | SELECT en `dbo.Cita` filtrado por `[InicioSemana, FinSemana]` | 📆 Semana Actualizada |
 | **04** | Filtrar por Consultorio | Selector `#filterOffice` | Cambio de opción (`change`) | Actualiza filtro en URL `officeId` | SELECT en `dbo.Cita` con filtro `IdConsultorio` | 🏢 Grid Filtrado |
 | **05** | Seleccionar Cita | Tarjeta de Cita (`.appointment`) | Clic / Tap en tarjeta | Abre modal `#modalAppointment` con detalle, notas y botones de acción rápida | Sin cambio en BD (Lectura de attributes `data-*`) | 👁️ Modal Abierto |
-| **06** | Iniciar Atención Médica | Botón 🩺 **"Iniciar Atención"** | Clic en modal | Ejecuta `POST /gestion-de-citas/cambiar-estado` (`Estado=En consulta`) | UPDATE `dbo.Cita.estado = 'En consulta'` + INSERT `dbo.Cita_Historial_Estado` | 🩺 Redirección a Odontograma (`st-odo-04`) |
-| **07** | Marcar Cita Atendida | Botón 🟢 **"Marcar Atendida"** | Clic en modal | Ejecuta `POST /gestion-de-citas/cambiar-estado` (`Estado=Atendida`) | UPDATE `dbo.Cita.estado = 'Atendida'` + Trigger Historial | 🟢 Cita Completada / KPIs Recalculados |
-| **08** | Registrar Inasistencia / Cancelación | Botón 🔴 **"No asistió / Cancelar"** | Clic en modal | Ejecuta `POST /gestion-de-citas/cambiar-estado` (`Estado=Cancelada`) | UPDATE `dbo.Cita.estado = 'Cancelada'` + Liberación de slot | 🔴 Cupo Liberado / Estado Cancelada |
-| **09** | Agendar Sobrecupo | Botón FAB `+` / Espacio Libre (`.available`) | Clic en botón o slot | Abre modal `#modalNewAppointment` prellenando fecha seleccionada | Sin cambio en BD hasta enviar | 📝 Modal Agendamiento |
-| **10** | Guardar Nueva Cita | Botón **"Guardar Cita"** en Formulario | Submit de formulario | Valida disponibilidad del profesional/consultorio y guarda | INSERT en `dbo.Cita` + Trigger Audit | 💾 Cita Creada en SQL Server |
+| **06** | Iniciar Atención Médica | Botón 🩺 **"Iniciar Atención"** | Clic en modal, desde Programada o Confirmada y al llegar la fecha/hora | Ejecuta `PUT /api/citas/{id}/estado` (`Estado=En consulta`) y, al éxito, abre el historial del paciente con `citaId` | Actualiza `dbo.Cita` y agrega historial/auditoría; crea el registro de inicio del procedimiento | 🩺 Historia clínica abierta en contexto de la cita |
+| **07** | Marcar Cita Atendida (cierre rápido) | Botón 🟢 **"Marcar Atendida"** | Solo aparece cuando el estado es En consulta; disponible desde el día de la cita | Ejecuta `PUT /api/citas/{id}/estado` (`Estado=Atendida`) | Actualiza estado e historial; la cita queda terminal | 🟢 Cita atendida |
+| **08** | Finalizar consulta clínica | Botón **"Finalizar consulta"** en el historial abierto desde la cita | Requiere `pacienteId` y `citaId`; guarda diagnóstico, evolución y odontograma. Si la cita ya está en No asistió, solo el profesional asignado puede corregirla con documentación clínica | Ejecuta `POST /historia-clinica/st-odo-03-historial/finalizar-consulta` | Guarda nota y odontograma y cambia la cita a Atendida dentro de la operación transaccional; la corrección queda auditada | ✅ Consulta clínica finalizada |
+| **09** | Registrar inasistencia | Botón 🔴 **"Registrar inasistencia"** | Solo antes de iniciar la atención y desde la hora programada; el profesional solo actúa sobre sus citas | Ejecuta `PUT /api/citas/{id}/estado` (`Estado=No asistió`) | Actualiza estado, historial y notificación; no equivale a cancelar | 🔴 Inasistencia registrada |
+| **10** | Agendar Sobrecupo | Botón FAB `+` / Espacio Libre (`.available`) | Clic en botón o slot | Abre modal `#modalNewAppointment` prellenando fecha seleccionada | Sin cambio en BD hasta enviar | 📝 Modal Agendamiento |
+| **11** | Guardar Nueva Cita | Botón **"Guardar Cita"** en Formulario | Submit de formulario | Valida disponibilidad del profesional/consultorio y guarda | INSERT en `dbo.Cita` + Trigger Audit | 💾 Cita Creada en SQL Server |
+
+> La inasistencia no cancela la cita. La cancelación sigue su flujo independiente, con motivo y permisos propios.
+> Si una cita ya está en estado No asistió y se documenta la atención, solo el profesional asignado puede finalizarla con diagnóstico o procedimiento; el cambio a Atendida se conserva en el historial y la auditoría.
 
 ---
 
@@ -217,9 +232,9 @@ gantt
 - **Entonces** el sistema debe consultar SQL Server y renderizar el Grid Semanal de 7 días con sus KPIs en menos de **1.2 segundos**, mostrando únicamente las citas correspondientes a su perfil profesional.
 
 #### Criterio 2: Transición de Estado "Iniciar Atención"
-- **Dado** que el odontólogo tiene una cita `Programada` o `Confirmada` en el día.
+- **Dado** que el odontólogo tiene una cita `Programada` o `Confirmada` asignada.
 - **Cuando** abre el modal y presiona **"Iniciar Atención"**.
-- **Entonces** el estado en SQL Server debe actualizarse a `En consulta`, registrarse en `Cita_Historial_Estado` y redirigir al usuario al Odontograma (`st-odo-04-odontograma?citaId=X`).
+- **Entonces** el estado debe actualizarse a `En consulta` únicamente al llegar la fecha y hora de la cita, registrarse en el historial y abrir el historial clínico con el `citaId` asociado.
 
 #### Criterio 3: Prevención de Cruces de Horario
 - **Dado** que se intenta agendar una cita para un profesional a las 10:00 AM.

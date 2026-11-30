@@ -194,7 +194,7 @@
                     <div class="mapeo-grid" id="mapeo-grid"></div>
                     <div class="mapeo-actions">
                         <button class="btn-secondary" onclick="toggleMapeoFDI()">Cerrar Panel</button>
-                        <button class="btn-danger" onclick="resetearMapeo()">Resetear</button>
+                        <button class="btn-danger" type="button" onclick="resetearMapeo()">Resetear</button>
                     </div>
                 </div>
 
@@ -255,6 +255,20 @@
             <div class="modal-footer">
                 <button class="btn-secondary" id="modalGuardarCancel">Cancelar</button>
                 <button class="btn-primary" id="modalGuardarConfirm">Sí, guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR REINICIO -->
+    <div class="modal-overlay" id="modalResetear" role="dialog" aria-modal="true" aria-labelledby="modalResetearTitle"
+         aria-hidden="true" inert>
+        <div class="modal modal--sm">
+            <button class="modal-close" id="modalResetearClose" type="button" aria-label="Cerrar">×</button>
+            <h2 class="modal-title" id="modalResetearTitle">Confirmar reinicio</h2>
+            <p class="modal-desc">¿Deseas borrar el mapeo FDI del modelo 3D? Esta acción no se puede deshacer.</p>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="modalResetearCancel" type="button">Cancelar</button>
+                <button class="btn-danger" id="modalResetearConfirm" type="button">Sí, resetear</button>
             </div>
         </div>
     </div>

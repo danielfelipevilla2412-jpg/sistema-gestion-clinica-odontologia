@@ -179,7 +179,7 @@
     </div>
   </div>
 
-  <!-- MODAL: formulario para agendar una nueva cita (fecha, servicio, profesional y horario) -->
+  <!-- Modal para solicitar una cita con profesional preferido opcional. -->
   <!-- BUG FIX accesibilidad: mismo patrón inert -->
   <div class="modal-overlay" id="modalNuevaCita" role="dialog" aria-modal="true"
        aria-labelledby="nuevaCitaTitle" aria-hidden="true" inert>
@@ -209,10 +209,10 @@
         <div class="form-group">
           <label class="form-label" for="citaHora" data-i18n="citas.form_schedule">Horario disponible recomendado</label>
           <select class="form-input" id="citaHora" required disabled>
-            <option value="" data-i18n="citas.select_professional_first">Selecciona un profesional primero</option>
+            <option value="" data-i18n="citas.select_date_service_first">Selecciona fecha y servicio primero</option>
           </select>
           <small id="citaDisponibilidadAyuda" aria-live="polite" data-i18n="citas.schedule_help">
-            Elige una fecha, servicio y profesional para consultar horarios disponibles.
+            Elige una fecha y servicio; el profesional preferido es opcional.
           </small>
         </div>
         <div class="form-group">
@@ -235,7 +235,7 @@
       <div class="modal-footer">
         <button class="btn-secondary" id="cancelarNuevaCita" data-i18n="common.cancel">Cancelar</button>
         <button class="btn-secondary" id="btnAbrirListaEspera" type="button">Unirme a lista de espera</button>
-        <button class="btn-primary" id="confirmarNuevaCita" type="button">Solicitar cita</button>
+        <button class="btn-primary" id="confirmarNuevaCita" type="button" data-i18n="pac_miscitas.send_request">Enviar solicitud</button>
       </div>
     </div>
   </div>

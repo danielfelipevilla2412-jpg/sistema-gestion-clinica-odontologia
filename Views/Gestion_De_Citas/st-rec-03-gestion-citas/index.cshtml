@@ -176,6 +176,7 @@
                 ("en_proceso", "En atención"),
                 ("atendida", "Atendida"),
                 ("cancelada", "Cancelada"),
+                ("rechazada", "Rechazada"),
                 ("no_asistida", "No asistió")
               };
               foreach (var (valorEstado, etiquetaEstado) in estadosFiltrar)
@@ -244,7 +245,10 @@
               var citaProfesional = cita.Profesional?.NombreProfesional ?? "—";
               var citaServicio = cita.MotivoConsulta ?? "—";
               var citaConsultorio = cita.Consultorio?.Nombre ?? "—";
-              var citaEstado = cita.EstadoCita?.NombreEstado ?? cita.Estado ?? "Sin estado";
+              var citaEstado = SmileTrack_MVC.Helpers.EstadoCitaHelper.ResolveEstadoNombre(
+                cita.EstadoCita?.NombreEstado,
+                cita.Estado);
+              var citaEstadoNormalizado = SmileTrack_MVC.Helpers.EstadoCitaHelper.Normalize(citaEstado);
               var citaNotas = cita.Notas ?? "";
               var permiteCambios = cita.FechaHora > ahora
                 && !SmileTrack_MVC.Helpers.EstadoCitaHelper.EsEstadoFinal(citaEstado)
@@ -265,14 +269,16 @@
               var avatarColor = avatarColors[colorIdx];
 
               @* Badge de estado: normalizar a clase CSS *@
-              var estadoLower = (citaEstado ?? "").ToLowerInvariant();
-              var estadoCls = estadoLower switch {
-                "atendida" or "finalizada" => "status-atendida",
-                "en consulta" or "en_proceso" or "en proceso" => "status-consulta",
-                "agendada" or "programada" or "confirmada" => "status-agendada",
-                "cancelada" or "cancelado" => "status-cancelada",
-                "no asistida" or "no_asistida" or "no-show" or "no asistió" => "status-no-asistio",
-                _ => "status-no-asistio"
+              var estadoCls = citaEstadoNormalizado switch {
+                "solicitada" => "status-solicitada",
+                "rechazada" => "status-rechazada",
+                "programada" or "confirmada" => "status-agendada",
+                "en_sala_de_espera" => "status-espera",
+                "en_proceso" => "status-consulta",
+                "atendida" => "status-atendida",
+                "cancelada" => "status-cancelada",
+                "no_asistida" => "status-no-asistio",
+                _ => "status-neutral"
               };
 
               <tr>

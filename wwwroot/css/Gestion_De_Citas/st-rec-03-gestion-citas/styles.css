@@ -48,8 +48,12 @@ NOTAS DE MANTENIMIENTO:
   --status-atendida: #dcfce7;
   --status-consulta: #dbeafe;
   --status-agendada: #ffedd5;
+  --status-solicitada: #fef3c7;
+  --status-espera: #cffafe;
+  --status-rechazada: #fee2e2;
   --status-cancelada: #fee2e2;
   --status-no-asistio: #fee2e2;
+  --status-neutral: #e2e8f0;
   --alert-bg: #dcfce7;
   --alert-border: #86efac;
   --alert-text: #166534;
@@ -352,7 +356,11 @@ button { font-family: inherit; cursor: pointer; }
 .status-atendida { background: var(--status-atendida); color: #15803d; }
 .status-consulta { background: var(--status-consulta); color: #1d4ed8; }
 .status-agendada { background: var(--status-agendada); color: #9a3412; }
+.status-solicitada { background: var(--status-solicitada); color: #92400e; }
+.status-espera { background: var(--status-espera); color: #0e7490; }
+.status-rechazada { background: var(--status-rechazada); color: #991b1b; }
 .status-no-asistio { background: var(--status-no-asistio); color: #991b1b; }
+.status-neutral { background: var(--status-neutral); color: #475569; }
 
 /* Acciones en tabla — estilos completos definidos al final del archivo en el bloque canónico */
 

@@ -167,6 +167,7 @@ public sealed class CitaQueryService : ICitaQueryService
     {
         return await _context.Citas
             .AsNoTracking()
+            .Include(c => c.Servicio)
             .FirstOrDefaultAsync(c => c.IdCita == id, ct);
     }
 

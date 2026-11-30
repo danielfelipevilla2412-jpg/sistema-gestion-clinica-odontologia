@@ -77,8 +77,10 @@
             button.setAttribute('aria-label', `${button.title}, dentición ${fila.denticion}`);
             button.setAttribute('aria-pressed', String(String(seleccionado || '') === numero));
             button.addEventListener('click', () => onSelect?.(numero));
-            button.addEventListener('mouseenter', () => onFocus?.(numero));
-            button.addEventListener('focus', () => onFocus?.(numero));
+            button.addEventListener('mouseenter', () => onFocus?.(numero, button));
+            button.addEventListener('focus', () => onFocus?.(numero, button));
+            button.addEventListener('mouseleave', () => onFocus?.(null, button));
+            button.addEventListener('blur', () => onFocus?.(null, button));
             group.appendChild(button);
           });
 
