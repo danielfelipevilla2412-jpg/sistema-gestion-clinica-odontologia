@@ -27,8 +27,8 @@ services:
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Configura MSSQL_SA_PASSWORD en el archivo .env}"
       MSSQL_PID: "Express"
     ports:
-      # Expuesto solo en localhost para no abrir el puerto SQL al exterior
-      - "127.0.0.1:1435:1433"
+      - "127.0.0.1:1433:1433"
+      - "[::1]:1433:1433"
     volumes:
       - smiletrack-sqldata:/var/opt/mssql
     healthcheck:
