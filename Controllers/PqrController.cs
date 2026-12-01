@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmileTrack_MVC.Data;
+using SmileTrack_MVC.Helpers;
 using SmileTrack_MVC.Models.Entities;
 using SmileTrack_MVC.Models.ViewModels;
 
@@ -63,7 +64,8 @@ public class PqrController : Controller
             var reportes = await ConsultarPqrsPropias(userId)
                 .OrderByDescending(p => p.IdPqr == pqr).ThenByDescending(p => p.FechaCreacion)
                 .Take(5).ToListAsync();
-            ViewData["MisPqrsJson"] = System.Text.Json.JsonSerializer.Serialize(reportes);
+            ViewData["MisPqrsJson"] = System.Text.Json.JsonSerializer.Serialize(
+                reportes.Select(MapearPqrPropia));
             return View("~/Views/Gestion_De_PQR/soporte-personal/index.cshtml", usuario);
         }
 
@@ -79,9 +81,27 @@ public class PqrController : Controller
             .Select(p => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(p.Nombres + " " + p.Apellidos, p.IdProfesional.ToString()))
             .ToListAsync();
         ViewData["DocumentoValido"] = paciente != null && CedulaValida(paciente);
-        ViewData["MisPqrsJson"] = System.Text.Json.JsonSerializer.Serialize(misPqrs);
+        ViewData["MisPqrsJson"] = System.Text.Json.JsonSerializer.Serialize(
+            misPqrs.Select(MapearPqrPropia));
         return View("~/Views/Gestion_De_PQR/st-pac-04-nueva-pqr/index.cshtml", paciente);
     }
+
+    private static object MapearPqrPropia(PqrEntity pqr) => new
+    {
+        pqr.IdPqr,
+        pqr.IdPaciente,
+        pqr.IdUsuario,
+        pqr.Tipo,
+        pqr.Asunto,
+        pqr.Descripcion,
+        pqr.Estado,
+        pqr.FechaCreacion,
+        pqr.Respuesta,
+        pqr.FechaRespuesta,
+        evidenciaAdjunto = string.IsNullOrWhiteSpace(pqr.EvidenciaAdjunto)
+            ? null
+            : $"/gestion-de-pqr/{pqr.IdPqr}/evidencia"
+    };
 
     [HttpGet]
     [Authorize(Roles = "Administrador,Paciente,Profesional,Recepcionista,Auxiliar")]
@@ -261,8 +281,8 @@ public class PqrController : Controller
                 return BadRequest(new { success = false, message = "Tipo de archivo no permitido. Solo JPG, PNG y PDF." });
             }
 
-            string carpetaRelativa = Path.Combine("uploads", "pqr", paciente?.IdPaciente.ToString() ?? $"soporte-{userId}");
-            string carpetaFisica = Path.Combine(env.WebRootPath, carpetaRelativa);
+            string carpetaRelativa = Path.Combine("pqr", paciente?.IdPaciente.ToString() ?? $"soporte-{userId}");
+            string carpetaFisica = PrivateUploadStorage.GetPrivatePath(env, carpetaRelativa);
             Directory.CreateDirectory(carpetaFisica);
 
             string extension = contentType switch
@@ -302,6 +322,49 @@ public class PqrController : Controller
         await _context.SaveChangesAsync();
 
         return Json(new { success = true, message = "PQR registrada exitosamente.", id = nuevaPqr.IdPqr });
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Administrador,Paciente,Profesional,Recepcionista,Auxiliar")]
+    [Route("gestion-de-pqr/{id:int}/evidencia")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DescargarEvidencia(int id, [FromServices] IWebHostEnvironment env, CancellationToken ct = default)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId) || userId <= 0)
+            return Forbid();
+
+        var pqr = await _context.PQRs.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.IdPqr == id, ct);
+        if (pqr is null)
+            return NotFound();
+
+        if (!User.IsInRole("Administrador") &&
+            !await ConsultarPqrsPropias(userId).AnyAsync(p => p.IdPqr == id, ct))
+        {
+            return NotFound();
+        }
+
+        var carpeta = pqr.IdPaciente?.ToString() ?? $"soporte-{pqr.IdUsuario}";
+        var ruta = PrivateUploadStorage.ResolveStoredPath(
+            env,
+            pqr.EvidenciaAdjunto,
+            $"pqr/{carpeta}/",
+            $"uploads/pqr/{carpeta}/");
+        if (ruta is null || !System.IO.File.Exists(ruta))
+            return NotFound();
+
+        var contentType = Path.GetExtension(ruta).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".pdf" => "application/pdf",
+            _ => null
+        };
+        if (contentType is null)
+            return NotFound();
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return PhysicalFile(ruta, contentType);
     }
 
     private static async Task<IReadOnlyList<object>> CargarBandejaAsync(
@@ -351,7 +414,9 @@ public class PqrController : Controller
             respuesta = p.Respuesta,
             fechaRespuesta = p.FechaRespuesta?.ToString("yyyy-MM-dd HH:mm"),
             p.atendidaPor,
-            evidenciaAdjunto = p.EvidenciaAdjunto
+            evidenciaAdjunto = string.IsNullOrWhiteSpace(p.EvidenciaAdjunto)
+                ? null
+                : $"/gestion-de-pqr/{p.IdPqr}/evidencia"
         }).ToList();
     }
 

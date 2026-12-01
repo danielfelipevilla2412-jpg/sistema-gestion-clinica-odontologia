@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 using SmileTrack_MVC.Data;
+using SmileTrack_MVC.Helpers;
 using SmileTrack_MVC.Models.Entities;
 using SmileTrack_MVC.Models.ViewModels;
 using SmileTrack_MVC.Services;
@@ -1253,6 +1254,45 @@ public class GestionPacientesController : Controller
     // ARCHIVO ADJUNTO — Upload del documento/foto del paciente
     // =========================================================================
 
+    [HttpGet]
+    [Authorize(Roles = "Administrador,Recepcionista,Profesional")]
+    [Route("gestion-de-pacientes/{idPaciente:int}/archivo-adjunto")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DescargarArchivoAdjunto(
+        int idPaciente,
+        [FromServices] IWebHostEnvironment env)
+    {
+        if (User.IsInRole("Profesional") && !await ProfesionalPuedeAccederPacienteAsync(idPaciente))
+            return Forbid();
+
+        var paciente = await _context.Pacientes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.IdPaciente == idPaciente);
+        if (paciente is null)
+            return NotFound();
+
+        var ruta = PrivateUploadStorage.ResolveStoredPath(
+            env,
+            paciente.ArchivoAdjunto,
+            $"pacientes/{idPaciente}/",
+            $"uploads/pacientes/{idPaciente}/");
+        if (ruta is null || !System.IO.File.Exists(ruta))
+            return NotFound();
+
+        var contentType = Path.GetExtension(ruta).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => null
+        };
+        if (contentType is null)
+            return NotFound();
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return PhysicalFile(ruta, contentType);
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Yeray (2025) - SubirArchivoAdjunto
     //
@@ -1261,20 +1301,18 @@ public class GestionPacientesController : Controller
     //   el inicio del proyecto, pero nunca tuvo endpoint ni UI. Siempre fue null.
     //
     //   Este endpoint recibe el archivo (foto de perfil del paciente o imagen de
-    //   su documento de identidad), lo valida, lo guarda en disco y actualiza
-    //   Paciente.ArchivoAdjunto con la ruta relativa desde wwwroot.
+    //   su documento de identidad), lo valida y lo guarda fuera de wwwroot.
     //
     // ALMACENAMIENTO:
-    //   Ruta física: wwwroot/uploads/pacientes/{idPaciente}/{guid}{ext}
-    //   Valor en BD: uploads/pacientes/{idPaciente}/{guid}{ext}
-    //   La URL pública es: /{valor_en_bd}  (servido por Static Files).
+    //   Ruta física: App_Data/private-uploads/pacientes/{idPaciente}/{guid}{ext}
+    //   Valor en BD: pacientes/{idPaciente}/{guid}{ext}
     //
     // TIPOS PERMITIDOS: image/jpeg, image/png, image/webp — máximo 5 MB.
     //   No se permiten PDFs aquí (para documentos extensos usar Documento_Clinico).
     //
     // SEGURIDAD:
     //   - Nombre físico = GUID + extensión validada (anti path-traversal).
-    //   - Si ya había un archivo anterior se borra del disco antes de guardar el nuevo.
+    //   - El archivo anterior se elimina después de persistir la ruta nueva.
     //   - Solo Administrador, Recepcionista y Profesional pueden subir archivos.
     // ─────────────────────────────────────────────────────────────────────────
     [HttpPost]
@@ -1306,6 +1344,9 @@ public class GestionPacientesController : Controller
         if (paciente is null)
             return NotFound(new { ok = false, message = "Paciente no encontrado." });
 
+        if (User.IsInRole("Profesional") && !await ProfesionalPuedeAccederPacienteAsync(idPaciente))
+            return Forbid();
+
         // ── Determinar extensión segura ──────────────────────────────────────
         string extension = contentType switch
         {
@@ -1315,8 +1356,8 @@ public class GestionPacientesController : Controller
         };
 
         // ── Crear carpeta y ruta del archivo nuevo ───────────────────────────
-        string carpetaRelativa = Path.Combine("uploads", "pacientes", idPaciente.ToString());
-        string carpetaFisica   = Path.Combine(env.WebRootPath, carpetaRelativa);
+        string carpetaRelativa = Path.Combine("pacientes", idPaciente.ToString());
+        string carpetaFisica   = PrivateUploadStorage.GetPrivatePath(env, carpetaRelativa);
         Directory.CreateDirectory(carpetaFisica);
 
         string nombreFisico = $"{Guid.NewGuid()}{extension}";
@@ -1329,16 +1370,11 @@ public class GestionPacientesController : Controller
             await archivo.CopyToAsync(stream);
         }
 
-        // ── Borrar el archivo anterior si existía ────────────────────────────
-        if (!string.IsNullOrWhiteSpace(paciente.ArchivoAdjunto))
-        {
-            string rutaAnterior = Path.Combine(
-                env.WebRootPath,
-                paciente.ArchivoAdjunto.Replace('/', Path.DirectorySeparatorChar));
-
-            if (System.IO.File.Exists(rutaAnterior))
-                System.IO.File.Delete(rutaAnterior);
-        }
+        string? rutaAnterior = PrivateUploadStorage.ResolveStoredPath(
+            env,
+            paciente.ArchivoAdjunto,
+            $"pacientes/{idPaciente}/",
+            $"uploads/pacientes/{idPaciente}/");
 
         // ── Actualizar BD ────────────────────────────────────────────────────
         paciente.ArchivoAdjunto = rutaRelativa;
@@ -1361,12 +1397,14 @@ public class GestionPacientesController : Controller
             });
         }
 
+        if (rutaAnterior is not null && System.IO.File.Exists(rutaAnterior))
+            System.IO.File.Delete(rutaAnterior);
+
         return Ok(new
         {
             ok           = true,
             message      = "Archivo adjunto guardado correctamente.",
-            rutaRelativa,
-            urlPublica   = $"/{rutaRelativa}"
+            urlArchivo   = $"/gestion-de-pacientes/{idPaciente}/archivo-adjunto"
         });
     }
 
@@ -1390,13 +1428,22 @@ public class GestionPacientesController : Controller
         if (paciente is null)
             return NotFound(new { ok = false, message = "Paciente no encontrado." });
 
+        if (User.IsInRole("Profesional") && !await ProfesionalPuedeAccederPacienteAsync(idPaciente))
+            return Forbid();
+
         if (string.IsNullOrWhiteSpace(paciente.ArchivoAdjunto))
             return BadRequest(new { ok = false, message = "El paciente no tiene archivo adjunto." });
 
-        // Eliminar del disco
-        string rutaFisica = Path.Combine(
-            env.WebRootPath,
-            paciente.ArchivoAdjunto.Replace('/', Path.DirectorySeparatorChar));
+        string? rutaFisica = PrivateUploadStorage.ResolveStoredPath(
+            env,
+            paciente.ArchivoAdjunto,
+            $"pacientes/{idPaciente}/",
+            $"uploads/pacientes/{idPaciente}/");
+        if (rutaFisica is null)
+        {
+            _logger.LogWarning("La ruta del archivo adjunto del paciente {PacienteId} no es válida.", idPaciente);
+            return Conflict(new { ok = false, message = "La ruta del archivo adjunto no es válida." });
+        }
 
         if (System.IO.File.Exists(rutaFisica))
             System.IO.File.Delete(rutaFisica);

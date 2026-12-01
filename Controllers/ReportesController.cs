@@ -25,6 +25,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     [Route("reportes/vista-admin")]
     [Route("reportes")]
     public async Task<IActionResult> VistaAdmin(string? categoria)
@@ -557,6 +558,7 @@ public class ReportesController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Administrador")]
     [ValidateAntiForgeryToken]
     [Route("reportes/generar")]
     public async Task<IActionResult> GenerarReporte(ReporteGeneradoRequest request)
@@ -619,6 +621,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     [Route("reportes/descargar/{id:int}")]
     public async Task<IActionResult> DescargarReporte(int id, string formato = "csv")
     {
@@ -655,6 +658,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     [Route("reportes/exportar")]
     public async Task<IActionResult> Exportar(
         string formato,
@@ -1035,6 +1039,7 @@ public class ReportesController : Controller
         string Valor);
 
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     [Route("reportes/procedimientos")]
     public IActionResult TodosProcedimientos()
     {
@@ -1042,6 +1047,7 @@ public class ReportesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     [Route("reportes/lista")]
     public IActionResult TodosReportes()
     {

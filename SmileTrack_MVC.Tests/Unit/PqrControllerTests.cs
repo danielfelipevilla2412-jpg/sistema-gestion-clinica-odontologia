@@ -127,6 +127,84 @@ public sealed class PqrControllerTests
     }
 
     [Fact]
+    public async Task CrearPqr_EvidenciaSeGuardaFueraDeWebRoot()
+    {
+        await using var db = CrearContext();
+        db.Pacientes.Add(CrearPaciente(1, 10));
+        await db.SaveChangesAsync();
+
+        var root = Path.Combine(Path.GetTempPath(), $"smiletrack-pqr-private-{Guid.NewGuid():N}");
+        var environment = new FakeWebHostEnvironment
+        {
+            ContentRootPath = root,
+            WebRootPath = Path.Combine(root, "wwwroot")
+        };
+        try
+        {
+            var file = CrearArchivo(10, "image/jpeg", "evidencia.jpg");
+            var result = await CrearControlador(db).CrearPqr(
+                "queja", "Asunto válido", "Descripción suficientemente larga", file, environment);
+
+            Assert.IsType<JsonResult>(result);
+            var pqr = await db.PQRs.SingleAsync();
+            Assert.StartsWith("pqr/1/", pqr.EvidenciaAdjunto);
+            var expectedPath = Path.Combine(root, "App_Data", "private-uploads",
+                pqr.EvidenciaAdjunto!.Replace('/', Path.DirectorySeparatorChar));
+            Assert.True(File.Exists(expectedPath));
+            Assert.False(expectedPath.StartsWith(environment.WebRootPath, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DescargarEvidencia_SoloLaPuedeObtenerElPropietarioOAdministrador()
+    {
+        await using var db = CrearContext();
+        db.PQRs.Add(new PqrEntity
+        {
+            IdPqr = 1,
+            IdUsuario = 10,
+            ModuloSoftware = "Agenda",
+            EvidenciaAdjunto = "pqr/soporte-10/evidencia.pdf"
+        });
+        await db.SaveChangesAsync();
+
+        var root = Path.Combine(Path.GetTempPath(), $"smiletrack-pqr-download-{Guid.NewGuid():N}");
+        var environment = new FakeWebHostEnvironment
+        {
+            ContentRootPath = root,
+            WebRootPath = Path.Combine(root, "wwwroot")
+        };
+        var filePath = Path.Combine(root, "App_Data", "private-uploads", "pqr", "soporte-10", "evidencia.pdf");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+            await File.WriteAllTextAsync(filePath, "private evidence");
+
+            var owner = Assert.IsType<PhysicalFileResult>(
+                await CrearControlador(db, rol: "Profesional").DescargarEvidencia(1, environment));
+            Assert.Equal(filePath, owner.FileName);
+
+            var otherUserResult = await CrearControlador(db, idUsuario: 20, rol: "Profesional")
+                .DescargarEvidencia(1, environment);
+            Assert.IsType<NotFoundResult>(otherUserResult);
+
+            var admin = Assert.IsType<PhysicalFileResult>(
+                await CrearControlador(db, rol: "Administrador").DescargarEvidencia(1, environment));
+            Assert.Equal("application/pdf", admin.ContentType);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ApiNotificacionesPqr_PacienteSoloRecibeRespuestasPropias()
     {
         await using var db = CrearContext();

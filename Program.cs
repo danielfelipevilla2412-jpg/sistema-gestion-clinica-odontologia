@@ -1085,6 +1085,17 @@ app.Use(async (context, next) =>
         return;
     }
 
+    if (context.Request.Path.StartsWithSegments(
+            "/uploads/pacientes",
+            StringComparison.OrdinalIgnoreCase) ||
+        context.Request.Path.StartsWithSegments(
+            "/uploads/pqr",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
     await next();
 });
 

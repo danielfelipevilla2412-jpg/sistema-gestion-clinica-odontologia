@@ -1529,6 +1529,11 @@ const initFormularioClinico = () => {
   const form = safeGetElement('historia-clinica-form');
   if (!form) return;
 
+  document.getElementById('btnRestablecerValores')?.addEventListener('click', () => {
+    if (!window.confirm('¿Restablecer los valores guardados? Se perderán los cambios no guardados.')) return;
+    window.location.reload();
+  });
+
   const iniciarNuevaConsulta = (confirmar = true) => {
     if (confirmar && !window.confirm('¿Iniciar una nueva consulta clínica? Los cambios no guardados se perderán.')) return;
     form.reset();

@@ -824,6 +824,46 @@ const setupNewAppointmentModal = () => {
 
   const waitlistModal = safeGetElement('modalListaEspera');
   const openWaitlistButton = safeGetElement('btnAbrirListaEspera');
+  const openWaitlist = (openerId, preferredStart, preferredEnd) => {
+    const start = safeGetElement('listaEsperaDesde');
+    const end = safeGetElement('listaEsperaHasta');
+    const waitService = safeGetElement('listaEsperaServicio');
+    const waitProfessional = safeGetElement('listaEsperaProfesional');
+    const sourceService = safeGetElement('citaServicio');
+    const sourceProfessional = safeGetElement('citaProfesional');
+    const today = getEarliestRequestDate();
+    const until = new Date();
+    until.setDate(until.getDate() + 14);
+    if (start) {
+      start.min = today;
+      start.value = preferredStart && preferredStart >= today
+        ? preferredStart
+        : dateInput?.value && dateInput.value >= today ? dateInput.value : today;
+    }
+    if (end) {
+      const startValue = start?.value || today;
+      const defaultEnd = toLocalDateInputValue(until);
+      const fallbackEnd = defaultEnd >= startValue ? defaultEnd : startValue;
+      end.min = startValue;
+      end.value = preferredEnd && preferredEnd >= startValue
+        ? preferredEnd
+        : fallbackEnd;
+    }
+    if (waitService && sourceService) {
+      waitService.replaceChildren(...Array.from(sourceService.options, option => option.cloneNode(true)));
+      waitService.value = sourceService.value;
+    }
+    if (waitProfessional && sourceProfessional) {
+      waitProfessional.replaceChildren(...Array.from(sourceProfessional.options, option => option.cloneNode(true)));
+      waitProfessional.value = sourceProfessional.value;
+    }
+    if (waitlistModal) waitlistModal.dataset.opener = openerId;
+    loadWaitlistProfessionals();
+    waitlistModal?.classList.add('open');
+    waitlistModal?.setAttribute('aria-hidden', 'false');
+    waitlistModal?.removeAttribute('inert');
+    start?.focus();
+  };
   const loadWaitlistProfessionals = async () => {
     const waitService = safeGetElement('listaEsperaServicio');
     const waitProfessional = safeGetElement('listaEsperaProfesional');
@@ -861,38 +901,13 @@ const setupNewAppointmentModal = () => {
     const openerId = waitlistModal.dataset.opener;
     if (openerId) safeGetElement(openerId)?.focus();
   };
-  openWaitlistButton?.addEventListener('click', () => {
-    const start = safeGetElement('listaEsperaDesde');
-    const end = safeGetElement('listaEsperaHasta');
-    const waitService = safeGetElement('listaEsperaServicio');
-    const waitProfessional = safeGetElement('listaEsperaProfesional');
-    const sourceService = safeGetElement('citaServicio');
-    const sourceProfessional = safeGetElement('citaProfesional');
-    const today = getEarliestRequestDate();
-    const until = new Date();
-    until.setDate(until.getDate() + 14);
-    if (start) {
-      start.min = today;
-      start.value = dateInput?.value && dateInput.value >= today ? dateInput.value : today;
-    }
-    if (end) {
-      end.min = start?.value || today;
-      end.value = toLocalDateInputValue(until);
-    }
-    if (waitService && sourceService) {
-      waitService.replaceChildren(...Array.from(sourceService.options, option => option.cloneNode(true)));
-      waitService.value = sourceService.value;
-    }
-    if (waitProfessional && sourceProfessional) {
-      waitProfessional.replaceChildren(...Array.from(sourceProfessional.options, option => option.cloneNode(true)));
-      waitProfessional.value = sourceProfessional.value;
-    }
-    if (waitlistModal) waitlistModal.dataset.opener = 'btnAbrirListaEspera';
-    loadWaitlistProfessionals();
-    waitlistModal?.classList.add('open');
-    waitlistModal?.setAttribute('aria-hidden', 'false');
-    waitlistModal?.removeAttribute('inert');
-    start?.focus();
+  openWaitlistButton?.addEventListener('click', () => openWaitlist('btnAbrirListaEspera'));
+  safeGetElement('btnListaEspera')?.addEventListener('click', () => {
+    openWaitlist(
+      'btnListaEspera',
+      safeGetElement('listaEsperaFechaInicio')?.value,
+      safeGetElement('listaEsperaFechaFin')?.value
+    );
   });
   safeGetElement('listaEsperaDesde')?.addEventListener('change', event => {
     const start = event.currentTarget;

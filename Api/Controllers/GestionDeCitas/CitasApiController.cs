@@ -841,7 +841,7 @@ public sealed class CitasApiController : ControllerBase
             return BadRequest(new { success = false, message = "Datos de notas inválidos." });
         var cita = await _citaService.ObtenerPorIdAsync(id, ct);
         if (cita is null) return NotFound(new { success = false, message = "Cita no encontrada." });
-        if (!EsProfesionalPropietario(cita)) return Forbid();
+        if (!await EsProfesionalPropietarioAsync(cita, ct)) return Forbid();
         try
         {
             var actualizada = await _citaService.ActualizarNotasAsync(id, dto.Notas ?? string.Empty, ct);
@@ -934,7 +934,7 @@ public sealed class CitasApiController : ControllerBase
             return NotFound(new { success = false, message = "La cita no existe." });
 
         // Ownership: Profesional solo puede cambiar estado de sus propias citas (RN-25)
-        if (User.IsInRole("Profesional") && !EsProfesionalPropietario(cita))
+        if (User.IsInRole("Profesional") && !await EsProfesionalPropietarioAsync(cita, ct))
             return Forbid();
 
         if (!EstadoCitaHelper.PuedeTransicionarPorRol(
@@ -992,7 +992,7 @@ public sealed class CitasApiController : ControllerBase
         var cita = await _context.Citas.AsNoTracking().FirstOrDefaultAsync(c => c.IdCita == id, ct);
         if (cita is null)
             return NotFound(new { success = false, message = "Cita no encontrada." });
-        if (User.IsInRole("Profesional") && !EsProfesionalPropietario(cita))
+        if (User.IsInRole("Profesional") && !await EsProfesionalPropietarioAsync(cita, ct))
             return Forbid();
 
         var asistencia = await _context.AsistenciasProcedimiento.AsNoTracking()
@@ -1028,7 +1028,7 @@ public sealed class CitasApiController : ControllerBase
         var cita = await _context.Citas.AsNoTracking().FirstOrDefaultAsync(c => c.IdCita == id, ct);
         if (cita is null)
             return NotFound(new { success = false, message = "Cita no encontrada." });
-        if (User.IsInRole("Profesional") && !EsProfesionalPropietario(cita))
+        if (User.IsInRole("Profesional") && !await EsProfesionalPropietarioAsync(cita, ct))
             return Forbid();
 
         var asistencia = await _context.AsistenciasProcedimiento
@@ -1102,7 +1102,7 @@ public sealed class CitasApiController : ControllerBase
         // Control de acceso por rol + ownership (RN-25)
         // Profesional: solo sus propias citas (RF-20 permite; CU-CIT-05 no lista —
         //   se aplica restricción de ownership como solución conservadora).
-        if (User.IsInRole("Profesional") && !EsProfesionalPropietario(cita))
+        if (User.IsInRole("Profesional") && !await EsProfesionalPropietarioAsync(cita, ct))
             return Forbid();
 
         if (User.IsInRole("Paciente") && !await EsPacientePropietarioAsync(cita, ct))
@@ -1146,7 +1146,7 @@ public sealed class CitasApiController : ControllerBase
         User.IsInRole("Administrador") ||
         User.IsInRole("Recepcionista") ||
         (User.IsInRole("Paciente") && await EsPacientePropietarioAsync(cita, ct)) ||
-        (User.IsInRole("Profesional") && EsProfesionalPropietario(cita));
+        (User.IsInRole("Profesional") && await EsProfesionalPropietarioAsync(cita, ct));
 
     private async Task<bool> EsPacientePropietarioAsync(Cita cita, CancellationToken ct)
     {
@@ -1157,7 +1157,19 @@ public sealed class CitasApiController : ControllerBase
             p => p.IdPaciente == cita.IdPaciente && p.IdUsuario == idUsuario,
             ct);
     }
-    private bool EsProfesionalPropietario(Cita cita) => int.TryParse(User.FindFirstValue("IdProfesional"), out int id) && id == cita.IdProfesional;
+    private async Task<bool> EsProfesionalPropietarioAsync(Cita cita, CancellationToken ct)
+    {
+        if (int.TryParse(User.FindFirstValue("IdProfesional"), out int idProfesional) && idProfesional > 0)
+            return cita.IdProfesional == idProfesional;
+
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int idUsuario) || idUsuario <= 0)
+            return false;
+
+        return await _context.Profesionales.AnyAsync(
+            profesional => profesional.IdProfesional == cita.IdProfesional
+                && profesional.IdUsuario == idUsuario,
+            ct);
+    }
     private static string NormalizarEstado(string? estado) => EstadoCitaHelper.Normalize(estado);
 
     private async Task EnviarNotificacionCitaAsync(int idCita, string estado, CancellationToken ct)
