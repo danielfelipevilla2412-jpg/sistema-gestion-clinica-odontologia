@@ -804,3 +804,9 @@ button { font-family: inherit; cursor: pointer; }
 [data-st-theme="dark"] .modal-overlay .modal :is(.error-message, .required) {
   color: #fb8b94;
 }
+
+@media screen {
+  [data-st-theme="dark"] .reception-appointments .badge-pendiente { background: #382e20; color: #ffdb9c; }
+  [data-st-theme="dark"] .reception-appointments .badge-proceso { background: #203b5a; color: #b9d9ff; }
+  [data-st-theme="dark"] .reception-appointments .badge-rechazada { background: #392332; color: #ffc3cc; }
+}

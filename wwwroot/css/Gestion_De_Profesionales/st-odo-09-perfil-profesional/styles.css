@@ -735,3 +735,19 @@ img { max-width: 100%; height: auto; display: block; }
 .icon-tag { font-size: .85rem; vertical-align: middle; margin-right: 2px; }
 .icon-card-title { font-size: 1.05rem; vertical-align: middle; margin-right: 4px; }
 .icon-time-label { font-size: .95rem; vertical-align: middle; margin-right: 3px; }
+
+@media screen {
+  [data-st-theme="dark"] :is(.schedule-day, .schedule-day.inactive) { background: var(--st-bg); opacity: 1; }
+  [data-st-theme="dark"] .schedule-day.active { background: #19382f; border-left-color: #68d49b; }
+  [data-st-theme="dark"] .schedule-day:is(:hover, :focus-visible) { background: var(--st-raised); border-left-color: var(--st-link); }
+  [data-st-theme="dark"] .schedule-day.active .hours-badge { color: #a0eac1; border-color: #68d49b; }
+  [data-st-theme="dark"] :is(.schedule-card .time-slot.morning, .credentials-card .credentials-icon, .credentials-card .credentials-file-trigger, .credentials-card .credential-status) {
+    background: #203b5a;
+    color: var(--st-link);
+  }
+  [data-st-theme="dark"] .credentials-card .credentials-file-trigger:hover { background: var(--st-raised); }
+  [data-st-theme="dark"] :is(.schedule-card .time-slot.afternoon, .credentials-card .credential-observation) { background: #382e20; color: #ffdb9c; }
+  [data-st-theme="dark"] .schedule-card .summary-number { color: var(--st-link); }
+  [data-st-theme="dark"] .credentials-card .credential-feedback--success { background: #19382f; color: #a0eac1; border-color: #51896f; }
+  [data-st-theme="dark"] .credentials-card .credential-feedback--error { background: #392332; color: #ffc3cc; border-color: #a45365; }
+}

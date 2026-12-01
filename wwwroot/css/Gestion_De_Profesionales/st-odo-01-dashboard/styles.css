@@ -686,3 +686,17 @@
     transition: none;
   }
 }
+
+@media screen {
+  [data-st-theme="dark"] .professional-dashboard :is(.notif-item.info, .notif-empty) { background: #19382f; color: #a0eac1; }
+  [data-st-theme="dark"] .professional-dashboard .notif-item.warning { background: #382e20; }
+  [data-st-theme="dark"] .professional-dashboard .notif-item.urgent { background: #392332; }
+  [data-st-theme="dark"] .professional-dashboard .score-circle circle:not(.score-progress-circle) { stroke: var(--st-border); }
+}
+
+@media screen {
+  [data-st-theme="dark"] .professional-dashboard .notif-item.info { background: #203b5a; border-color: #536f9a; }
+  [data-st-theme="dark"] .professional-dashboard .notif-item.info > .material-symbols-outlined { color: var(--st-link); }
+  [data-st-theme="dark"] .professional-dashboard .notif-item.warning > .material-symbols-outlined { color: #ffdb9c; }
+  [data-st-theme="dark"] .professional-dashboard .notif-item.urgent > .material-symbols-outlined { color: #ffc3cc; }
+}

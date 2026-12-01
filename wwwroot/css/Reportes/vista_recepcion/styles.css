@@ -48,3 +48,18 @@
     background: #f4f7fc;
 }
 .recepcion-report__upcoming-list li > div { flex: 1 1 10rem; min-width: 0; }
+
+@media screen {
+  [data-st-theme="dark"] .recepcion-report .recepcion-report__status {
+    background: var(--st-raised);
+    color: var(--st-text);
+  }
+
+  [data-st-theme="dark"] .recepcion-report .recepcion-report__status[data-status="green"] { background: #19382f; color: #a0eac1; }
+  [data-st-theme="dark"] .recepcion-report .recepcion-report__status[data-status="blue"] { background: #203b5a; color: #b9d9ff; }
+  [data-st-theme="dark"] .recepcion-report .recepcion-report__status[data-status="red"] { background: #392332; color: #ffc3cc; }
+
+  [data-st-theme="dark"] .recepcion-report .recepcion-report__card li { border-color: var(--st-border); }
+  [data-st-theme="dark"] .recepcion-report :is(.recepcion-report__card li div > span, .recepcion-report__empty) { color: var(--st-muted); }
+  [data-st-theme="dark"] .recepcion-report .recepcion-report__avatar { background: #203b5a; color: var(--st-link); }
+}

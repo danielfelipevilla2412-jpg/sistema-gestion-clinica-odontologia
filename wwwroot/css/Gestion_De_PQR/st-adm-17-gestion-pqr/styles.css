@@ -859,3 +859,20 @@ tbody tr.selected {
     [data-st-theme="dark"] .pqr-page .status-btn.cerrado { --pqr-status-color: #c5d0df; }
     [data-st-theme="dark"] .pqr-page .status-btn.rechazado { --pqr-status-color: #ffaaaa; }
 }
+
+.pqr-page .detail-panel:not(.show) { display: none; }
+.pqr-page .detail-panel { max-height: calc(100dvh - 32px); z-index: 2101; }
+.pqr-page .detail-overlay { z-index: 2100; }
+.pqr-page #pqrsTable .pqr-table-actions { min-width: 5.5rem; }
+
+@media screen {
+  [data-st-theme="dark"] .pqr-page :is(.badge-queja, .badge-proceso, .badge-prioridad-media) { background: #382e20; color: #ffdb9c; }
+  [data-st-theme="dark"] .pqr-page :is(.badge-reclamo, .badge-prioridad-alta) { background: #392332; color: #ffc3cc; }
+  [data-st-theme="dark"] .pqr-page :is(.badge-peticion, .badge-recibido) { background: #203b5a; color: #b9d9ff; }
+  [data-st-theme="dark"] .pqr-page :is(.badge-resuelto, .badge-prioridad-baja) { background: #19382f; color: #a0eac1; }
+  [data-st-theme="dark"] .pqr-page .badge-pendiente { background: #382b51; color: #e3c8ff; }
+  [data-st-theme="dark"] .pqr-page .badge-cerrado { background: var(--st-raised); color: var(--st-text); }
+}
+
+/* Keep the final actions clear of the floating help button while scrolling. */
+.pqr-page .content-container { margin-bottom: 5rem; }

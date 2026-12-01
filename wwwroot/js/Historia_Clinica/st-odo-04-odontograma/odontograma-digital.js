@@ -97,11 +97,11 @@ let apiActual = null;
 let apiListo = false;
 let seleccionadoNodeId = null;
 let seleccionadoNombre = "";
-let seleccionadoNumeroFDI = null;
 let baseDatosTratamientos = {};
 let mapeoFDI = {};
 let mapaNodos = {};
 let mapeoActivo = false;
+let guardandoMapeo = false;
 let dienteActualMapeo = null;
 let tooltipVisible = false;
 let ultimoInstanceId = null;
@@ -174,9 +174,11 @@ function normalizarRegistros(registros) {
     }));
 }
 
-async function persistirEstado({ mostrarToast: shouldShowToast = true } = {}) {
+async function persistirEstado({ mostrarToast: shouldShowToast = true, propagarError = false } = {}) {
     if (!Number.isInteger(Number(paciente.id)) || Number(paciente.id) <= 0) {
-        if (shouldShowToast) showToast('No hay un paciente válido seleccionado.', 'error');
+        const mensaje = 'Abre el odontograma desde la historia clínica de un paciente para guardar el mapeo.';
+        if (propagarError) throw new Error(mensaje);
+        if (shouldShowToast) showToast(mensaje, 'error');
         return false;
     }
 
@@ -200,14 +202,20 @@ async function persistirEstado({ mostrarToast: shouldShowToast = true } = {}) {
         });
 
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || data.success === false) {
-            throw new Error(data.message || 'No se pudo guardar en el servidor');
+        if (!response.ok || data.success !== true) {
+            const mensaje = response.redirected || response.status === 401
+                ? 'Vuelve a iniciar sesión para guardar los cambios.'
+                : response.status === 403
+                    ? 'No tienes permiso para modificar el odontograma de este paciente.'
+                    : 'El servidor no confirmó el guardado del odontograma.';
+            throw new Error(data.message || mensaje);
         }
 
         if (shouldShowToast) showToast('✅ Cambios guardados correctamente', 'success');
         return true;
     } catch (e) {
         console.error('No se pudo guardar el odontograma en el servidor.', e);
+        if (propagarError) throw e;
         if (shouldShowToast) showToast('No se pudieron guardar los cambios en el servidor.', 'error');
         return false;
     }
@@ -242,24 +250,15 @@ function obtenerEstadosActualesPorFDI() {
     return estados;
 }
 
-function renderOdontogramaFDI() {
-    const container = safeGetElement('odontogramaFdiChart');
-    const odontograma = window.SmileTrackOdontogramaFDI;
-    if (!container || typeof odontograma?.render !== 'function') return;
-
-    ocultarTooltipFDI();
-    odontograma.render(container, obtenerEstadosActualesPorFDI(), seleccionarPiezaFDI, mostrarTooltipFDI, seleccionadoNumeroFDI);
-}
-
-function resolverInstanceIdFDI(numeroFDI) {
+function obtenerInstanciasFDI(numeroFDI) {
     const instanciaFallback = `fdi-${numeroFDI}`;
     const instanciasMapeadas = Object.keys(mapeoFDI)
         .filter(id => String(mapeoFDI[id]) === String(numeroFDI));
-    const candidatos = [
-        ...instanciasMapeadas.filter(id => id !== instanciaFallback),
-        instanciaFallback,
-        ...instanciasMapeadas
-    ];
+    return [...new Set([...instanciasMapeadas.filter(id => id !== instanciaFallback), instanciaFallback])];
+}
+
+function resolverInstanceIdFDI(numeroFDI) {
+    const candidatos = obtenerInstanciasFDI(numeroFDI);
 
     return candidatos.find(id =>
         Array.isArray(baseDatosTratamientos[id]?.tratamientos)
@@ -267,12 +266,11 @@ function resolverInstanceIdFDI(numeroFDI) {
     ) || candidatos[0];
 }
 
-function seleccionarPiezaFDI(numeroFDI) {
+function abrirDiagnosticoPiezaMapeada(numeroFDI) {
     if (!Object.prototype.hasOwnProperty.call(MAPEO_FDI, numeroFDI)) return;
 
     ocultarTooltipFDI();
     seleccionadoNodeId = resolverInstanceIdFDI(numeroFDI);
-    seleccionadoNumeroFDI = numeroFDI;
     seleccionadoNombre = `${numeroFDI} - ${MAPEO_FDI[numeroFDI]}`;
     abrirPanelDiagnostico();
 }
@@ -281,12 +279,13 @@ function seleccionarPiezaFDI(numeroFDI) {
 //  TOOLTIP HOVER
 // ═══════════════════════════════════════════════════════════════════
 
-function generarTooltipContent(hoverName, instanceID) {
-    const historialPieza = baseDatosTratamientos[instanceID];
+function generarTooltipContent(hoverName, numeroFDI) {
+    const tratamientos = obtenerInstanciasFDI(numeroFDI)
+        .flatMap(id => baseDatosTratamientos[id]?.tratamientos || [])
+        .sort((a, b) => (Date.parse(a.fecha) || 0) - (Date.parse(b.fecha) || 0));
     let content = `<div class="tooltip-header">${escapeHtml(hoverName)}</div>`;
 
-    if (historialPieza && historialPieza.tratamientos && historialPieza.tratamientos.length > 0) {
-        const tratamientos = historialPieza.tratamientos;
+    if (tratamientos.length > 0) {
         const actual = tratamientos[tratamientos.length - 1];
         const est = ESTADOS.find(x => x.key === actual.key) || { label: 'Estado no reconocido', color: '#64748b' };
 
@@ -322,28 +321,6 @@ function generarTooltipContent(hoverName, instanceID) {
         content += `<div class="tooltip-empty">Sin registros de tratamiento</div>`;
     }
     return content;
-}
-
-function mostrarTooltipFDI(numeroFDI, toothElement) {
-    const tooltip = safeGetElement('holo-tooltip');
-    if (numeroFDI == null || !toothElement || !tooltip) {
-        ocultarTooltipFDI();
-        return;
-    }
-
-    const instanceID = resolverInstanceIdFDI(numeroFDI);
-    tooltip.innerHTML = generarTooltipContent(
-        `${numeroFDI} - ${MAPEO_FDI[numeroFDI]}`,
-        instanceID
-    );
-    tooltip.style.display = 'block';
-    tooltipVisible = false;
-
-    const bounds = toothElement.getBoundingClientRect();
-    actualizarPosicionTooltip({
-        clientX: bounds.left + bounds.width / 2,
-        clientY: bounds.top + bounds.height / 2
-    });
 }
 
 function ocultarTooltipFDI() {
@@ -399,8 +376,9 @@ function ocultarFlechaTooltip() {
 //  MAPEO FDI
 // ═══════════════════════════════════════════════════════════════════
 
-function toggleMapeoFDI() {
-    mapeoActivo = !mapeoActivo;
+function toggleMapeoFDI(activo = !mapeoActivo) {
+    if (guardandoMapeo) return;
+    mapeoActivo = activo;
     const panel = safeGetElement('mapeo-panel');
     const banner = safeGetElement('modo-mapeo-banner');
     const btn = safeGetElement('btnMapeo');
@@ -428,6 +406,7 @@ function toggleMapeoFDI() {
 }
 
 function resetearMapeo() {
+    if (guardandoMapeo) return;
     if (Object.keys(baseDatosTratamientos).length > 0) {
         showToast('No puedes borrar el mapeo mientras existan registros dentales.', 'warning');
         return;
@@ -461,7 +440,6 @@ async function confirmarResetMapeo() {
         safeGetElement('mapeo-current')?.classList.remove('visible');
         generarBotonesMapeo();
         actualizarProgresoMapeo();
-        renderOdontogramaFDI();
         showToast('Mapeo restablecido', 'success');
     } catch (error) {
         mapeoFDI = mapeoAnterior;
@@ -492,6 +470,7 @@ function generarBotonesMapeo() {
 }
 
 async function asignarFDI(numeroFDI) {
+    if (!mapeoActivo || guardandoMapeo) return;
     if (!dienteActualMapeo) {
         showToast('Primero haz clic en un diente del modelo 3D', 'warning');
         return;
@@ -556,20 +535,23 @@ async function asignarFDI(numeroFDI) {
     mapeoFDI[instanceId] = numeroFDI;
 
     const nombre = `${numeroFDI} - ${MAPEO_FDI[numeroFDI]}`;
-    generarBotonesMapeo();
-    actualizarProgresoMapeo();
-    const current = safeGetElement('mapeo-current');
-    if (current) current.classList.remove('visible');
-    dienteActualMapeo = null;
-    const guardado = await persistirEstado({ mostrarToast: false });
-    if (!guardado) {
+    guardandoMapeo = true;
+    try {
+        await persistirEstado({ mostrarToast: false, propagarError: true });
+    } catch (error) {
         mapeoFDI = mapeoPrevio;
         baseDatosTratamientos = registrosPrevios;
         generarBotonesMapeo();
         actualizarProgresoMapeo();
-        showToast('No se pudo guardar el mapeo.', 'error');
+        showToast(error.message || 'No se pudo guardar el mapeo.', 'error');
         return;
+    } finally {
+        guardandoMapeo = false;
     }
+    dienteActualMapeo = null;
+    safeGetElement('mapeo-current')?.classList.remove('visible');
+    generarBotonesMapeo();
+    actualizarProgresoMapeo();
     renderUltimasMods();
     updateCounts();
     showToast(`Asignado: ${nombre}`, 'success');
@@ -660,11 +642,13 @@ function inicializarVisor() {
                     const nombreNodo = obtenerNombreNodo(instanceID);
 
                     if (mapeoActivo) {
+                        if (guardandoMapeo) return;
                         dienteActualMapeo = { instanceID, nodeName: nombreNodo };
                         const current = safeGetElement('mapeo-current');
                         current?.classList.add('visible');
                         const currentValue = safeGetElement('mapeo-current-value');
-                        if (currentValue) currentValue.textContent = `${nombreNodo} (ID: ${instanceID})`;
+                        if (currentValue) currentValue.textContent = `${nombreNodo} (ID: ${instanceID}). Elige su número FDI para guardar.`;
+                        current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                         return;
                     }
 
@@ -673,11 +657,7 @@ function inicializarVisor() {
                         return;
                     }
 
-                    seleccionadoNodeId = instanceID;
-                    seleccionadoNumeroFDI = mapeoFDI[instanceID] || null;
-                    seleccionadoNombre = obtenerNombrePieza(nombreNodo, instanceID);
-                    renderOdontogramaFDI();
-                    abrirPanelDiagnostico();
+                    abrirDiagnosticoPiezaMapeada(mapeoFDI[instanceID]);
                 }, { pick: 'fast' });
 
                  api.addEventListener('nodeMouseEnter', function(node) {
@@ -693,19 +673,16 @@ function inicializarVisor() {
                     const hoverName = obtenerNombrePieza(null, node.instanceID);
                     if (ultimoInstanceId !== node.instanceID) {
                         ultimoInstanceId = node.instanceID;
-                        tooltip.innerHTML = generarTooltipContent(hoverName, node.instanceID);
+                        tooltip.innerHTML = generarTooltipContent(hoverName, mapeoFDI[node.instanceID]);
                     }
                     tooltip.style.display = 'block';
                     tooltipVisible = true;
+                    const visor = iframe.getBoundingClientRect();
+                    actualizarPosicionTooltip({ clientX: visor.left + 12, clientY: visor.top + 12 });
+                    ocultarFlechaTooltip();
                 }, { pick: 'fast' });
 
-                api.addEventListener('nodeMouseLeave', function() {
-                    if (!tooltip) return;
-                    tooltip.style.display = 'none';
-                    tooltipVisible = false;
-                    ultimoInstanceId = null;
-                    ocultarFlechaTooltip(); // Yeray - oculta también la flecha guía
-                }, { pick: 'fast' });
+                api.addEventListener('nodeMouseLeave', ocultarTooltipFDI, { pick: 'fast' });
 
                 document.addEventListener('mousemove', function(e) {
                     if (tooltipVisible) actualizarPosicionTooltip(e);
@@ -807,10 +784,10 @@ function renderHistorialPieza() {
             <div class="hist-entry ${esActual ? 'current' : ''}" role="listitem">
                 <div>
                     <time class="hist-entry-date" datetime="${escapeHtml(t.fecha)}">${escapeHtml(fecha)}</time> →
-                    <strong style="color:${est.color};">${escapeHtml(est.label)}</strong>
+                    <strong class="hist-entry-status" style="--hist-entry-status-color:${est.color};">${escapeHtml(est.label)}</strong>
                     ${t.obs ? ' · ' + escapeHtml(t.obs) : ''}
                 </div>
-                ${esActual ? '<div style="font-size:.7rem;color:var(--primary);margin-top:2px;">● ACTUAL</div>' : ''}
+                ${esActual ? '<div class="hist-entry-current-label">● ACTUAL</div>' : ''}
             </div>
         `;
     }).join('');
@@ -819,8 +796,6 @@ function renderHistorialPieza() {
 function cerrarPanel() {
     safeGetElement('cardPieza').style.display = 'none';
     seleccionadoNodeId = null;
-    seleccionadoNumeroFDI = null;
-    renderOdontogramaFDI();
 }
 
 async function guardarRegistro() {
@@ -947,7 +922,6 @@ function updateCounts() {
     animateCounter(safeGetElement('stat-caries'), caries);
     animateCounter(safeGetElement('stat-tratamientos'), tratados);
     animateCounter(safeGetElement('stat-total'), Object.keys(MAPEO_FDI).length);
-    renderOdontogramaFDI();
 }
 
 function animateCounter(el, target) {

@@ -732,3 +732,28 @@ img { max-width: 100%; height: auto; display: block; }
     position: relative;
     z-index: 1;
 }
+
+.hist-entry-status { color: var(--hist-entry-status-color); }
+.hist-entry-current-label { font-size: .7rem; color: var(--primary); margin-top: 2px; }
+
+@media screen {
+    [data-st-theme="dark"] #cardPieza .pieza-hist-title,
+    [data-st-theme="dark"] #cardPieza .hist-entry-current-label {
+        color: var(--st-link);
+    }
+
+    [data-st-theme="dark"] #cardPieza .hist-entry {
+        background: var(--st-bg);
+        border-color: var(--st-border);
+        color: var(--st-text);
+    }
+
+    [data-st-theme="dark"] #cardPieza .hist-entry.current {
+        background: var(--st-raised);
+        border-left-color: var(--st-link);
+    }
+
+    [data-st-theme="dark"] #cardPieza .hist-entry-status {
+        color: color-mix(in srgb, var(--hist-entry-status-color), var(--st-text) 65%);
+    }
+}

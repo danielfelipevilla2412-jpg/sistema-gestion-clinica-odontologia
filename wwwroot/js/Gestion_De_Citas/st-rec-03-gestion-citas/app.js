@@ -191,7 +191,7 @@ const mapServerToClient = (srv) => {
     office: consultorioRaw?.Nombre || consultorioRaw?.nombre || '—',
     status: info.label,
     statusClass: info.cls,
-    highlight: dateISO === hoy && info.label === 'En consulta',
+    highlight: dateISO === hoy && srvEstado === 'en_proceso',
     noShow: info.label === 'No asistió',
     notes: get('Notas') || '',
     _raw: srv

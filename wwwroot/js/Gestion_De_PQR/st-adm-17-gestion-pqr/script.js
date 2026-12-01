@@ -411,12 +411,10 @@ function showDetail(id) {
   const textarea = document.getElementById('responseTextarea');
   if (textarea) textarea.value = '';
 
-  if (window.innerWidth <= 1200) {
-    document.getElementById('detailPanel').classList.add('show');
-    safeGetElement('detailOverlay').classList.add('show');
-    safeGetElement('detailOverlay').setAttribute('aria-hidden', 'false');
-    safeGetElement('closeDetailButton').focus();
-  }
+  document.getElementById('detailPanel').classList.add('show');
+  safeGetElement('detailOverlay').classList.add('show');
+  safeGetElement('detailOverlay').setAttribute('aria-hidden', 'false');
+  safeGetElement('closeDetailButton').focus();
 
   updateStatusButtons(data.estado);
   cargarHistorialPqr(data.id);
@@ -614,16 +612,4 @@ function cambiarFiltros() {
 }
 function filterTable() { cambiarFiltros(); }
 
-// Handle window resize
-window.addEventListener('resize', function () {
-  if (window.innerWidth > 1200) {
-    document.getElementById('detailPanel').classList.remove('show');
-    safeGetElement('detailOverlay').classList.remove('show');
-    safeGetElement('detailOverlay').setAttribute('aria-hidden', 'true');
-  } else if (currentId !== null) {
-    document.getElementById('detailPanel').classList.add('show');
-    safeGetElement('detailOverlay').classList.add('show');
-    safeGetElement('detailOverlay').setAttribute('aria-hidden', 'false');
-  }
-});
 })();

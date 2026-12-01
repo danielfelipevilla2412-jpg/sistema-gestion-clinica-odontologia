@@ -359,3 +359,14 @@ img { max-width: 100%; height: auto; display: block; }
   display: block;
   text-align: center;
 }
+
+/* Agenda de hoy: las acciones con etiqueta necesitan su ancho completo. */
+.reception-dashboard .table-base .actions-cell {
+  justify-content: flex-start;
+}
+
+.reception-dashboard .table-base .actions-cell .action-btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+}

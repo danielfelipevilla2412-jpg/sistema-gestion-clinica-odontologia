@@ -1023,3 +1023,16 @@ body.pqr-modal-open {
     color: var(--st-muted);
   }
 }
+
+@media screen {
+  [data-st-theme="dark"] .pqr-detail-overlay .pqr-detail-response {
+    background: var(--st-raised);
+    border-color: var(--st-border);
+  }
+
+  [data-st-theme="dark"] .pqr-detail-modal :is(.pqr-detail-meta, .pqr-detail-response small, #pqrDetailResponseStatus) { color: var(--st-muted); }
+  [data-st-theme="dark"] .pqr-detail-modal :is(.pqr-detail-block p, .pqr-detail-response p, .pqr-detail-close) { color: var(--st-text); }
+  [data-st-theme="dark"] .pqr-detail-modal .pqr-detail-ticket { color: var(--st-link); }
+}
+
+.pqr-detail-overlay { z-index: 2100; }

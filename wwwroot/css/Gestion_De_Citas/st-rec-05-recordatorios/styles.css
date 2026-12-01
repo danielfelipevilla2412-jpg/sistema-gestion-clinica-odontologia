@@ -289,3 +289,37 @@ img { max-width: 100%; height: auto; display: block; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.reception-reminders .reminders-layout > * { min-width: 0; }
+.reception-reminders .reminders-feed > * { min-width: 0; }
+.reception-reminders .patient-name { overflow-wrap: anywhere; }
+.reception-reminders .alert-content-box { min-width: 0; overflow-wrap: anywhere; }
+
+@media screen {
+  [data-st-theme="dark"] .reception-reminders :is(.patient-row:hover, .patient-row.selected) {
+    background: var(--st-raised);
+    border-color: var(--st-link);
+  }
+
+  [data-st-theme="dark"] .reception-reminders .patient-row.dimmed { opacity: 1; }
+  [data-st-theme="dark"] .reception-reminders :is(.red-alert, .reminders-error) {
+    background: #392332;
+    border-color: #a45365;
+    color: #ffc3cc;
+  }
+
+  [data-st-theme="dark"] .reception-reminders .yellow-alert {
+    background: #382e20;
+    border-color: #9e793f;
+    color: #ffdb9c;
+  }
+
+  [data-st-theme="dark"] .reception-reminders .alert-item-card h4 { color: inherit; }
+}
+
+@media screen {
+  [data-st-theme="dark"] .reception-reminders :is(.reminders-section, .history-section, .history-card, .alerts-sidebar-card) {
+    background: var(--st-panel);
+    border-color: var(--st-border);
+  }
+}

@@ -1,4 +1,6 @@
-﻿﻿﻿﻿﻿@using System.Text.Json
+﻿@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.ScriptTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
+﻿﻿﻿﻿﻿﻿@using System.Text.Json
 @using SmileTrack_MVC.Models.ViewModels
 @model OdontogramaViewModel
 @{
@@ -44,8 +46,7 @@
 
     <!-- API de Sketchfab -->
     <script type="text/javascript" src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
-    <link rel="stylesheet" href="@Url.Content("~/css/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.css")" />
-    <link rel="stylesheet" href="@Url.Content("~/css/shared/odontograma-fdi.css")" asp-append-version="true" />
+    <link rel="stylesheet" href="@Url.Content("~/css/Historia_Clinica/st-odo-04-odontograma/odontograma-digital.css")" asp-append-version="true" />
     <!-- Shared: sidebar responsive (Sprint 1) -->
     <link rel="stylesheet" href="@Url.Content("~/css/shared/sidebar.css")" />
   <link rel="stylesheet" href="@Url.Content("~/css/shared/theme.css")" asp-append-version="true" />
@@ -174,17 +175,11 @@
                     </div>
                 </div>
 
-                <div class="odontograma-widget" aria-labelledby="odontograma-fdi-title">
-                    <h2 class="widget-title" id="odontograma-fdi-title">Odontograma FDI interactivo</h2>
-                    <p class="fdi-chart-help">Vista de frente: el lado derecho del paciente aparece a la izquierda. Selecciona cualquier pieza permanente o temporal para registrar su estado.</p>
-                    <div class="odontograma-fdi-chart" id="odontogramaFdiChart" aria-label="Mapa dental FDI interactivo"></div>
-                </div>
-
                 <!-- PANEL DE MAPEO FDI -->
                 <div class="mapeo-panel" id="mapeo-panel" aria-labelledby="mapeo-title">
                     <div class="mapeo-title" id="mapeo-title">🗺️ Mapeo de Numeración FDI</div>
                     <div class="mapeo-instruction">
-                        <strong>Mapeo del modelo 3D:</strong> Haz clic en una pieza del modelo y luego selecciona su número FDI permanente (11-48). Para dientes temporales, usa el odontograma FDI interactivo.
+                        <strong>Mapeo del modelo 3D:</strong> Haz clic en una pieza del modelo y luego selecciona su número FDI permanente (11-48).
                     </div>
                     <div class="mapeo-progress" id="mapeo-progress">Dientes permanentes mapeados: 0 / 32</div>
                     <div class="mapeo-current" id="mapeo-current">
@@ -193,7 +188,7 @@
                     </div>
                     <div class="mapeo-grid" id="mapeo-grid"></div>
                     <div class="mapeo-actions">
-                        <button class="btn-secondary" onclick="toggleMapeoFDI()">Cerrar Panel</button>
+                        <button class="btn-secondary" onclick="toggleMapeoFDI(false)">Cerrar Panel</button>
                         <button class="btn-danger" type="button" onclick="resetearMapeo()">Resetear</button>
                     </div>
                 </div>
@@ -315,10 +310,6 @@
 
     <script
     src="@Url.Content("~/js/shared/odontograma-sketchfab-config.js")"
-    asp-append-version="true">
-</script>
-    <script
-    src="@Url.Content("~/js/shared/odontograma-fdi.js")"
     asp-append-version="true">
 </script>
     <script
