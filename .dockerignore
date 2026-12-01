@@ -4,6 +4,8 @@
 /appsettings.Local.json
 /appsettings.*.Local.json
 /appsettings.Testing.json
+/App_Data/
+/private_uploads/
 bin/
 obj/
 .vs/

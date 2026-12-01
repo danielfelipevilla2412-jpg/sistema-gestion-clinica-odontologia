@@ -10,6 +10,7 @@
 
 @section Styles {
     <link rel="stylesheet" href="@Url.Content("~/css/Publico/homepage.css")" asp-append-version="true" />
+    <link rel="stylesheet" href="@Url.Content("~/css/Publico/home-resources.css")" asp-append-version="true" />
 }
 
 <main class="public-home" id="main-content">
@@ -33,6 +34,12 @@
                     </a>
                     <a href="/acceso-y-seguridad/register" class="home-button home-button-secondary" data-i18n="home.hero_register">
                         Crear cuenta
+                    </a>
+                    <a href="#demo" class="home-button home-button-primary" data-i18n="home.hero_demo">
+                        Explorar demostración
+                    </a>
+                    <a href="#descargas" class="home-button home-button-secondary" data-i18n="home.hero_resources">
+                        Descargas y recursos
                     </a>
                 </div>
                 <div class="home-hero-tags">
@@ -155,6 +162,140 @@
                     }
                 </div>
             }
+        </div>
+    </section>
+
+    <section class="home-demo-section" id="demo" aria-labelledby="home-demo-title">
+        <div class="home-section-inner">
+            <header class="home-section-heading">
+                <p class="home-eyebrow" data-i18n="home.demo_eyebrow">Demo pública</p>
+                <h2 id="home-demo-title" data-i18n="home.demo_title">Experimenta SmileTrack</h2>
+                <p data-i18n="home.demo_description">
+                    Recorre un caso ficticio y conoce cómo colaboran los roles administrativos, clínicos y operativos.
+                </p>
+            </header>
+            <div class="home-demo-role-grid">
+                <article class="home-demo-role-card">
+                    <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                    <h3 data-i18n="home.demo_patient_title">Paciente</h3>
+                    <p data-i18n="home.demo_patient_desc">Solicita citas y consulta información vinculada a su propia cuenta.</p>
+                </article>
+                <article class="home-demo-role-card">
+                    <span class="material-symbols-outlined" aria-hidden="true">support_agent</span>
+                    <h3 data-i18n="home.demo_reception_title">Recepcionista</h3>
+                    <p data-i18n="home.demo_reception_desc">Apoya la gestión de citas, pacientes y procesos de recepción.</p>
+                </article>
+                <article class="home-demo-role-card">
+                    <span class="material-symbols-outlined" aria-hidden="true">medical_services</span>
+                    <h3 data-i18n="home.demo_professional_title">Profesional</h3>
+                    <p data-i18n="home.demo_professional_desc">Consulta su agenda y realiza el seguimiento clínico autorizado.</p>
+                </article>
+                <article class="home-demo-role-card">
+                    <span class="material-symbols-outlined" aria-hidden="true">checklist</span>
+                    <h3 data-i18n="home.demo_assistant_title">Auxiliar</h3>
+                    <p data-i18n="home.demo_assistant_desc">Apoya la preparación y coordinación operativa de la consulta.</p>
+                </article>
+                <article class="home-demo-role-card">
+                    <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+                    <h3 data-i18n="home.demo_admin_title">Administrador</h3>
+                    <p data-i18n="home.demo_admin_desc">Supervisa usuarios, configuración, operación e indicadores del sistema.</p>
+                </article>
+            </div>
+            <div class="home-demo-cta">
+                <p data-i18n="home.demo_notice">Modo demostración: todos los datos y acciones son ficticios y locales.</p>
+                <a href="/demo" class="home-button home-button-primary">
+                    <span data-i18n="home.demo_button">Iniciar demostración interactiva</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="home-resources-section" id="descargas" aria-labelledby="home-resources-title">
+        <div class="home-section-inner">
+            <header class="home-section-heading">
+                <p class="home-eyebrow" data-i18n="home.resources_eyebrow">Material de consulta</p>
+                <h2 id="home-resources-title" data-i18n="home.resources_title">Descargas y recursos</h2>
+                <p data-i18n="home.resources_description">
+                    Conoce SmileTrack desde distintos dispositivos y consulta los materiales del proyecto.
+                </p>
+                <a class="home-brochure-jump" href="#folleto" data-i18n="home.brochure_jump">Ir al folleto digital</a>
+            </header>
+            <div class="home-resource-grid">
+                <article class="home-resource-card">
+                    <div class="home-resource-icon"><span class="material-symbols-outlined" aria-hidden="true">phone_android</span></div>
+                    <p class="home-resource-status" data-i18n="home.resource_pending">Disponibilidad pendiente</p>
+                    <h3 data-i18n="home.mobile_title">SmileTrack Mobile</h3>
+                    <p data-i18n="home.mobile_description">
+                        Aplicación Android de demostración. El repositorio incluye API móvil, pero no contiene el proyecto cliente ni un APK para verificar.
+                    </p>
+                    <dl class="home-resource-meta">
+                        <div><dt data-i18n="home.resource_version">Versión</dt><dd data-i18n="home.resource_pending_value">Pendiente</dd></div>
+                        <div><dt data-i18n="home.resource_size">Tamaño</dt><dd data-i18n="home.resource_pending_value">Pendiente</dd></div>
+                        <div><dt data-i18n="home.android_minimum">Android mínimo</dt><dd data-i18n="home.resource_pending_value">Pendiente</dd></div>
+                    </dl>
+                    <p class="home-resource-note" data-i18n="home.mobile_api_note">
+                        Los endpoints disponibles cubren autenticación, solicitudes y consulta de citas, perfil e historia clínica; no permiten confirmar la experiencia de una app Android.
+                    </p>
+                    <details class="home-install-details">
+                        <summary data-i18n="home.install_instructions">Instrucciones de instalación (cuando se publique)</summary>
+                        <ol>
+                            <li data-i18n="home.install_step_1">Descargar el APK oficial.</li>
+                            <li data-i18n="home.install_step_2">Abrir el archivo desde Android.</li>
+                            <li data-i18n="home.install_step_3">Si se solicita, autorizar temporalmente la instalación desde esa fuente.</li>
+                            <li data-i18n="home.install_step_4">Instalar y abrir SmileTrack Mobile.</li>
+                            <li data-i18n="home.install_step_5">Revocar después ese permiso desde los ajustes de Android.</li>
+                            <li data-i18n="home.install_step_6">No es necesario desactivar Google Play Protect.</li>
+                        </ol>
+                    </details>
+                    <button class="home-resource-disabled" type="button" disabled data-i18n="home.apk_pending">
+                        APK no disponible
+                    </button>
+                </article>
+
+                <article class="home-resource-card">
+                    <div class="home-resource-icon"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span></div>
+                    <p class="home-resource-status home-resource-status-available" data-i18n="home.resource_available">Disponible</p>
+                    <h3 data-i18n="home.manual_title">Manual de usuario</h3>
+                    <p data-i18n="home.manual_description">
+                        Instrucciones de uso y funcionalidades disponibles para los roles del sistema.
+                    </p>
+                    <a class="home-resource-link" href="@Url.Content("~/descargas/documentos/manual-usuario.pdf")"
+                       target="_blank" rel="noopener" data-i18n="home.document_view">
+                        Ver / descargar PDF
+                    </a>
+                </article>
+
+                <article class="home-resource-card">
+                    <div class="home-resource-icon"><span class="material-symbols-outlined" aria-hidden="true">slideshow</span></div>
+                    <p class="home-resource-status home-resource-status-available" data-i18n="home.resource_available">Disponible</p>
+                    <h3 data-i18n="home.presentation_title">Presentación de SmileTrack</h3>
+                    <p data-i18n="home.presentation_description">
+                        Problemática, propuesta, módulos, tecnologías y beneficios del proyecto.
+                    </p>
+                    <a class="home-resource-link" href="@Url.Content("~/descargas/documentos/presentacion-smiletrack.pdf")"
+                       target="_blank" rel="noopener" data-i18n="home.presentation_view">
+                        Ver presentación PDF
+                    </a>
+                </article>
+
+                <article class="home-resource-card" id="folleto">
+                    <div class="home-resource-icon"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span></div>
+                    <p class="home-resource-status home-resource-status-available" data-i18n="home.resource_available">Disponible</p>
+                    <h3 data-i18n="home.brochure_title">Conoce nuestro folleto</h3>
+                    <p data-i18n="home.brochure_description">
+                        Folleto digital de SmileTrack y acceso mediante QR.
+                    </p>
+                    <img class="home-brochure-qr"
+                         src="@Url.Content("~/descargas/folleto/qr-folleto.jpeg")"
+                         alt="Código QR del folleto digital de SmileTrack"
+                         width="180" height="180" loading="lazy" />
+                    <a class="home-resource-link" href="@Url.Content("~/descargas/folleto/folleto-smiletrack.pdf")"
+                       target="_blank" rel="noopener" data-i18n="home.brochure_view">
+                        Ver folleto PDF
+                    </a>
+                </article>
+            </div>
         </div>
     </section>
 

@@ -9,6 +9,14 @@
       5. Footer completo con enlaces legales (Términos, Privacidad, PQRS).
 *@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    var publicAnchorPrefix = string.Equals(
+        Context.Request.Path.Value,
+        "/",
+        StringComparison.OrdinalIgnoreCase)
+        ? string.Empty
+        : "/";
+}
 <!DOCTYPE html>
 <html lang="es" class="scroll-smooth">
 <head>
@@ -63,10 +71,13 @@
             </a>
 
             <!-- Enlaces de navegación -->
-            <div class="hidden md:flex public-nav-links items-center gap-8 font-medium text-sm text-[#424750]">
-                <a href="/#servicios" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_services">Especialidades</a>
-                <a href="/#beneficios" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_benefits">Por qué elegirnos</a>
-                <a href="/#contacto" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_contact">Contacto</a>
+            <div class="hidden md:flex public-nav-links items-center gap-4 font-medium text-xs text-[#424750]" aria-label="Navegación pública">
+                <a href="/" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_home">Inicio</a>
+                <a href="@(publicAnchorPrefix + "#beneficios")" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_benefits">Funcionalidades</a>
+                <a href="@(publicAnchorPrefix + "#servicios")" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_services">Servicios</a>
+                <a href="@(publicAnchorPrefix + "#demo")" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_demo">Demostración</a>
+                <a href="@(publicAnchorPrefix + "#descargas")" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_downloads">Descargas</a>
+                <a href="@(publicAnchorPrefix + "#contacto")" class="hover:text-[#005ea4] transition-colors" data-i18n="home.nav_contact">Contacto</a>
             </div>
 
             <details class="relative md:hidden public-mobile-menu">
@@ -75,9 +86,12 @@
                     <span class="material-symbols-outlined" aria-hidden="true">menu</span>
                 </summary>
                 <div class="absolute right-0 top-full mt-2 grid min-w-56 gap-1 rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-[#424750] shadow-xl">
-                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="/#servicios" data-i18n="home.nav_services">Especialidades</a>
-                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="/#beneficios" data-i18n="home.nav_benefits">Por qué elegirnos</a>
-                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="/#contacto" data-i18n="home.nav_contact">Contacto</a>
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="/" data-i18n="home.nav_home">Inicio</a>
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="@(publicAnchorPrefix + "#beneficios")" data-i18n="home.nav_benefits">Funcionalidades</a>
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="@(publicAnchorPrefix + "#servicios")" data-i18n="home.nav_services">Servicios</a>
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="@(publicAnchorPrefix + "#demo")" data-i18n="home.nav_demo">Demostración</a>
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="@(publicAnchorPrefix + "#descargas")" data-i18n="home.nav_downloads">Descargas</a>
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-100" href="@(publicAnchorPrefix + "#contacto")" data-i18n="home.nav_contact">Contacto</a>
                 </div>
             </details>
 
@@ -119,6 +133,9 @@
                 <ul class="space-y-2 text-xs">
                     <li><a href="/#servicios" class="hover:text-white transition">Servicios activos</a></li>
                     <li><a href="/#beneficios" class="hover:text-white transition">Funciones de la plataforma</a></li>
+                    <li><a href="/#demo" class="hover:text-white transition">Demostración interactiva</a></li>
+                    <li><a href="/#descargas" class="hover:text-white transition">Descargas y recursos</a></li>
+                    <li><a href="/#folleto" class="hover:text-white transition" data-i18n="home.nav_brochure">Folleto digital</a></li>
                     <li><a href="/#contacto" class="hover:text-white transition">Crear una cuenta</a></li>
                 </ul>
             </div>

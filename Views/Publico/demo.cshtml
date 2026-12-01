@@ -1,0 +1,94 @@
+@{
+    Layout = "~/Views/Publico/_LayoutPublico.cshtml";
+    ViewData["Title"] = "Demostración interactiva";
+    ViewData["Description"] = "Explora SmileTrack mediante una simulación interactiva con datos ficticios y sin iniciar sesión.";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="@Url.Content("~/css/Publico/demo.css")" asp-append-version="true" />
+}
+
+<main id="main-content" class="demo-page">
+    <div class="demo-container">
+        <section class="demo-hero" aria-labelledby="demo-title">
+            <p class="demo-eyebrow" data-demo-copy="heroEyebrow">Modo demostración — Datos ficticios</p>
+            <h1 id="demo-title" data-demo-copy="heroTitle">Experimenta SmileTrack</h1>
+            <p class="demo-lead" data-demo-copy="heroDescription">
+                Descubre cómo se conectan los procesos administrativos, clínicos y financieros a través de cinco roles.
+                Esta experiencia es una simulación local: no crea citas, historias clínicas, facturas, pagos ni tickets reales.
+            </p>
+            <div class="demo-hero-actions">
+                <button class="demo-button demo-button-primary" type="button" data-action="start-guided" data-demo-copy="startGuided">
+                    Iniciar recorrido guiado
+                </button>
+                <button class="demo-button demo-button-secondary" type="button" data-action="show-explorer" data-demo-copy="exploreRoles">
+                    Explorar por roles
+                </button>
+            </div>
+            <p class="demo-fiction-note" data-demo-copy="fictionNotice">
+                El caso usa nombres, fechas y valores inventados. No representa pacientes ni indicadores de una clínica real.
+            </p>
+        </section>
+
+        <section id="guided-panel" class="demo-panel" aria-labelledby="guided-title">
+            <header class="demo-panel-heading">
+                <div>
+                    <p class="demo-eyebrow" data-demo-copy="guidedLabel">Caso de estudio</p>
+                    <h2 id="guided-title" data-demo-copy="guidedTitle">Recorrido guiado</h2>
+                </div>
+                <div class="demo-progress-wrap">
+                    <label for="demo-progress" data-demo-copy="progressLabel">Progreso del recorrido</label>
+                    <progress id="demo-progress" max="8" value="0">0%</progress>
+                    <span id="demo-progress-text" aria-live="polite">Paso 1 de 8</span>
+                </div>
+            </header>
+
+            <div class="demo-guided-layout">
+                <aside class="demo-step-card" aria-labelledby="demo-step-title">
+                    <p class="demo-role-label" id="demo-step-role"></p>
+                    <p class="demo-step-count" id="demo-step-count"></p>
+                    <h3 id="demo-step-title" tabindex="-1"></h3>
+                    <p id="demo-step-description"></p>
+                    <div class="demo-step-actions">
+                        <button class="demo-button demo-button-secondary" type="button" data-action="restart" data-demo-copy="restart">
+                            Reiniciar demostración
+                        </button>
+                        <a class="demo-text-link" href="/" data-demo-copy="exitDemo">Volver al inicio</a>
+                    </div>
+                </aside>
+
+                <div class="demo-simulator">
+                    <div id="demo-widget" class="demo-widget" aria-live="polite"></div>
+                    <nav class="demo-step-navigation" aria-label="Navegación del recorrido">
+                        <button class="demo-button demo-button-secondary" type="button" data-action="previous" data-demo-copy="previous">
+                            Anterior
+                        </button>
+                        <button class="demo-button demo-button-primary" type="button" data-action="next" data-demo-copy="next" disabled>
+                            Siguiente
+                        </button>
+                    </nav>
+                </div>
+            </div>
+        </section>
+
+        <section id="role-explorer" class="demo-panel" aria-labelledby="roles-title" hidden>
+            <header class="demo-panel-heading">
+                <div>
+                    <p class="demo-eyebrow" data-demo-copy="rolesLabel">Exploración independiente</p>
+                    <h2 id="roles-title" data-demo-copy="rolesTitle">Conoce los cinco roles</h2>
+                </div>
+                <button class="demo-text-link" type="button" data-action="show-guided" data-demo-copy="backToGuided">
+                    Volver al recorrido
+                </button>
+            </header>
+            <div id="demo-role-cards" class="demo-role-grid" aria-label="Roles de SmileTrack"></div>
+            <article id="demo-role-detail" class="demo-role-detail" aria-live="polite"></article>
+        </section>
+
+        <p id="demo-announcement" class="demo-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
+</main>
+
+@section Scripts {
+    <script src="@Url.Content("~/js/Publico/demo.js")" asp-append-version="true" defer></script>
+}

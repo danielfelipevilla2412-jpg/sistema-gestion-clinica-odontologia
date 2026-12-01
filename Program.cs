@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -1099,8 +1100,17 @@ app.Use(async (context, next) =>
     await next();
 });
 
+var publicFileContentTypes = new FileExtensionContentTypeProvider();
+publicFileContentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+publicFileContentTypes.Mappings[".pdf"] = "application/pdf";
+publicFileContentTypes.Mappings[".pptx"] =
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+publicFileContentTypes.Mappings[".webp"] = "image/webp";
+publicFileContentTypes.Mappings[".svg"] = "image/svg+xml";
+
 app.UseStaticFiles(new StaticFileOptions
 {
+    ContentTypeProvider = publicFileContentTypes,
     OnPrepareResponse = context =>
     {
         // CORRECCIÓN yeray — Estos dos scripts cambian con el odontograma de
@@ -1115,15 +1125,27 @@ app.UseStaticFiles(new StaticFileOptions
             || ruta.EndsWith(
                 "/js/Historia_Clinica/components/odontograma-3d-readonly.js",
                 StringComparison.OrdinalIgnoreCase);
+        var esPaqueteAndroid = string.Equals(
+            ruta,
+            "/descargas/app/smiletrack.apk",
+            StringComparison.OrdinalIgnoreCase);
 
         context.Context.Response.Headers.CacheControl = esScriptOdontogramaHistoria
             ? "no-cache, no-store, must-revalidate"
-            : "public,max-age=604800";
+            : esPaqueteAndroid
+                ? "public,max-age=300"
+                : "public,max-age=604800";
 
         if (esScriptOdontogramaHistoria)
         {
             context.Context.Response.Headers.Pragma = "no-cache";
             context.Context.Response.Headers.Expires = "0";
+        }
+
+        if (esPaqueteAndroid)
+        {
+            context.Context.Response.Headers["Content-Disposition"] =
+                "attachment; filename=\"smiletrack.apk\"";
         }
     }
 });
