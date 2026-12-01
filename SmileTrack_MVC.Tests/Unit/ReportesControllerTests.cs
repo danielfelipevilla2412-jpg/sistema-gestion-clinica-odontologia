@@ -365,6 +365,23 @@ public sealed class ReportesControllerTests
         Assert.Equal("Profesional", authorize.Roles);
     }
 
+    [Theory]
+    [InlineData(nameof(ReportesController.VistaAdmin))]
+    [InlineData(nameof(ReportesController.GenerarReporte))]
+    [InlineData(nameof(ReportesController.DescargarReporte))]
+    [InlineData(nameof(ReportesController.Exportar))]
+    [InlineData(nameof(ReportesController.TodosProcedimientos))]
+    [InlineData(nameof(ReportesController.TodosReportes))]
+    public void AccionesGlobalesDeReportes_RestringidasAAdministrador(string actionName)
+    {
+        var attributes = typeof(ReportesController)
+            .GetMethod(actionName)!
+            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false);
+        var authorize = Assert.IsType<AuthorizeAttribute>(Assert.Single(attributes));
+
+        Assert.Equal("Administrador", authorize.Roles);
+    }
+
     [Fact]
     public async Task VistaRecepcion_ConDatos_RetornaViewConAgendaYCatalogos()
     {

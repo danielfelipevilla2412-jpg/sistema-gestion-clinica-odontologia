@@ -1547,6 +1547,7 @@ const initModals = () => {
   detailModalCancelButton?.addEventListener('click', closeDetailModal);
   confirmDeleteCloseButton?.addEventListener('click', closeConfirmDeleteModal);
   confirmDeleteCancelButton?.addEventListener('click', closeConfirmDeleteModal);
+  getElementByIdSafe('absenceConflictClose')?.addEventListener('click', () => resolveAbsenceReassignment(false));
   getElementByIdSafe('absenceConflictCancel')?.addEventListener('click', () => resolveAbsenceReassignment(false));
   getElementByIdSafe('absenceConflictContinue')?.addEventListener('click', () => resolveAbsenceReassignment(true));
 

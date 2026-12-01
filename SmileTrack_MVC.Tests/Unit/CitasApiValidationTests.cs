@@ -393,6 +393,96 @@ public class CitasApiValidationTests
         Assert.IsType<ForbidResult>(result);
     }
 
+    [Fact]
+    public async Task CambiarEstado_ProfesionalSinClaimIdProfesional_ResuelvePerfilYFinalizaCitaAsignada()
+    {
+        var db = CreateInMemoryDb($"citas_api_finalizar_profesional_{Guid.NewGuid()}");
+        db.AddRange(
+            new SmileTrack_MVC.Models.Entities.Usuario
+            {
+                IdUsuario = 5,
+                Nombre = "Ana",
+                Apellidos = "Profesional",
+                Correo = "ana@example.test",
+                Contrasena = "hash",
+                IdRol = 3,
+                Estado = "activo"
+            },
+            new SmileTrack_MVC.Models.Entities.Profesional
+            {
+                IdProfesional = 7,
+                IdUsuario = 5,
+                Nombres = "Ana",
+                Apellidos = "Profesional",
+                RegistroMedico = "RM-FINALIZAR-TEST",
+                Estado = "activo"
+            },
+            new SmileTrack_MVC.Models.Entities.Paciente
+            {
+                IdPaciente = 1,
+                Nombres = "Paciente",
+                Apellidos = "Prueba",
+                Estado = "activo"
+            },
+            new SmileTrack_MVC.Models.Entities.EstadoCita { IdEstado = 1, NombreEstado = "En consulta" },
+            new SmileTrack_MVC.Models.Entities.EstadoCita { IdEstado = 2, NombreEstado = "Atendida" },
+            new SmileTrack_MVC.Models.Entities.Cita
+            {
+                IdCita = 1,
+                IdPaciente = 1,
+                IdProfesional = 7,
+                IdEstado = 1,
+                FechaHora = ColombiaClock.Now.AddMinutes(-1),
+                Estado = "En consulta"
+            });
+        await db.SaveChangesAsync();
+
+        var controller = BuildController(db, "Profesional");
+        var result = await controller.CambiarEstado(1, new CitasApiController.CambiarEstadoCitaDto
+        {
+            Estado = "Atendida"
+        });
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("Atendida", (await db.Citas.SingleAsync()).Estado);
+    }
+
+    [Fact]
+    public async Task CambiarEstado_ProfesionalSinClaimYSinPerfilAsignado_RetornaForbid()
+    {
+        var db = CreateInMemoryDb($"citas_api_finalizar_profesional_ajeno_{Guid.NewGuid()}");
+        db.AddRange(
+            new SmileTrack_MVC.Models.Entities.Profesional
+            {
+                IdProfesional = 8,
+                IdUsuario = 99,
+                Nombres = "Otro",
+                Apellidos = "Profesional",
+                RegistroMedico = "RM-OTRO-TEST",
+                Estado = "activo"
+            },
+            new SmileTrack_MVC.Models.Entities.EstadoCita { IdEstado = 1, NombreEstado = "En consulta" },
+            new SmileTrack_MVC.Models.Entities.Cita
+            {
+                IdCita = 1,
+                IdPaciente = 1,
+                IdProfesional = 8,
+                IdEstado = 1,
+                FechaHora = ColombiaClock.Now.AddMinutes(-1),
+                Estado = "En consulta"
+            });
+        await db.SaveChangesAsync();
+
+        var controller = BuildController(db, "Profesional");
+        var result = await controller.CambiarEstado(1, new CitasApiController.CambiarEstadoCitaDto
+        {
+            Estado = "Atendida"
+        });
+
+        Assert.IsType<ForbidResult>(result);
+        Assert.Equal("En consulta", (await db.Citas.SingleAsync()).Estado);
+    }
+
     private static CitasApiController BuildController(AppDbContext db, string rol, string? idProfesional = null)
     {
         var service = new CitaService(db, NullLogger<CitaService>.Instance);
