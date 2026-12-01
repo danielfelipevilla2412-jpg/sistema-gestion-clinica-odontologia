@@ -2,6 +2,9 @@ namespace SmileTrack_MVC.Services.Email;
 
 public interface IEmailService
 {
+    Task SendPatientActivationAsync(string recipientEmail, string link, CancellationToken cancellationToken = default)
+        => Task.FromException(new NotSupportedException("El proveedor no admite invitaciones de pacientes."));
+
     Task SendRecoveryCodeAsync(string recipientEmail, string code, CancellationToken cancellationToken = default);
 
     Task SendProfessionalTemporaryPasswordAsync(

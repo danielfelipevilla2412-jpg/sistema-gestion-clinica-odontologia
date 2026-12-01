@@ -433,6 +433,7 @@ public class GestionPacientesController : Controller
                 .ToList()
         };
 
+        ViewData["PacienteTieneCuenta"] = p.IdUsuario.HasValue;
         return View("~/Views/Gestion_De_Pacientes/detalle-paciente/index.cshtml", vm);
     }
 
@@ -741,7 +742,8 @@ public class GestionPacientesController : Controller
         [FromForm] string? direccion,
         [FromForm] string? contactoEmergencia,
         [FromForm] string? telefonoEmergencia,
-        [FromForm] string? antecedentesMedicos)
+        [FromForm] string? antecedentesMedicos,
+        [FromForm] bool enviarActivacion = false)
     {
         try
         {
@@ -749,6 +751,7 @@ public class GestionPacientesController : Controller
             var documentoNormalizado = documento?.Trim().ToUpperInvariant();
             var nombresNormalizados = nombres?.Trim();
             var apellidosNormalizados = apellidos?.Trim();
+            var correoNormalizado = correo?.Trim().ToLowerInvariant();
 
             if (tipoDocumento is not ("CC" or "TI" or "CE" or "PAS" or "NIT"))
                 return BadRequest(new { ok = false, message = "El tipo de documento no es válido." });
@@ -776,8 +779,12 @@ public class GestionPacientesController : Controller
                      "^[0-9]{7,15}$")))
                 return BadRequest(new { ok = false, message = "Los menores de edad y pacientes con documento TI requieren un acudiente y su teléfono." });
 
-            if (!string.IsNullOrWhiteSpace(correo) &&
-                (correo.Trim().Length > 150 || !new EmailAddressAttribute().IsValid(correo.Trim())))
+            if (enviarActivacion && string.IsNullOrEmpty(correoNormalizado))
+                return BadRequest(new { ok = false, message = "Ingresa el correo del paciente para enviar la activación." });
+
+            if (!string.IsNullOrEmpty(correoNormalizado) &&
+                (correoNormalizado.Length > 150 || !new EmailAddressAttribute().IsValid(correoNormalizado) ||
+                 !System.Text.RegularExpressions.Regex.IsMatch(correoNormalizado, @"^[^\s@]+@[^\s@]+\.[^\s@]+$")))
                 return BadRequest(new { ok = false, message = "El correo electrónico no es válido." });
 
             if (telefono?.Trim().Length > 20 || telefonoEmergencia?.Trim().Length > 20 ||
@@ -811,6 +818,13 @@ public class GestionPacientesController : Controller
                     });
             }
 
+            if (enviarActivacion && correoNormalizado is not null &&
+                (await _context.Usuarios.AnyAsync(u => u.Correo.ToLower() == correoNormalizado) ||
+                 await _context.Pacientes.AnyAsync(p => p.Correo != null && p.Correo.ToLower() == correoNormalizado)))
+            {
+                return Conflict(new { ok = false, message = "Ese correo ya está asociado a una cuenta o ficha. Revísalo o guarda la ficha sin enviar activación." });
+            }
+
             // Validación consistente con CHECK de SQL Server.
             string? generoNormalizado = null;
 
@@ -831,112 +845,118 @@ public class GestionPacientesController : Controller
                 }
             }
 
-            var paciente =
-                new SmileTrack_MVC.Models.Entities.Paciente
-                {
-                    TipoDocumento =
-                        tipoDocumento,
-
-                    Documento =
-                        documentoNormalizado,
-
-                    Nombres =
-                        nombresNormalizados,
-
-                    Apellidos =
-                        apellidosNormalizados,
-
-                    FechaNacimiento =
-                        fechaNacimiento,
-
-                    Genero =
-                        generoNormalizado,
-
-                    Telefono =
-                        string.IsNullOrWhiteSpace(telefono)
-                            ? null
-                            : telefono.Trim(),
-
-                    Correo =
-                        string.IsNullOrWhiteSpace(correo)
-                            ? null
-                            : correo.Trim(),
-
-                    GrupoSanguineo =
-                        grupoNormalizado,
-
-                    Ciudad =
-                        string.IsNullOrWhiteSpace(ciudad)
-                            ? null
-                            : ciudad.Trim(),
-
-                    Direccion =
-                        string.IsNullOrWhiteSpace(direccion)
-                            ? null
-                            : direccion.Trim(),
-
-                    ContactoEmergencia =
-                        string.IsNullOrWhiteSpace(contactoEmergencia)
-                            ? null
-                            : contactoEmergencia.Trim(),
-
-                    TelefonoEmergencia =
-                        string.IsNullOrWhiteSpace(telefonoEmergencia)
-                            ? null
-                            : telefonoEmergencia.Trim(),
-
-                    Alergias =
-                        string.IsNullOrWhiteSpace(alergias)
-                            ? null
-                            : alergias.Trim(),
-
-                    Medicamentos =
-                        string.IsNullOrWhiteSpace(medicamentos)
-                            ? null
-                            : medicamentos.Trim(),
-
-                    AntecedentesMedicos =
-                        string.IsNullOrWhiteSpace(antecedentesMedicos)
-                            ? null
-                            : antecedentesMedicos.Trim(),
-
-                    Estado =
-                        "activo",
-
-                    FechaRegistro =
-                        DateTime.UtcNow.Date
-                };
-
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-            _context.Pacientes.Add(
-                paciente);
-
-            await _context.SaveChangesAsync();
-
-            await PacienteAlergiaSync.SynchronizeAsync(_context, paciente, paciente.Alergias);
-            var historia = new HistoriaClinica
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync<IActionResult>(async () =>
             {
-                IdPaciente = paciente.IdPaciente,
-                FechaApertura = DateTime.UtcNow,
-                Activa = true,
-                ObservacionesGenerales = string.Empty
-            };
-            _context.HistoriasClinicas.Add(historia);
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
+                _context.ChangeTracker.Clear();
 
-            return Ok(
-                new
+                var paciente =
+                    new SmileTrack_MVC.Models.Entities.Paciente
+                    {
+                        TipoDocumento =
+                            tipoDocumento,
+
+                        Documento =
+                            documentoNormalizado,
+
+                        Nombres =
+                            nombresNormalizados,
+
+                        Apellidos =
+                            apellidosNormalizados,
+
+                        FechaNacimiento =
+                            fechaNacimiento,
+
+                        Genero =
+                            generoNormalizado,
+
+                        Telefono =
+                            string.IsNullOrWhiteSpace(telefono)
+                                ? null
+                                : telefono.Trim(),
+
+                        Correo =
+                            string.IsNullOrWhiteSpace(correo)
+                                ? null
+                                : correo.Trim(),
+
+                        GrupoSanguineo =
+                            grupoNormalizado,
+
+                        Ciudad =
+                            string.IsNullOrWhiteSpace(ciudad)
+                                ? null
+                                : ciudad.Trim(),
+
+                        Direccion =
+                            string.IsNullOrWhiteSpace(direccion)
+                                ? null
+                                : direccion.Trim(),
+
+                        ContactoEmergencia =
+                            string.IsNullOrWhiteSpace(contactoEmergencia)
+                                ? null
+                                : contactoEmergencia.Trim(),
+
+                        TelefonoEmergencia =
+                            string.IsNullOrWhiteSpace(telefonoEmergencia)
+                                ? null
+                                : telefonoEmergencia.Trim(),
+
+                        Alergias =
+                            string.IsNullOrWhiteSpace(alergias)
+                                ? null
+                                : alergias.Trim(),
+
+                        Medicamentos =
+                            string.IsNullOrWhiteSpace(medicamentos)
+                                ? null
+                                : medicamentos.Trim(),
+
+                        AntecedentesMedicos =
+                            string.IsNullOrWhiteSpace(antecedentesMedicos)
+                                ? null
+                                : antecedentesMedicos.Trim(),
+
+                        Estado =
+                            "activo",
+
+                        FechaRegistro =
+                            DateTime.UtcNow.Date
+                    };
+
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                _context.Pacientes.Add(
+                    paciente);
+
+                await _context.SaveChangesAsync();
+
+                await PacienteAlergiaSync.SynchronizeAsync(_context, paciente, paciente.Alergias);
+                var historia = new HistoriaClinica
                 {
-                    ok = true,
-                    idPaciente =
-                        paciente.IdPaciente,
+                    IdPaciente = paciente.IdPaciente,
+                    FechaApertura = DateTime.UtcNow,
+                    Activa = true,
+                    ObservacionesGenerales = string.Empty
+                };
+                _context.HistoriasClinicas.Add(historia);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
 
-                    codigoHistoria = $"HC-{historia.IdHistoria:D6}",
+                return Ok(
+                    new
+                    {
+                        ok = true,
+                        idPaciente =
+                            paciente.IdPaciente,
 
-                    message =
-                        "Paciente registrado correctamente."
-                });
+                        codigoHistoria = $"HC-{historia.IdHistoria:D6}",
+
+                        message =
+                            "Paciente registrado correctamente."
+                    });
+            });
         }
         catch (DbUpdateException ex) when (EsConflictoDocumento(ex))
         {

@@ -1,0 +1,43 @@
+@model string
+@{ Layout = null; }
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>Activa tu cuenta | SmileTrack</title>
+<link rel="stylesheet" href="@Url.Content("~/css/Acceso_Y_Seguridad/activar-paciente.css")" />
+</head>
+<body>
+<main>
+    <header><img src="/images/Imagenes/Logos/logo.jpg" width="84" alt="" /><br />SmileTrack</header>
+    <section aria-labelledby="activation-title">
+        <h1 id="activation-title">Activa tu cuenta</h1>
+        @if (ViewData["Mensaje"] is string mensaje)
+        {
+            <p class="message" role="status">@mensaje</p>
+        }
+        @if (!string.IsNullOrEmpty(Model))
+        {
+            <p>Crea la contraseña que usarás para entrar al portal.</p>
+            <form method="post" action="/acceso-paciente/activar">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="token" value="@Model" />
+                <label for="contrasena">Contraseña</label>
+                <input id="contrasena" name="contrasena" type="password" autocomplete="new-password" required minlength="8" maxlength="72" aria-describedby="password-help" />
+                <small id="password-help">Usa al menos 8 caracteres, una mayúscula, un número y un símbolo.</small>
+                <label for="confirmar">Confirmar contraseña</label>
+                <input id="confirmar" name="confirmar" type="password" autocomplete="new-password" required minlength="8" maxlength="72" />
+                <div class="consent">
+                    <label><input name="acepta" type="checkbox" value="true" required /> Autorizo el tratamiento de mis datos personales y de salud para mi atención en SmileTrack.</label>
+                    <a href="/politica-tratamiento">Consultar la política de tratamiento de datos</a>
+                </div>
+                <button type="submit">Activar cuenta</button>
+            </form>
+        }
+        <a class="login" href="/acceso-y-seguridad/login">Ir a iniciar sesión</a>
+    </section>
+</main>
+</body>
+</html>

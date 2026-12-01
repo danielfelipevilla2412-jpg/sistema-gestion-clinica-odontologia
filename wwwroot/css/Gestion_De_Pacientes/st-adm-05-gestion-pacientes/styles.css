@@ -534,3 +534,23 @@
     padding-right: min(12rem, 45%);
   }
 }
+
+@media screen {
+  [data-st-theme="dark"] #modalPatient :is(.form-input, .form-select):focus {
+    background: var(--st-bg);
+    color: var(--st-text);
+    border-color: var(--st-link);
+    box-shadow: 0 0 0 2px var(--st-link);
+  }
+
+  [data-st-theme="dark"] #modalPatient .form-input:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: var(--st-text);
+    box-shadow: 0 0 0 1000px var(--st-bg) inset;
+    caret-color: var(--st-text);
+  }
+
+  [data-st-theme="dark"] #modalPatient .form-input:is(:autofill, :-webkit-autofill):focus {
+    outline: 2px solid var(--st-link);
+    outline-offset: 1px;
+  }
+}

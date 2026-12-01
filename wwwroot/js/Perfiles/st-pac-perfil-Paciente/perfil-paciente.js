@@ -57,12 +57,8 @@ let modoEdicion = false;
 let snapshot = {};
 
 // Campos editables por el paciente
-const camposEditables = [
-  'nombre', 'genero', 'estadoCivil',
-  'email', 'telefono', 'direccion', 'ciudad', 'departamento',
-  'emergNombre', 'emergParentesco', 'emergTelefono',
-  'eps', 'poliza', 'afiliacion'
-];
+const camposEditables = ['telefono', 'ciudad'];
+if (safeGetElement('tipoSangre')?.dataset.primerRegistro === 'true') camposEditables.push('tipoSangre');
 
 // Campos bloqueados siempre (solo lectura absoluta)
 const camposBloqueados = ['cedula', 'fechaNac', 'tipoSangre'];
@@ -102,7 +98,7 @@ function activarEdicion() {
   setHidden(btnCancelar, false);
 
   // Enfocar primer campo
-  const nombreInput = safeGetElement('nombre');
+  const nombreInput = safeGetElement('telefono');
   if (nombreInput) nombreInput.focus();
 
   showToast(t('pac_profile.toast_edit_mode', 'Modo edición activado'));
@@ -123,59 +119,33 @@ function cancelarEdicion() {
   showToast(t('pac_profile.toast_changes_discarded', 'Cambios descartados'));
 }
 
-function guardarCambios() {
-  // Validar email
-  const email = safeGetElement('email')?.value?.trim() || '';
-  if (email && !email.includes('@')) {
-    showToast(t('pac_profile.toast_invalid_email', 'Ingresa un correo electrónico válido'), 'error');
-    safeGetElement('email')?.focus();
-    return;
-  }
-
-  // Actualizar header con nombre nuevo
-  const nombre = safeGetElement('nombre')?.value?.trim() || '';
-  if (nombre) {
-    const headerNombre = safeGetElement('headerNombre');
-    if (headerNombre) headerNombre.textContent = nombre;
-
-    const iniciales = nombre.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-    const headerAvatar = safeGetElement('headerAvatar');
-    if (headerAvatar && !headerAvatar.querySelector('img')) {
-      headerAvatar.textContent = iniciales;
+async function guardarCambios() {
+  const boton = safeGetElement('btnGuardar');
+  const cancelar = safeGetElement('btnCancelar');
+  if (boton.disabled) return;
+  boton.disabled = cancelar.disabled = true;
+  try {
+    const datos = new FormData();
+    camposEditables.forEach(id => datos.set(id === 'tipoSangre' ? 'grupoSanguineo' : id, safeGetElement(id).value));
+    const token = document.querySelector('#pacientePerfilToken input[name="__RequestVerificationToken"]')?.value;
+    const respuesta = await fetch('/perfiles/st-pac-perfil-paciente/contacto', {
+      method: 'POST',
+      headers: { 'X-CSRF-TOKEN': token },
+      body: datos
+    });
+    const resultado = await respuesta.json().catch(() => null);
+    if (!respuesta.ok || resultado?.ok !== true) {
+      showToast(resultado?.message || 'No fue posible guardar los datos del perfil.', 'error');
+      return;
     }
-    const sidebarAvatar = safeGetElement('sidebarAvatar');
-    if (sidebarAvatar) sidebarAvatar.textContent = iniciales;
-    const avatarPreview = safeGetElement('avatarPreview');
-    if (avatarPreview && !avatarPreview.querySelector('img')) {
-      avatarPreview.textContent = iniciales;
-    }
+    window.PerfilPacienteService?.invalidateCache();
+    window.location.reload();
+  } catch {
+    showToast('No fue posible guardar los datos del perfil.', 'error');
+  } finally {
+    boton.disabled = cancelar.disabled = false;
   }
-
-  // Actualizar email en sidebar
-  if (email) {
-    const sidebarEmail = safeGetElement('sidebarEmail');
-    if (sidebarEmail) sidebarEmail.textContent = email;
-  }
-
-  // Llamada al API (descomentar cuando el backend esté listo):
-  /*
-  const payload = {};
-  camposEditables.forEach(id => {
-    const el = safeGetElement(id);
-    if (el) payload[id] = el.value;
-  });
-  fetch(`${API_BASE}/paciente/perfil`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(console.error);
-  */
-
-  desactivarEdicion();
-  window.PerfilPacienteService?.invalidateCache();
-  showToast(t('pac_profile.toast_profile_updated', 'Perfil actualizado correctamente'));
 }
-
 function desactivarEdicion() {
   modoEdicion = false;
 

@@ -14,6 +14,30 @@ public class EmailService(IOptions<EmailServiceOptions> options, ILogger<EmailSe
     private readonly EmailServiceOptions _options = options.Value;
     private readonly ILogger<EmailService> _logger = logger;
 
+    public async Task SendPatientActivationAsync(string recipientEmail, string link, CancellationToken cancellationToken = default)
+    {
+        ValidarConfiguracionSmtp();
+        if (!string.IsNullOrWhiteSpace(_options.RecipientOverride))
+            throw new InvalidOperationException("El envío de invitaciones requiere entrega al destinatario real.");
+
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress("SmileTrack", _options.Username));
+        message.To.Add(MailboxAddress.Parse(recipientEmail));
+        message.Subject = "Activa tu cuenta de SmileTrack";
+        message.Body = new BodyBuilder
+        {
+            TextBody = $"Activa tu cuenta de SmileTrack dentro de las próximas 24 horas: {link}",
+            HtmlBody = $"<h1>Activa tu cuenta</h1><p>Elige tu contraseña para acceder al portal de SmileTrack.</p><p><a href=\"{WebUtility.HtmlEncode(link)}\">Activar mi cuenta</a></p><p>El enlace vence en 24 horas.</p>"
+        }.ToMessageBody();
+
+        using var client = new SmtpClient { Timeout = 15_000 };
+        var socketOptions = _options.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+        await client.ConnectAsync(_options.Host, _options.Port, socketOptions, cancellationToken);
+        await client.AuthenticateAsync(_options.Username, _options.Password, cancellationToken);
+        await client.SendAsync(message, cancellationToken);
+        await client.DisconnectAsync(true, cancellationToken);
+    }
+
     public async Task SendRecoveryCodeAsync(string recipientEmail, string code, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(recipientEmail))

@@ -100,8 +100,57 @@ public class PerfilesController : Controller
             Estado = "activo"
         };
 
+        ViewData["MostrarRecordatorioPerfil"] = paciente.IdPaciente > 0
+            && usuario.FechaCreacion >= new DateTime(2026, 12, 1, 7, 0, 0, DateTimeKind.Utc)
+            && (string.IsNullOrWhiteSpace(paciente.Telefono) || string.IsNullOrWhiteSpace(paciente.Ciudad));
+
         ViewBag.PerfilCompleto = await _perfilPacienteService.PerfilCompletoAsync(userId);
         return View("~/Views/Perfiles/st-pac-perfil-Paciente/perfil-paciente.cshtml", paciente);
+    }
+
+    [HttpPost("perfiles/st-pac-perfil-paciente/contacto")]
+    [Authorize(Roles = "Paciente")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GuardarContactoPaciente(
+        [FromForm] string? telefono, [FromForm] string? ciudad,
+        [FromForm] string? grupoSanguineo, CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        telefono = telefono?.Trim();
+        ciudad = ciudad?.Trim();
+        grupoSanguineo = grupoSanguineo?.Trim().ToUpperInvariant();
+        if (!string.IsNullOrEmpty(telefono) &&
+            (telefono.Length > 20 || !System.Text.RegularExpressions.Regex.IsMatch(telefono.Replace(" ", ""), @"^\+?[0-9]{7,15}$")))
+            return BadRequest(new { message = "Ingresa un teléfono válido." });
+        if (ciudad?.Length > 100)
+            return BadRequest(new { message = "La ciudad debe tener hasta 100 caracteres." });
+        if (!string.IsNullOrEmpty(grupoSanguineo) &&
+            grupoSanguineo is not ("A+" or "A-" or "B+" or "B-" or "O+" or "O-" or "AB+" or "AB-"))
+            return BadRequest(new { message = "Selecciona un grupo sanguíneo válido." });
+
+        var ficha = _context.Pacientes.Where(p => p.IdUsuario == userId && p.Estado == "activo");
+        int actualizadas;
+        if (string.IsNullOrEmpty(grupoSanguineo))
+        {
+            actualizadas = await ficha.ExecuteUpdateAsync(set => set
+                .SetProperty(p => p.Telefono, telefono).SetProperty(p => p.Ciudad, ciudad), ct);
+        }
+        else
+        {
+            actualizadas = await ficha
+                .Where(p => p.GrupoSanguineo == null || p.GrupoSanguineo.Trim() == "")
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(p => p.Telefono, telefono).SetProperty(p => p.Ciudad, ciudad)
+                    .SetProperty(p => p.GrupoSanguineo, grupoSanguineo), ct);
+        }
+
+        if (actualizadas == 0)
+            return Conflict(new { message = "La ficha ya tiene un grupo sanguíneo o no está disponible. Recarga el perfil." });
+
+        TempData["ContactoPacienteGuardado"] = "Datos actualizados.";
+        return Ok(new { ok = true });
     }
 
     [HttpGet]

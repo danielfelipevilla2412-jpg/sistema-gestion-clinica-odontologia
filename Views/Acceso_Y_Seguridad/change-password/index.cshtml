@@ -23,6 +23,7 @@
         "paciente" => "/gestion-de-citas/st-pac-01-mis-citas",
         _ => "/gestion-de-profesionales/st-odo-01-dashboard"
     };
+    ViewData["VolverContrasena"] = urlInicio;
 }
 
 <form id="changePasswordForm" class="login-form" action="/acceso-y-seguridad/cambiar-contrasena" method="post" novalidate>
@@ -88,7 +89,7 @@
 
     <div class="form-footer">
         <p class="footer-text">
-            <a class="link-register" href="@urlInicio" data-i18n="common.back_to_home">Volver al inicio</a>
+            <a class="link-register" href="@urlInicio" data-password-back="true">Volver</a>
         </p>
     </div>
 </form>

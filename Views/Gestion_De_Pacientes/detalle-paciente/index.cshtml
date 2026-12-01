@@ -213,6 +213,33 @@
   @Html.AntiForgeryToken()
 
   <main class="main patient-detail-page" id="main-content">
+@if (User.IsInRole("Recepcionista") || User.IsInRole("Administrador"))
+{
+    <section class="card" aria-label="Acceso al portal">
+        <h2>Acceso al portal</h2>
+        @if (TempData["EstadoInvitacionPortal"] is string mensajePortal)
+        {
+            <p role="status">@mensajePortal</p>
+        }
+        @if (ViewData["PacienteTieneCuenta"] is true)
+        {
+            <p>Cuenta vinculada.</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.Correo))
+        {
+            <p>Pendiente de activación.</p>
+            <form method="post" action="/acceso-paciente/invitar/@Model.Id">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="volverFicha" value="true" />
+                <button type="submit" class="btn-secondary">Enviar o reenviar activación</button>
+            </form>
+        }
+        else
+        {
+            <p>Agrega un correo a la ficha para invitar al paciente.</p>
+        }
+    </section>
+}
 
     <header class="page-header">
       <div class="page-header-content">

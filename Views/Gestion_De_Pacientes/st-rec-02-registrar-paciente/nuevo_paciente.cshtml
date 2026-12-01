@@ -128,7 +128,7 @@
 
           <!-- Correo -->
           <div class="form-group">
-            <label class="form-label" for="correo" data-i18n="common.email">Correo electrónico</label>
+            <label class="form-label" for="correo">Correo electrónico (obligatorio para enviar activación)</label>
             <input type="email" id="correo" name="correo" class="form-input" placeholder="Ej. juan@correo.com"
                    data-i18n-ph="pacientes.form_correo_ph"
                    autocomplete="email" />
@@ -227,17 +227,21 @@
 
       <div class="form-actions">
         <a class="btn-secondary" id="cancelBtn1" href="/gestion-de-pacientes/st-rec-pacientes">Volver al listado</a>
-        <button type="submit" class="btn-primary" id="saveBtn" data-i18n="pacientes.save_patient">Guardar paciente</button>
+        <button type="submit" class="btn-secondary" id="saveOnlyBtn">Guardar solo ficha</button>
+        <button type="submit" class="btn-primary" id="saveBtn">Guardar y enviar activación</button>
       </div>
 
     </div>
   </form>
   <section class="form-card registration-result" id="registrationResult" hidden tabindex="-1" aria-labelledby="registrationTitle">
+    <p id="activationStatus" role="status"></p>
     <h2 id="registrationTitle">Ficha registrada</h2>
-    <p>Acceso al portal pendiente. El paciente puede crear su cuenta y completar Mi perfil para vincular la ficha.</p>
+    <p>Para volver a gestionar el acceso al portal, abre la ficha desde Gestión de Pacientes.</p>
     <div class="form-actions">
       <a class="btn-secondary" href="/gestion-de-pacientes/st-rec-pacientes">Volver al listado</a>
-      <a class="btn-secondary" id="registrationProfile">Ver ficha</a>
+      <a class="btn-secondary" href="/gestion-de-pacientes/st-rec-02-registrar-paciente">Registrar otro paciente</a>
+      <a class="btn-secondary" id="registrationProfile">Ver ficha y acceso al portal</a>
+      <button class="btn-secondary" type="button" id="retryActivation" hidden>Reenviar activación</button>
       @if (ViewData["PuedeAgendarPaciente"] is true)
       {
         <a class="btn-primary" id="registrationBook">Agendar cita</a>

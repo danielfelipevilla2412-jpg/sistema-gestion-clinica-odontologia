@@ -50,10 +50,21 @@
     @{ await Html.RenderPartialAsync("~/Views/shared/_LangSwitcher.cshtml"); }
 
     <!-- Enlace accesible de retorno a la página pública principal -->
-    <a href="/" class="back-link" aria-label="Volver al inicio" data-i18n-aria-label="common.back_to_home">
-        <span class="material-symbols-outlined back-arrow" aria-hidden="true">arrow_back</span>
-        <span data-i18n="common.back_to_home">Volver al inicio</span>
-    </a>
+    @{ var volverContrasena = ViewData["VolverContrasena"] as string; }
+    @if (volverContrasena is not null)
+    {
+        <a href="@volverContrasena" class="back-link" aria-label="Volver" data-password-back="true">
+            <span class="material-symbols-outlined back-arrow" aria-hidden="true">arrow_back</span>
+            <span>Volver</span>
+        </a>
+    }
+    else
+    {
+        <a href="/" class="back-link" aria-label="Volver al inicio" data-i18n-aria-label="common.back_to_home">
+            <span class="material-symbols-outlined back-arrow" aria-hidden="true">arrow_back</span>
+            <span data-i18n="common.back_to_home">Volver al inicio</span>
+        </a>
+    }
 
     <!-- Contenedor principal de la tarjeta de autenticación -->
     <main class="login-main @(ViewData["MainClass"] ?? "")" id="main-content">

@@ -1,4 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const origen = document.referrer ? new URL(document.referrer) : null;
+  if (origen?.origin === window.location.origin &&
+      origen.pathname !== '/' &&
+      !origen.pathname.toLowerCase().startsWith('/acceso-y-seguridad/')) {
+    document.querySelectorAll('[data-password-back]').forEach(link => {
+      link.href = origen.href;
+    });
+  }
+
   const form = document.getElementById('changePasswordForm');
   const currentInput = document.getElementById('contrasenaActual');
   const newPasswordInput = document.getElementById('nuevaContrasena');

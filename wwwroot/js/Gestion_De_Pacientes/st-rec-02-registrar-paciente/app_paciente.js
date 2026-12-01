@@ -136,8 +136,8 @@ const validateField = (input) => {
  * Valida los campos del formulario de registro
  * @returns {boolean} true si todos los campos son válidos
  */
-const validateRegistrationForm = () => {
-  const requiredFields = ['nombres', 'apellidos', 'tipoDoc', 'documento', 'fechaNacimiento'];
+const validateRegistrationForm = (enviarActivacion) => {
+  const requiredFields = ['nombres', 'apellidos', 'tipoDoc', 'documento', 'fechaNacimiento', 'telefono', 'correo'];
   let allValid = true;
 
   requiredFields.forEach(fieldId => {
@@ -146,6 +146,18 @@ const validateRegistrationForm = () => {
       allValid = false;
     }
   });
+
+  const correo = safeGetElement('correo');
+  if (enviarActivacion && !correo?.value.trim()) {
+    correo?.classList.add('error');
+    correo?.setAttribute('aria-invalid', 'true');
+    const errorCorreo = safeGetElement('error-correo');
+    if (errorCorreo) {
+      errorCorreo.textContent = 'Ingresa el correo para enviar la activación.';
+      errorCorreo.classList.add('visible');
+    }
+    allValid = false;
+  }
 
   const birthDate = safeGetElement('fechaNacimiento')?.value;
   const isMinor = birthDate && new Date(`${birthDate}T00:00:00`) > new Date(new Date().setFullYear(new Date().getFullYear() - 18));
@@ -293,7 +305,8 @@ const init = () => {
     patientForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      if (!validateRegistrationForm()) {
+      const enviarActivacion = e.submitter?.id !== 'saveOnlyBtn';
+      if (!validateRegistrationForm(enviarActivacion)) {
         showToast('Corrige los errores antes de guardar.', 'error');
         const firstError = document.querySelector('.form-input.error, .form-select.error');
         if (firstError) firstError.focus();
@@ -301,7 +314,9 @@ const init = () => {
       }
 
       const saveBtn = safeGetElement('saveBtn');
+      const saveOnlyBtn = safeGetElement('saveOnlyBtn');
       if (!saveBtn || saveBtn.disabled) return;
+      if (saveOnlyBtn) saveOnlyBtn.disabled = true;
 
       const originalContent = saveBtn.innerHTML;
 
@@ -312,6 +327,7 @@ const init = () => {
 
       try {
         const formData = new FormData(patientForm);
+        formData.set('enviarActivacion', String(enviarActivacion));
 
         const token = document.querySelector(
           'input[name="__RequestVerificationToken"]'
@@ -358,6 +374,35 @@ const init = () => {
         feedback.hidden = false;
         feedback.focus();
 
+        const status = safeGetElement('activationStatus');
+        const retry = safeGetElement('retryActivation');
+        const sendActivation = async () => {
+          retry.disabled = true;
+          status.textContent = 'Enviando invitación…';
+          try {
+            const invitation = await fetch(`/acceso-paciente/invitar/${result.idPaciente}`, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'X-CSRF-TOKEN': token }
+            });
+            const payload = await invitation.json();
+            status.textContent = payload.mensaje || 'La ficha está guardada. No se pudo enviar la invitación.';
+            retry.hidden = ['activa', 'sinCorreo', 'conflicto'].includes(payload.estado);
+          } catch {
+            status.textContent = 'La ficha está guardada. No se pudo confirmar el envío. Puedes reintentar.';
+            retry.hidden = false;
+          } finally {
+            retry.disabled = false;
+          }
+        };
+
+        if (enviarActivacion) {
+          retry.addEventListener('click', sendActivation);
+          await sendActivation();
+        } else {
+          status.textContent = 'Ficha guardada sin enviar invitación. Puedes gestionar el acceso desde la ficha.';
+        }
+
       } catch (error) {
         console.error('[SmileTrack][Paciente] Error al registrar:', error);
 
@@ -367,6 +412,7 @@ const init = () => {
         );
 
         saveBtn.disabled = false;
+        if (saveOnlyBtn) saveOnlyBtn.disabled = false;
         saveBtn.removeAttribute('aria-busy');
         saveBtn.innerHTML = originalContent;
       }

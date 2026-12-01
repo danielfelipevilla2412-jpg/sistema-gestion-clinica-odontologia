@@ -13,6 +13,11 @@
 }
 
 <main class="main" id="main-content">
+  <div id="pacientePerfilToken" hidden>@Html.AntiForgeryToken()</div>
+  @if (TempData["ContactoPacienteGuardado"] is string confirmacionContacto)
+  {
+    <p class="card" role="status">@confirmacionContacto</p>
+  }
 
   <!-- Cabecera de perfil: breadcrumb + identidad + acciones -->
   @{
@@ -62,6 +67,13 @@
       </button>
     </div>
   </header>
+  @if (ViewData["MostrarRecordatorioPerfil"] is true)
+  {
+    <section class="card" aria-labelledby="perfil-pendiente-titulo" style="margin-bottom: 16px; padding: 16px;">
+      <h2 id="perfil-pendiente-titulo">Completa tus datos de contacto</h2>
+      <p>Usa «Editar perfil» para agregar tu teléfono y ciudad. Así el equipo de SmileTrack podrá contactarte sobre tus citas.</p>
+    </section>
+  }
 
   <div data-perfil-paciente-header></div>
 
@@ -162,16 +174,14 @@
           <div class="form-group">
             <label class="form-label" for="tipoSangre" data-i18n="pac_profile.blood_type">Tipo de sangre</label>
             @{ var tiposSangre = new[] { "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-" }; }
-            <select class="form-input locked" id="tipoSangre" disabled>
+            <select class="form-input @(string.IsNullOrWhiteSpace(Model.GrupoSanguineo) ? "" : "locked")" id="tipoSangre" data-primer-registro="@(Model.IdPaciente > 0 && string.IsNullOrWhiteSpace(Model.GrupoSanguineo) ? "true" : "false")" disabled>
+              <option value="" selected="@(!tiposSangre.Contains(Model.GrupoSanguineo))">Sin especificar</option>
               @foreach (var tipo in tiposSangre)
               {
                 <option value="@tipo" selected="@(Model.GrupoSanguineo == tipo)">@tipo</option>
               }
             </select>
-            <span class="field-note">
-              <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-              <span data-i18n="pac_profile.not_editable">No editable</span>
-            </span>
+            <span class="field-note">@(string.IsNullOrWhiteSpace(Model.GrupoSanguineo) ? "Regístralo solo si conoces tu grupo sanguíneo. Se bloqueará después de guardarlo." : "Para corregir este dato, contacta con Recepción.")</span>
           </div>
           <div class="form-group">
             <label class="form-label" for="estadoCivil" data-i18n="pac_profile.marital_status">Estado civil</label>
@@ -201,23 +211,23 @@
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="email" data-i18n="common.email">Correo electrónico</label>
-            <input class="form-input" id="email" type="email" @Model.Correo disabled />
+            <input class="form-input" id="email" type="email" value="@Model.Correo" disabled />
           </div>
           <div class="form-group">
             <label class="form-label" for="telefono" data-i18n="common.phone">Teléfono</label>
-            <input class="form-input" id="telefono" type="tel" @Model.Telefono disabled />
+            <input class="form-input" id="telefono" type="tel" value="@Model.Telefono" disabled />
           </div>
           <div class="form-group">
             <label class="form-label" for="direccion" data-i18n="common.address">Dirección</label>
-            <input class="form-input" id="direccion" type="text" @Model.Direccion disabled />
+            <input class="form-input" id="direccion" type="text" value="@Model.Direccion" disabled />
           </div>
           <div class="form-group">
             <label class="form-label" for="ciudad" data-i18n="pac_profile.city">Ciudad</label>
-            <input class="form-input" id="ciudad" type="text" @Model.Ciudad disabled />
+            <input class="form-input" id="ciudad" type="text" value="@Model.Ciudad" disabled />
           </div>
           <div class="form-group">
             <label class="form-label" for="departamento" data-i18n="pac_profile.department">Departamento</label>
-            <input class="form-input" id="departamento" type="text" @Model.Departamento disabled />
+            <input class="form-input" id="departamento" type="text" value="@Model.Departamento" disabled />
           </div>
         </div>
       </div>
@@ -231,15 +241,15 @@
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="emergNombre" data-i18n="common.name">Nombre</label>
-            <input class="form-input" id="emergNombre" type="text" @Model.ContactoEmergencia disabled />
+            <input class="form-input" id="emergNombre" type="text" value="@Model.ContactoEmergencia" disabled />
           </div>
           <div class="form-group">
             <label class="form-label" for="emergParentesco" data-i18n="pac_profile.relationship">Parentesco</label>
-            <input class="form-input" id="emergParentesco" type="text" @Model.ParentescoEmergencia disabled />
+            <input class="form-input" id="emergParentesco" type="text" value="@Model.ParentescoEmergencia" disabled />
           </div>
           <div class="form-group">
             <label class="form-label" for="emergTelefono" data-i18n="common.phone">Teléfono</label>
-            <input class="form-input" id="emergTelefono" type="tel" @Model.TelefonoEmergencia disabled />
+            <input class="form-input" id="emergTelefono" type="tel" value="@Model.TelefonoEmergencia" disabled />
           </div>
         </div>
       </div>
