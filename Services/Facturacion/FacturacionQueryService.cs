@@ -21,12 +21,29 @@ public sealed class FacturacionQueryService : IFacturacionQueryService
         DateTime? hasta,
         int? idCita,
         int? idProfesional,
+        CancellationToken ct) =>
+        await ListarInternoAsync(buscar, estado, desde, hasta, idCita, idProfesional, null, ct);
+
+    public Task<IReadOnlyList<FacturaListItemDto>> ListarPorPacienteAsync(int idPaciente, CancellationToken ct) =>
+        ListarInternoAsync(null, null, null, null, null, null, idPaciente, ct);
+
+    private async Task<IReadOnlyList<FacturaListItemDto>> ListarInternoAsync(
+        string? buscar,
+        string? estado,
+        DateTime? desde,
+        DateTime? hasta,
+        int? idCita,
+        int? idProfesional,
+        int? idPaciente,
         CancellationToken ct)
     {
         var query = _db.Facturas
             .AsNoTracking()
             .Include(factura => factura.Paciente)
             .AsQueryable();
+
+        if (idPaciente.HasValue)
+            query = query.Where(factura => factura.IdPaciente == idPaciente.Value);
 
         if (!string.IsNullOrWhiteSpace(buscar))
         {
@@ -94,14 +111,25 @@ public sealed class FacturacionQueryService : IFacturacionQueryService
         return invoices;
     }
 
-    public async Task<FacturaDto?> ObtenerAsync(int id, CancellationToken ct)
+    public Task<FacturaDto?> ObtenerAsync(int id, CancellationToken ct) =>
+        ObtenerInternoAsync(id, null, ct);
+
+    public Task<FacturaDto?> ObtenerPorPacienteAsync(int id, int idPaciente, CancellationToken ct) =>
+        ObtenerInternoAsync(id, idPaciente, ct);
+
+    private async Task<FacturaDto?> ObtenerInternoAsync(int id, int? idPaciente, CancellationToken ct)
     {
-        var factura = await _db.Facturas
+        var query = _db.Facturas
             .AsNoTracking()
             .Include(item => item.Paciente)
             .Include(item => item.Detalles)
             .Include(item => item.Pagos)
-            .FirstOrDefaultAsync(item => item.IdFactura == id, ct);
+            .AsQueryable();
+
+        if (idPaciente.HasValue)
+            query = query.Where(item => item.IdPaciente == idPaciente.Value);
+
+        var factura = await query.FirstOrDefaultAsync(item => item.IdFactura == id, ct);
 
         return factura is null ? null : Map(factura);
     }
@@ -124,7 +152,8 @@ public sealed class FacturacionQueryService : IFacturacionQueryService
                 MetodoPago = pago.MetodoPago,
                 Referencia = pago.Referencia,
                 RegistradoPor = pago.RegistradoPor,
-                Observaciones = pago.Observaciones
+                Observaciones = pago.Observaciones,
+                Estado = pago.Estado
             })
             .ToListAsync(ct);
     }
@@ -167,7 +196,8 @@ public sealed class FacturacionQueryService : IFacturacionQueryService
             MetodoPago = pago.MetodoPago,
             Referencia = pago.Referencia,
             RegistradoPor = pago.RegistradoPor,
-            Observaciones = pago.Observaciones
+            Observaciones = pago.Observaciones,
+            Estado = pago.Estado
         }).ToList()
     };
 }

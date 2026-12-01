@@ -306,8 +306,8 @@ const renderServerSummaryStats = () => {
 
 // Navegación real de las acciones de la tabla:
 //  - Editar / Ver → vista de gestión de citas (st-rec-03) con la cita preseleccionada.
-//  - Facturar     → módulo de generación de factura (st-rec-04).
-const handleTableAction = (event) => {
+//  - Facturar     → crea la factura desde la cita atendida y abre sus pagos.
+const handleTableAction = async (event) => {
   const actionButton = event.target.closest('[data-action]');
   if (!actionButton) return;
 
@@ -315,7 +315,32 @@ const handleTableAction = (event) => {
   if (!appointmentId) return;
 
   if (actionButton.dataset.action === 'file-invoice') {
-    window.location.href = '/facturacion-y-pagos/st-rec-04-generar-factura';
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+    if (!token) {
+      window.ToastService?.error('No se pudo validar la solicitud. Recarga la página e inténtalo de nuevo.');
+      return;
+    }
+
+    actionButton.disabled = true;
+    try {
+      const response = await fetch(`/api/facturas/desde-cita/${encodeURIComponent(appointmentId)}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': token
+        }
+      });
+      const result = await response.json();
+      if (!response.ok || result?.success !== true || !result.data?.id) {
+        throw new Error(result?.message || 'No se pudo crear la factura desde la cita.');
+      }
+
+      window.location.href = `/facturacion-y-pagos/facturas/${encodeURIComponent(result.data.id)}/pagos`;
+    } catch (error) {
+      window.ToastService?.error(error instanceof Error ? error.message : 'Error de conexión al crear la factura.');
+      actionButton.disabled = false;
+    }
     return;
   }
 

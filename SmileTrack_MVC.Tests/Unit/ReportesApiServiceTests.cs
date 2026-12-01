@@ -25,8 +25,8 @@ public sealed class ReportesApiServiceTests
             new Cita { IdCita = 2, IdPaciente = 1, IdServicio = 1, FechaHora = new DateTime(2026, 1, 6, 10, 0, 0), Estado = "Cancelada" },
             new Cita { IdCita = 3, IdPaciente = 1, IdServicio = 1, FechaHora = new DateTime(2026, 1, 7, 10, 0, 0), Estado = "No asistio" });
         context.Facturas.AddRange(
-            new Factura { IdFactura = 1, IdPaciente = 1, FechaFactura = new DateTime(2026, 1, 5), Estado = "pagada", Total = 50000m },
-            new Factura { IdFactura = 2, IdPaciente = 1, FechaFactura = new DateTime(2026, 1, 6), Estado = "pendiente", Total = 30000m });
+            new Factura { IdFactura = 1, IdPaciente = 1, FechaFactura = new DateTime(2026, 1, 5), Estado = "pagada", Total = 50000m, MontoPagado = 50000m },
+            new Factura { IdFactura = 2, IdPaciente = 1, FechaFactura = new DateTime(2026, 1, 6), Estado = "parcial", Total = 30000m, MontoPagado = 10000m });
         await context.SaveChangesAsync();
 
         var resultado = await CrearServicio(context)
@@ -36,8 +36,8 @@ public sealed class ReportesApiServiceTests
         Assert.Equal(1, resultado.CitasAtendidas);
         Assert.Equal(1, resultado.CitasCanceladas);
         Assert.Equal(1, resultado.CitasNoAsistieron);
-        Assert.Equal(50000m, resultado.IngresosPagados);
-        Assert.Equal(30000m, resultado.IngresosPendientes);
+        Assert.Equal(60000m, resultado.IngresosPagados);
+        Assert.Equal(20000m, resultado.IngresosPendientes);
         Assert.Equal(2, resultado.TotalPacientes);
         Assert.Equal(1, resultado.PacientesNuevos);
         Assert.Equal(Math.Round(100d / 3, 2), resultado.TasaAsistencia);

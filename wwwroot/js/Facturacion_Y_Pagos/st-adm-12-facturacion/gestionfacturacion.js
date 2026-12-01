@@ -49,7 +49,13 @@ const showToast = (message, type = 'success') => {
 const fmtCurrency = (amount) => {
   if (typeof amount === 'string') return amount;
   const locale = window.I18N?.lang === 'en' ? 'en-US' : 'es-CO';
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'COP',
+    currencyDisplay: 'code',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(amount);
 };
 
 const fmtDate = (iso) => {
@@ -341,8 +347,10 @@ const openDrawer = (id) => {
   const drawer = safeGetElement('drawerOverlay');
   const statusLabel = safeGetElement('drawerStatus');
   const subtotalEl = safeGetElement('drawerSubtotal');
-  const taxEl = safeGetElement('drawerTax');
+  const discountEl = safeGetElement('drawerDiscount');
   const totalEl = safeGetElement('drawerTotal');
+  const paidEl = safeGetElement('drawerPaid');
+  const pendingEl = safeGetElement('drawerPending');
   
   if (!drawer || !statusLabel) return;
   
@@ -353,13 +361,11 @@ const openDrawer = (id) => {
   const statusDot = drawer.querySelector('.status-dot');
   if (statusDot) statusDot.className = `status-dot ${status.class}`;
   
-  // Calcular subtotal e IVA
-  const subtotal = invoice.total - (invoice.total * 0.19);
-  const tax = invoice.total - subtotal;
-  
-  if (subtotalEl) subtotalEl.textContent = fmtCurrency(subtotal);
-  if (taxEl) taxEl.textContent = fmtCurrency(tax);
+  if (subtotalEl) subtotalEl.textContent = fmtCurrency(invoice.subtotal ?? invoice.total);
+  if (discountEl) discountEl.textContent = fmtCurrency(invoice.discount || 0);
   if (totalEl) totalEl.textContent = fmtCurrency(invoice.total);
+  if (paidEl) paidEl.textContent = fmtCurrency(invoice.paid || 0);
+  if (pendingEl) pendingEl.textContent = fmtCurrency(invoice.pending || 0);
   
   // Mostrar drawer
   drawer.dataset.invoiceId = String(id);
@@ -431,8 +437,12 @@ const showInvoiceDetails = async (id) => {
     data.pagos.forEach((payment) => {
       const item = document.createElement('li');
       const locale = window.I18N?.lang === 'en' ? 'en-US' : 'es-CO';
-      const date = new Date(payment.fechaUtc).toLocaleString(locale);
-      item.textContent = `${date} · ${fmtCurrency(payment.monto)} · ${payment.metodoPago} · ${payment.estado} · ${payment.referencia}`;
+      const timestamp = payment.fechaPago || payment.fechaUtc;
+      const parsedDate = timestamp ? new Date(timestamp) : null;
+      const date = parsedDate && !Number.isNaN(parsedDate.getTime())
+        ? parsedDate.toLocaleString(locale)
+        : '—';
+      item.textContent = `${date} · ${fmtCurrency(payment.monto)} · ${payment.metodoPago || '—'} · ${payment.estado || '—'} · ${payment.referencia || '—'}`;
       historyList.appendChild(item);
     });
   } catch {
@@ -497,7 +507,7 @@ const registerPayment = async (id) => {
     pending: result.data.pendiente,
     status: result.data.estado,
     history: (result.data.pagos || []).map(payment => ({
-      date: String(payment.fechaUtc).slice(0, 10),
+      date: String(payment.fechaPago || payment.fechaUtc || '').slice(0, 10),
       type: 'pago'
     }))
   });

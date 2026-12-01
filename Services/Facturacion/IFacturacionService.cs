@@ -6,7 +6,9 @@ namespace SmileTrack_MVC.Services.Facturacion;
 public interface IFacturacionService
 {
     Task<IReadOnlyList<FacturaListItemDto>> ListarAsync(string? buscar, string? estado, DateTime? desde, DateTime? hasta, CancellationToken ct);
+    Task<IReadOnlyList<FacturaListItemDto>> ListarPorPacienteAsync(int idPaciente, CancellationToken ct);
     Task<FacturaDto?> ObtenerAsync(int id, CancellationToken ct);
+    Task<FacturaDto?> ObtenerPorPacienteAsync(int id, int idPaciente, CancellationToken ct);
     Task<FacturaDto> CrearAsync(CrearFacturaRequest request, int idUsuario, CancellationToken ct);
     Task<FacturaDto> CrearDesdeCitaAsync(int idCita, int idUsuario, CancellationToken ct);
     Task<FacturaDto> CrearConPagoAsync(CrearFacturaConPagoRequest request, int idUsuario, CancellationToken ct);

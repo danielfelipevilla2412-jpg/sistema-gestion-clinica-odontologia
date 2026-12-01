@@ -73,9 +73,20 @@ public sealed class FacturacionPagosControllerTests
             NumeroFactura = "FAC-2026-00001",
             IdPaciente = 1,
             FechaFactura = DateTime.Today,
+            Subtotal = 100000m,
             Total = 100000m,
             MontoPagado = 20000m,
-            Estado = "parcial"
+            Estado = "parcial",
+            Detalles =
+            [
+                new DetalleFactura
+                {
+                    Descripcion = "Consulta",
+                    Cantidad = 1,
+                    PrecioUnitario = 100000m,
+                    SubtotalLinea = 100000m
+                }
+            ]
         });
         db.Servicios.Add(new Servicio { IdServicio = 1, Nombre = "Consulta", Precio = 100000m, Estado = "activo" });
         await db.SaveChangesAsync();
@@ -90,6 +101,9 @@ public sealed class FacturacionPagosControllerTests
         var json = Assert.IsType<string>(view.ViewData["FacturasJson"]);
         Assert.Contains("FAC-2026-00001", json);
         Assert.Contains("Ana Prueba", json);
+        Assert.Contains("\"service\":\"Consulta\"", json);
+        Assert.Contains("\"subtotal\":100000", json);
+        Assert.Contains("\"pending\":80000", json);
     }
 
     [Fact]

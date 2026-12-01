@@ -193,7 +193,10 @@ public sealed class FacturacionApiController : ControllerBase
         var facturasVencidas = await _db.Facturas
             .AsNoTracking()
             .Include(f => f.Paciente)
-            .Where(f => f.Estado == "pendiente" && f.FechaFactura < fechaLimite)
+            .Where(f =>
+                (f.Estado == "pendiente" || f.Estado == "parcial")
+                && f.Total > f.MontoPagado
+                && f.FechaFactura < fechaLimite)
             .OrderBy(f => f.IdPaciente)
             .ThenBy(f => f.FechaFactura)
             .ToListAsync(ct);

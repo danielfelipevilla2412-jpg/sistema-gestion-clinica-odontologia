@@ -235,7 +235,7 @@ public sealed class CitasDashboardService : ICitasDashboardService
                 var presentation = estado switch
                 {
                     "atendida" or "completada" or "realizada" =>
-                        (status: "Atendida", css: "status-atendida", actions: new[] { "eye" }),
+                        (status: "Atendida", css: "status-atendida", actions: new[] { "eye", "file-invoice" }),
                     "en_consulta" or "en_proceso" =>
                         (status: "En consulta", css: "status-consulta", actions: new[] { "pencil" }),
                     "confirmada" =>
@@ -247,9 +247,9 @@ public sealed class CitasDashboardService : ICitasDashboardService
                     "no_asistio" or "no_asistida" =>
                         (status: "No asistió", css: "status-no-asistio", actions: new[] { "eye" }),
                     "programada" or "agendada" =>
-                        (status: "Programada", css: "status-programada", actions: new[] { "pencil", "file-invoice" }),
+                        (status: "Programada", css: "status-programada", actions: new[] { "pencil" }),
                     _ =>
-                        (status: "Pendiente", css: "status-pendiente", actions: new[] { "pencil", "file-invoice" })
+                        (status: "Pendiente", css: "status-pendiente", actions: new[] { "pencil" })
                 };
 
                 return new CitaDashboardRecepcionViewModelItem
@@ -273,11 +273,15 @@ public sealed class CitasDashboardService : ICitasDashboardService
             int pendientes = citasHoy.Count(c => EstadoCitaHelper.Normalize(c.Estado) == "programada");
             decimal facturasPendientes = await _context.Facturas
                 .AsNoTracking()
-                .Where(f => f.Estado == "pendiente" || f.Estado == "parcial")
-                .SumAsync(f => f.Total, cancellationToken);
+                .Where(f => (f.Estado == "pendiente" || f.Estado == "parcial") && f.Total > f.MontoPagado)
+                .SumAsync(f => f.Total - f.MontoPagado, cancellationToken);
             int facturasVencidas = await _context.Facturas
                 .AsNoTracking()
-                .CountAsync(f => f.Estado == "pendiente" && f.FechaFactura < inicioDia.AddDays(-15), cancellationToken);
+                .CountAsync(
+                    f => (f.Estado == "pendiente" || f.Estado == "parcial")
+                        && f.Total > f.MontoPagado
+                        && f.FechaFactura < inicioDia.AddDays(-15),
+                    cancellationToken);
 
             var proximas = citasHoy
                 .Where(c =>
@@ -306,9 +310,7 @@ public sealed class CitasDashboardService : ICitasDashboardService
                     CitasHoy = citasHoy.Count,
                     Confirmadas = confirmadas,
                     Pendientes = pendientes,
-                    FacturasPendientes = facturasPendientes >= 1000
-                        ? $"${facturasPendientes / 1000:0.#}k"
-                        : $"${facturasPendientes:0}"
+                    FacturasPendientes = $"$ {facturasPendientes.ToString("N0", cultura)} COP"
                 },
                 Alertas = new DashboardRecepcionAlertasViewModel
                 {
@@ -660,7 +662,8 @@ public sealed class CitasDashboardService : ICitasDashboardService
         int facturasVencidas =
             await _context.Facturas.CountAsync(
                 f =>
-                    f.Estado == "pendiente" &&
+                    (f.Estado == "pendiente" || f.Estado == "parcial") &&
+                    f.Total > f.MontoPagado &&
                     f.FechaFactura <
                         hoy.AddDays(-15),
                 ct);

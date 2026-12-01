@@ -124,7 +124,7 @@ public sealed class FacturacionApiControllerTests
                 FechaFactura = ColombiaClock.Today.AddDays(-16),
                 Total = 100000m,
                 MontoPagado = 25000m,
-                Estado = "pendiente"
+                Estado = "parcial"
             },
             new Factura
             {
@@ -177,6 +177,7 @@ public sealed class FacturacionApiControllerTests
         Assert.Equal(
             new[] { "FAC-002", "FAC-001" },
             emailService.UltimasFacturas.Select(f => f.NumeroFactura).ToArray());
+        Assert.Equal(75000m, emailService.UltimasFacturas.Single(f => f.NumeroFactura == "FAC-001").SaldoPendiente);
         Assert.Equal(5, await db.Facturas.CountAsync());
     }
 
@@ -297,7 +298,9 @@ public sealed class FacturacionApiControllerTests
         var created = Assert.IsType<CreatedAtActionResult>(result);
         Assert.Equal(201, created.StatusCode);
         Assert.True((bool)created.Value!.GetType().GetProperty("success")!.GetValue(created.Value)!);
-        Assert.Equal(1, await db.Facturas.CountAsync());
+        var factura = await db.Facturas.Include(f => f.Detalles).SingleAsync();
+        Assert.Equal(1, factura.IdCita);
+        Assert.Equal("Consulta", Assert.Single(factura.Detalles).Descripcion);
     }
 
     [Fact]

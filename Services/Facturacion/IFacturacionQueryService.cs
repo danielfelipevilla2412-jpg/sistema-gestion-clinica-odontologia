@@ -13,7 +13,11 @@ public interface IFacturacionQueryService
         int? idProfesional,
         CancellationToken ct);
 
+    Task<IReadOnlyList<FacturaListItemDto>> ListarPorPacienteAsync(int idPaciente, CancellationToken ct);
+
     Task<FacturaDto?> ObtenerAsync(int id, CancellationToken ct);
+
+    Task<FacturaDto?> ObtenerPorPacienteAsync(int id, int idPaciente, CancellationToken ct);
 
     Task<IReadOnlyList<PagoDto>?> ListarPagosAsync(int id, CancellationToken ct);
 }

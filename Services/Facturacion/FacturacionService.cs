@@ -40,18 +40,24 @@ public sealed class FacturacionService : IFacturacionService
         CancellationToken ct) =>
         _queries.ListarAsync(buscar, estado, desde, hasta, idCita, idProfesional, ct);
 
+    public Task<IReadOnlyList<FacturaListItemDto>> ListarPorPacienteAsync(int idPaciente, CancellationToken ct) =>
+        _queries.ListarPorPacienteAsync(idPaciente, ct);
+
     public Task<FacturaDto?> ObtenerAsync(int id, CancellationToken ct) =>
         _queries.ObtenerAsync(id, ct);
+
+    public Task<FacturaDto?> ObtenerPorPacienteAsync(int id, int idPaciente, CancellationToken ct) =>
+        _queries.ObtenerPorPacienteAsync(id, idPaciente, ct);
 
     public async Task<FacturaDto> CrearDesdeCitaAsync(int idCita, int idUsuario, CancellationToken ct)
     {
         var cita = await _db.Citas
             .Include(x => x.Servicio)
+            .Include(x => x.EstadoCita)
             .FirstOrDefaultAsync(x => x.IdCita == idCita, ct)
             ?? throw new InvalidOperationException("No se encontró la cita indicada.");
 
-        if (!string.Equals(cita.Estado, "atendida", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(cita.Estado, "completada", StringComparison.OrdinalIgnoreCase))
+        if (EstadoCitaHelper.Normalize(cita.EstadoCita?.NombreEstado ?? cita.Estado) != "atendida")
             throw new InvalidOperationException("Solo se pueden facturar citas atendidas o completadas.");
 
         if (cita.Servicio is null || !cita.IdServicio.HasValue)
@@ -89,6 +95,13 @@ public sealed class FacturacionService : IFacturacionService
         };
 
         _db.Facturas.Add(factura);
+        AgregarNotificacion(
+            factura.IdPaciente,
+            factura.IdCita,
+            "Factura creada",
+            $"Se creó la factura {factura.NumeroFactura} por {FormatoMonto(factura.Total)}.");
+        await _db.SaveChangesAsync(ct);
+        AgregarAuditoria(idUsuario, factura.IdFactura, "INSERT", null, $"Factura {factura.NumeroFactura} creada desde la cita {idCita}.");
         await _db.SaveChangesAsync(ct);
         return (await ObtenerAsync(factura.IdFactura, ct))!;
     }
@@ -105,7 +118,7 @@ public sealed class FacturacionService : IFacturacionService
         var total = detalles.Sum(x => x.SubtotalLinea);
         var f = new Factura { NumeroFactura = await NuevoNumeroAsync(ct), FechaFactura = ColombiaClock.Now, Subtotal = subtotal, Descuento = descuento, Total = total, Estado = "pendiente", IdPaciente = request.IdPaciente, IdCita = request.IdCita, IdProfesional = request.IdProfesional, Notas = Clean(request.Notas), GeneradaPor = idUsuario, MontoPagado = 0, Detalles = detalles };
         _db.Facturas.Add(f);
-        AgregarNotificacion(f.IdPaciente, f.IdCita, "Factura creada", $"Se creó la factura {f.NumeroFactura} por {f.Total:C}.");
+        AgregarNotificacion(f.IdPaciente, f.IdCita, "Factura creada", $"Se creó la factura {f.NumeroFactura} por {FormatoMonto(f.Total)}.");
         await _db.SaveChangesAsync(ct);
         AgregarAuditoria(idUsuario, f.IdFactura, "INSERT", null, $"Factura {f.NumeroFactura} creada.");
         await _db.SaveChangesAsync(ct);
@@ -186,7 +199,7 @@ public sealed class FacturacionService : IFacturacionService
             });
 
             _db.Facturas.Add(invoice);
-            AgregarNotificacion(invoice.IdPaciente, invoice.IdCita, "Pago registrado", $"Se registró un pago de {request.MontoPagado:C} para la factura {invoice.NumeroFactura}.");
+            AgregarNotificacion(invoice.IdPaciente, invoice.IdCita, "Pago registrado", $"Se registró un pago de {FormatoMonto(request.MontoPagado)} para la factura {invoice.NumeroFactura}.");
             await _db.SaveChangesAsync(ct);
             AgregarAuditoria(idUsuario, invoice.IdFactura, "INSERT", null, $"Factura {invoice.NumeroFactura} y pago inicial creados.");
             await _db.SaveChangesAsync(ct);
@@ -286,7 +299,18 @@ public sealed class FacturacionService : IFacturacionService
                 f.Estado = (f.SaldoPendiente == 0 ? EstadoFactura.Pagada : EstadoFactura.Parcial)
                     .ToString().ToLowerInvariant();
             }
-            AgregarAuditoria(idUsuario, f.IdFactura, "UPDATE", null, $"Pago de {request.MontoPagado:C} registrado con estado {estadoPago} para la factura {f.NumeroFactura}.");
+            string tituloNotificacion = estadoPago switch
+            {
+                "aprobado" => "Abono registrado",
+                "pendiente" => "Abono pendiente de verificación",
+                _ => "Pago rechazado"
+            };
+            AgregarNotificacion(
+                f.IdPaciente,
+                f.IdCita,
+                tituloNotificacion,
+                $"El pago de {FormatoMonto(request.MontoPagado)} para la factura {f.NumeroFactura} quedó {estadoPago}.");
+            AgregarAuditoria(idUsuario, f.IdFactura, "UPDATE", null, $"Pago de {FormatoMonto(request.MontoPagado)} registrado con estado {estadoPago} para la factura {f.NumeroFactura}.");
             await _db.SaveChangesAsync(ct);
             return id;
         }, ct);
@@ -320,6 +344,14 @@ public sealed class FacturacionService : IFacturacionService
             }
 
             pago.Estado = estado;
+            string tituloNotificacion = resultado == EstadoPago.Aprobado
+                ? "Abono confirmado"
+                : "Pago rechazado";
+            AgregarNotificacion(
+                factura.IdPaciente,
+                factura.IdCita,
+                tituloNotificacion,
+                $"El pago de {FormatoMonto(pago.Monto)} para la factura {factura.NumeroFactura} quedó {estado}.");
             AgregarAuditoria(usuario, id, "UPDATE", "pendiente", $"Pago {pago.Referencia} resuelto como {estado}.");
             await _db.SaveChangesAsync(ct);
             return true;
@@ -371,13 +403,13 @@ public sealed class FacturacionService : IFacturacionService
     private static void ValidarDetalles(IEnumerable<FacturaDetalleRequest> d) { if (!d.Any() || d.Any(x => x.Cantidad <= 0 || x.PrecioUnitario < 0 || x.Descuento < 0 || x.Descuento > x.PrecioUnitario || string.IsNullOrWhiteSpace(x.Descripcion))) throw new InvalidOperationException("La factura debe tener ítems válidos y descuentos no superiores al precio unitario."); }
     private static string? Clean(string? x) => string.IsNullOrWhiteSpace(x) ? null : x.Trim();
     private static string FormatoMonto(decimal monto) =>
-        monto.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("es-CO"));
+        $"{monto.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-CO"))} COP";
     private void AgregarNotificacion(int idPaciente, int? idCita, string titulo, string contenido)
         => _db.Notificaciones.Add(new Notificacion
         {
             IdPaciente = idPaciente,
             IdCita = idCita,
-            Tipo = "mensaje",
+            Tipo = "factura",
             Titulo = titulo,
             Contenido = contenido,
             Canal = "interno",

@@ -25,6 +25,7 @@
         "Inicio" => "nav.group_inicio",
         "Mis citas" => "pac_miscitas.title",
         "Mi historial" => "nav.group_historia_clinica",
+        "Facturación" => "nav.group_facturacion_pagos",
         "PQR" => "nav.group_gestion_pqr",
         "Mi perfil" => "profile.title",
         _ => "common.info"
@@ -36,6 +37,7 @@
         "Mis citas" => "pac_miscitas.title",
         "Notificaciones" => "common.notifications",
         "Mi historial" => "historia.title",
+        "Facturación y Pagos" => "common_nav_facturacion_pagos",
         "Nueva Solicitud" => "pqr.new",
         "Mi perfil" => "profile.title",
         "Cambiar Contraseña" => "common.password",
@@ -67,6 +69,14 @@
             Items = new[]
             {
                 new { Label = "Mi historial", Href = "/historia-clinica/st-pac-02-historial", Icon = "📋" }
+            }
+        },
+        new
+        {
+            Title = "Facturación",
+            Items = new[]
+            {
+                new { Label = "Facturación y Pagos", Href = "/facturacion-y-pagos/st-pac-05-facturacion", Icon = "🧾" }
             }
         },
         new

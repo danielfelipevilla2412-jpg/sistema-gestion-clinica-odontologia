@@ -135,7 +135,7 @@ Reglas aplicadas:
 - Debe tener servicio asignado.
 - No debe existir otra factura activa para la cita.
 - El precio del servicio se guarda como valor histórico en el detalle.
-- La respuesta `409 Conflict` se utiliza cuando ya existe una factura activa.
+- Si ya existe una factura activa, la API responde `400 Bad Request` con el motivo; no crea una segunda factura.
 
 ### Crear factura manual
 
@@ -376,3 +376,34 @@ Quedan como mejoras posteriores:
 6. Consultar el estado desde la pantalla de facturación.
 7. Revisar la notificación del paciente.
 8. Consultar las comisiones del profesional.
+
+## 14. Portal de facturación del paciente
+
+El paciente autenticado puede consultar sus propias facturas desde:
+
+```text
+/facturacion-y-pagos/st-pac-05-facturacion
+```
+
+El detalle incluye conceptos, pagos, estado y saldo. Las consultas filtran por la ficha vinculada al `NameIdentifier`; el identificador de paciente no se acepta desde la URL. El PDF conserva su comprobación de propiedad. El paciente puede descargar el comprobante cuando haya pagos registrados; los pagos siguen gestionándose por recepción.
+
+## 15. Recordatorios por correo
+
+La acción manual de recordatorios incluye facturas `pendiente` o `parcial` con saldo mayor que cero y más de 15 días de antigüedad. Agrupa las facturas por paciente y envía un correo con el saldo pendiente en COP. Se ejecuta desde la vista de recordatorios y no hay un envío programado automáticamente.
+
+Configura el entorno del proceso que ejecuta SmileTrack con estas variables; no guardes contraseñas en el repositorio:
+
+```text
+Smtp__Host
+Smtp__Port
+Smtp__Username
+Smtp__Password
+Smtp__EnableSsl
+Smtp__RecipientOverride
+```
+
+En producción, deja `Smtp__RecipientOverride` vacío para enviar al correo del paciente; si tiene un valor, los recordatorios se desvían a ese destinatario. Configura los secretos en el administrador de secretos del equipo o del despliegue. La aplicación no puede leer ni copiar la configuración privada de otro computador.
+
+## 16. Moneda y simulación de pagos
+
+Los importes visibles de facturación se presentan como COP. El pago en línea continúa siendo una simulación académica: no se conecta a un proveedor ni realiza cargos reales. Solo un resultado aprobado actualiza el saldo; los resultados rechazado y pendiente se conservan en el historial sin modificar lo pagado.

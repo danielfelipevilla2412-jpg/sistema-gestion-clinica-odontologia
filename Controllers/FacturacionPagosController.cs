@@ -26,7 +26,9 @@
         public async Task<IActionResult> Stadm12Facturacion()
         {
             var facturasDb = await _context.Facturas
+                .AsNoTracking()
                 .Include(f => f.Paciente)
+                .Include(f => f.Detalles)
                 .Include(f => f.Pagos)
                 .OrderByDescending(f => f.FechaFactura)
                 .ToListAsync();
@@ -44,10 +46,14 @@
                 patient = f.Paciente != null ? $"{f.Paciente.Nombres} {f.Paciente.Apellidos}" : "Paciente",
                 doc = f.Paciente != null ? f.Paciente.Documento : "N/A",
                 date = f.FechaFactura.ToString("yyyy-MM-dd"),
+                subtotal = f.Subtotal,
+                discount = f.Descuento,
                 total = f.Total,
                 paid = f.MontoPagado,
+                pending = f.SaldoPendiente,
                 fechaPago = f.FechaPago,
                 status = f.Estado,
+                service = string.Join(", ", f.Detalles.Select(d => d.Descripcion)),
                 avatar = f.Paciente != null ? $"{f.Paciente.Nombres.FirstOrDefault()}{f.Paciente.Apellidos.FirstOrDefault()}".ToUpper() : "PA",
                 color = colores[idx % colores.Length],
                 history = f.Pagos.Select(p => new { date = p.FechaUtc.ToString("yyyy-MM-dd"), type = "pago" }).ToList()

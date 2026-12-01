@@ -214,12 +214,20 @@
             <strong id="drawerSubtotal">$0</strong>
           </div>
           <div class="summary-row">
-            <span data-i18n="billing.tax_19">IVA (19%):</span>
-            <strong id="drawerTax">$0</strong>
+            <span>Descuento:</span>
+            <strong id="drawerDiscount">$0</strong>
           </div>
           <div class="summary-row summary-total">
             <span data-i18n="facturacion.total">Total:</span>
             <strong id="drawerTotal">$0</strong>
+          </div>
+          <div class="summary-row">
+            <span data-i18n="billing.paid_amount">Abonado:</span>
+            <strong id="drawerPaid">$0</strong>
+          </div>
+          <div class="summary-row">
+            <span data-i18n="billing.pending_amount">Pendiente:</span>
+            <strong id="drawerPending">$0</strong>
           </div>
         </div>
       </div>
@@ -356,7 +364,7 @@
                 {
                   foreach (var s in listaServicios)
                   {
-                    <option value="@s.Nombre" data-id="@s.IdServicio" data-price="@s.Precio">@s.Nombre - $@s.Precio.ToString("N0")</option>
+                    <option value="@s.Nombre" data-id="@s.IdServicio" data-price="@s.Precio">@s.Nombre - $@s.Precio.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-CO")) COP</option>
                   }
                 }
                 else

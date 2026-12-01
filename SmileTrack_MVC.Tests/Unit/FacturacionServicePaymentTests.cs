@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,7 @@ public sealed class FacturacionServicePaymentTests
         Assert.Equal("efectivo", payment.MetodoPago);
         Assert.Equal(1, await db.Facturas.CountAsync());
         Assert.Equal(1, await db.Pagos.CountAsync());
-        Assert.Equal("mensaje", (await db.Notificaciones.SingleAsync()).Tipo);
+        Assert.Equal("factura", (await db.Notificaciones.SingleAsync()).Tipo);
         Assert.Equal("INSERT", (await db.Auditorias.SingleAsync()).Accion);
     }
 
@@ -178,6 +179,50 @@ public sealed class FacturacionServicePaymentTests
         Assert.Contains("25.000", error.Message);
         Assert.Contains("20.000", error.Message);
         Assert.Empty(await db.Pagos.ToListAsync());
+    }
+
+    [Fact]
+    public async Task PagoSimulado_SoloAprobadoActualizaSaldo()
+    {
+        await using var db = CreateDb();
+        var invoice = await CreateInvoiceAsync(db, "FAC-2026-00024", 100000m, 0m, "pendiente");
+        var payments = new PagoService(new FacturacionService(db));
+
+        var rejected = await payments.RegistrarAsync(
+            invoice.IdFactura,
+            7,
+            Guid.NewGuid(),
+            new RegistroPago { Metodo = MetodoPago.Simulacion, Monto = "20000", Resultado = EstadoPago.Rechazado },
+            true,
+            CancellationToken.None);
+        Assert.NotNull(rejected);
+        Assert.Equal(0m, rejected.MontoPagado);
+        Assert.Equal(100000m, rejected.Pendiente);
+
+        var pending = await payments.RegistrarAsync(
+            invoice.IdFactura,
+            7,
+            Guid.NewGuid(),
+            new RegistroPago { Metodo = MetodoPago.Simulacion, Monto = "20000", Resultado = EstadoPago.Pendiente },
+            true,
+            CancellationToken.None);
+        Assert.NotNull(pending);
+        Assert.Equal(0m, pending.MontoPagado);
+        Assert.Equal(100000m, pending.Pendiente);
+
+        var approved = await payments.RegistrarAsync(
+            invoice.IdFactura,
+            7,
+            Guid.NewGuid(),
+            new RegistroPago { Metodo = MetodoPago.Simulacion, Monto = "20000", Resultado = EstadoPago.Aprobado },
+            true,
+            CancellationToken.None);
+        Assert.NotNull(approved);
+        Assert.Equal(20000m, approved.MontoPagado);
+        Assert.Equal(80000m, approved.Pendiente);
+        Assert.Equal(
+            new[] { "aprobado", "pendiente", "rechazado" },
+            approved.Pagos.OrderBy(pago => pago.Estado).Select(pago => pago.Estado).ToArray());
     }
 
     [Fact]

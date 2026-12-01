@@ -233,8 +233,18 @@ public sealed class CitasDashboardServiceTests
             {
                 IdPaciente = paciente.IdPaciente,
                 NumeroFactura = "FAC-PARCIAL",
-                FechaFactura = hoy,
+                FechaFactura = hoy.AddDays(-20),
                 Total = 750m,
+                MontoPagado = 250m,
+                Estado = "parcial"
+            },
+            new Factura
+            {
+                IdPaciente = paciente.IdPaciente,
+                NumeroFactura = "FAC-SIN-SALDO",
+                FechaFactura = hoy.AddDays(-20),
+                Total = 500m,
+                MontoPagado = 500m,
                 Estado = "parcial"
             },
             new Factura
@@ -257,10 +267,9 @@ public sealed class CitasDashboardServiceTests
         Assert.Equal(3, dashboard.Stats.CitasHoy);
         Assert.Equal(0, dashboard.Stats.Confirmadas);
         Assert.Equal(1, dashboard.Stats.Pendientes);
-        Assert.StartsWith("$1", dashboard.Stats.FacturasPendientes);
-        Assert.EndsWith("k", dashboard.Stats.FacturasPendientes);
+        Assert.Equal("$ 1.000 COP", dashboard.Stats.FacturasPendientes);
         Assert.Equal(1, dashboard.Alertas.SinConfirmar);
-        Assert.Equal(1, dashboard.Alertas.FacturasVencidas);
+        Assert.Equal(2, dashboard.Alertas.FacturasVencidas);
         Assert.Equal(3, dashboard.Appointments.Count);
         Assert.Contains(dashboard.Appointments, cita =>
             cita.Status == "En consulta" &&
@@ -273,6 +282,51 @@ public sealed class CitasDashboardServiceTests
         Assert.True(json.RootElement.TryGetProperty("stats", out _));
         Assert.True(json.RootElement.TryGetProperty("alertas", out _));
         Assert.True(json.RootElement.TryGetProperty("proximasCitas", out _));
+    }
+
+    [Fact]
+    public async Task ObtenerDashboardRecepcionAsync_SoloExponeFacturarParaCitasAtendidas()
+    {
+        await using var db = CrearDb();
+        var paciente = new Paciente
+        {
+            IdPaciente = 1,
+            TipoDocumento = "CC",
+            Documento = "1001",
+            Nombres = "Ana",
+            Apellidos = "Prueba",
+            FechaNacimiento = new DateTime(1990, 1, 1),
+            Estado = "activo"
+        };
+        db.Pacientes.Add(paciente);
+        db.Citas.AddRange(
+            new Cita
+            {
+                IdCita = 1,
+                IdPaciente = paciente.IdPaciente,
+                FechaHora = ColombiaClock.Today.AddHours(9),
+                Estado = "realizada"
+            },
+            new Cita
+            {
+                IdCita = 2,
+                IdPaciente = paciente.IdPaciente,
+                FechaHora = ColombiaClock.Today.AddHours(10),
+                Estado = "programada"
+            });
+        await db.SaveChangesAsync();
+
+        var service = new CitasDashboardService(
+            db,
+            new CitaService(db, NullLogger<CitaService>.Instance),
+            NullLogger<CitasDashboardService>.Instance);
+
+        var dashboard = await service.ObtenerDashboardRecepcionAsync(ColombiaClock.Today);
+
+        var atendida = Assert.Single(dashboard.Appointments, cita => cita.Id == 1);
+        Assert.Contains("file-invoice", atendida.Actions);
+        var programada = Assert.Single(dashboard.Appointments, cita => cita.Id == 2);
+        Assert.DoesNotContain("file-invoice", programada.Actions);
     }
 
     private static Cita CrearCita(

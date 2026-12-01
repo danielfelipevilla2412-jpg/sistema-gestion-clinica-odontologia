@@ -21,8 +21,13 @@ public sealed class ReportesApiService(AppDbContext context, ILogger<ReportesApi
         int atendidas = await citas.CountAsync(c => c.Estado == "Atendida" || c.Estado == "Completada", ct);
         int canceladas = await citas.CountAsync(c => c.Estado == "Cancelada", ct);
         int noAsistieron = await citas.CountAsync(c => c.Estado == "No asistio" || c.Estado == "No Asistió", ct);
-        decimal pagados = await _context.Facturas.AsNoTracking().Where(f => f.FechaFactura >= start && f.FechaFactura < endExclusive && f.Estado == "pagada").SumAsync(f => (decimal?)f.Total, ct) ?? 0m;
-        decimal pendientes = await _context.Facturas.AsNoTracking().Where(f => f.FechaFactura >= start && f.FechaFactura < endExclusive && f.Estado != "pagada" && f.Estado != "anulada").SumAsync(f => (decimal?)f.Total, ct) ?? 0m;
+        var facturasDelPeriodo = _context.Facturas
+            .AsNoTracking()
+            .Where(f => f.FechaFactura >= start && f.FechaFactura < endExclusive && f.Estado != "anulada");
+        decimal pagados = await facturasDelPeriodo.SumAsync(f => (decimal?)f.MontoPagado, ct) ?? 0m;
+        decimal pendientes = await facturasDelPeriodo
+            .Where(f => (f.Estado == "pendiente" || f.Estado == "parcial") && f.Total > f.MontoPagado)
+            .SumAsync(f => (decimal?)(f.Total - f.MontoPagado), ct) ?? 0m;
         int nuevos = await _context.Pacientes.AsNoTracking().CountAsync(p => p.FechaRegistro >= start && p.FechaRegistro < endExclusive, ct);
         int totalPacientes = await _context.Pacientes.AsNoTracking().CountAsync(ct);
 

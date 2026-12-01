@@ -1,4 +1,5 @@
 @using SmileTrack_MVC.Models.Api.Facturacion
+@using System.Globalization
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @model RegistroPago
 @{
@@ -6,6 +7,14 @@
     ViewData["UseGestionModulesDesignSystem"] = true;
     ViewData["Title"] = "Pago en línea";
     var factura = (FacturaDto)ViewData["Factura"]!;
+    var culturaCop = CultureInfo.GetCultureInfo("es-CO");
+    var montoSolicitado = decimal.TryParse(
+        Model.Monto,
+        NumberStyles.AllowDecimalPoint,
+        CultureInfo.InvariantCulture,
+        out var valorSolicitado)
+        ? valorSolicitado.ToString("N2", culturaCop)
+        : Model.Monto;
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/Facturacion_Y_Pagos/pagos.css" asp-append-version="true" />
@@ -13,10 +22,11 @@
 <main class="main payment-workspace" id="main-content">
     <header class="page-header"><h1>Pago con tarjeta en línea</h1></header>
     <section class="card payment-panel">
-        <span class="payment-badge">Modo de prueba</span>
+        <span class="payment-badge">Simulación académica</span>
         <h2>Factura @factura.Numero</h2>
-        <p>Monto solicitado: <strong>@Model.Monto COP</strong></p>
-        <p>Saldo pendiente: @factura.Pendiente.ToString("N2") COP</p>
+        <p>Esta pantalla no realiza un cobro real ni se conecta con un proveedor de pagos. No ingreses datos de tarjeta.</p>
+        <p>Monto solicitado: <strong>@montoSolicitado COP</strong></p>
+        <p>Saldo pendiente: @factura.Pendiente.ToString("N2", culturaCop) COP</p>
         <div asp-validation-summary="All" role="alert"></div>
         @if (factura.Pendiente > 0 && factura.Estado != "anulada")
         {

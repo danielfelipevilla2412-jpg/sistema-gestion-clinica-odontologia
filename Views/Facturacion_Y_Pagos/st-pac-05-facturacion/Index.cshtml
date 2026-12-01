@@ -1,0 +1,73 @@
+@using System.Globalization
+@using SmileTrack_MVC.Models.Api.Facturacion
+@model IReadOnlyList<FacturaListItemDto>
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Mi facturación";
+    ViewData["UseGestionModulesDesignSystem"] = true;
+    var culturaCop = CultureInfo.GetCultureInfo("es-CO");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/Facturacion_Y_Pagos/pagos.css" asp-append-version="true" />
+}
+<main class="main payment-workspace invoice-delivery-page" id="main-content">
+    <header class="page-header">
+        <h1>Mi facturación</h1>
+        <p>Consulta tus facturas, abonos y saldos pendientes.</p>
+    </header>
+
+    @if (ViewData["PerfilSinVincular"] is true)
+    {
+        <section class="card payment-panel" role="status">
+            <h2>Tu cuenta aún no está vinculada a una ficha de paciente</h2>
+            <p>Actualiza o confirma tus datos de perfil para consultar tu facturación.</p>
+            <a href="/perfiles/st-pac-perfil-paciente">Ir a mi perfil</a>
+        </section>
+    }
+    else if (Model.Count == 0)
+    {
+        <section class="card payment-panel">
+            <h2>No tienes facturas registradas</h2>
+            <p>Cuando se emita una factura a tu nombre, aparecerá aquí.</p>
+        </section>
+    }
+    else
+    {
+        <section class="card payment-panel" aria-labelledby="invoiceListTitle">
+            <h2 id="invoiceListTitle">Tus facturas</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Factura</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Servicios</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Abonado</th>
+                            <th scope="col">Saldo pendiente</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var factura in Model)
+                        {
+                            <tr>
+                                <td>@factura.Numero</td>
+                                <td>@factura.Fecha.ToString("dd/MM/yyyy", culturaCop)</td>
+                                <td>@(string.IsNullOrWhiteSpace(factura.Servicios) ? "Sin conceptos" : factura.Servicios)</td>
+                                <td>@factura.Total.ToString("N2", culturaCop) COP</td>
+                                <td>@factura.MontoPagado.ToString("N2", culturaCop) COP</td>
+                                <td>@factura.Pendiente.ToString("N2", culturaCop) COP</td>
+                                <td>@factura.Estado</td>
+                                <td>
+                                    <a href="/facturacion-y-pagos/st-pac-05-facturacion/@factura.Id">Ver detalle</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</main>

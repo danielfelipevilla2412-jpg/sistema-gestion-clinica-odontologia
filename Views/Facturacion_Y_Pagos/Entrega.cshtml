@@ -1,31 +1,192 @@
 @model SmileTrack_MVC.Models.Api.Facturacion.FacturaDto
 @{
     Layout = "_Layout";
-    ViewData["Title"] = "Entrega de factura";
+    ViewData["Title"] = $"Factura {Model.Numero}";
+    ViewData["UseGestionModulesDesignSystem"] = true;
+    var statusClass = Model.Estado?.ToLowerInvariant() switch
+    {
+        "pagada" => "is-paid",
+        "parcial" => "is-partial",
+        "anulada" => "is-void",
+        _ => "is-pending"
+    };
+    var pagos = Model.Pagos.OrderByDescending(p => p.FechaPago).ToList();
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("es-CO");
 }
 
-<main class="main billing-page" id="main-content">
-    <header class="page-header">
-        <h1>Factura @Model.Numero</h1>
+@section Styles {
+    <link rel="stylesheet" href="~/css/Facturacion_Y_Pagos/pagos.css" asp-append-version="true" />
+}
+
+<main class="main invoice-delivery-page" id="main-content">
+    <nav class="invoice-breadcrumb" aria-label="Ruta de navegación">
+        <a href="@Url.Action("Stadm12Facturacion", "FacturacionPagos")">Facturación</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Factura @Model.Numero</span>
+    </nav>
+
+    <header class="invoice-page-header">
+        <div>
+            <p class="invoice-eyebrow">Detalle de factura</p>
+            <h1>Factura @Model.Numero</h1>
+            <p class="invoice-page-subtitle">Emitida el @Model.Fecha.ToString("dd/MM/yyyy") para @Model.Paciente</p>
+        </div>
+        <span class="invoice-state @statusClass">@Model.Estado</span>
     </header>
 
-    <section class="card">
-        <h2>Descargar comprobante académico</h2>
-        <p>Documento de demostración sin validez fiscal.</p>
-        @if (Model.MontoPagado > 0 && Model.Estado != "anulada")
+    <section class="invoice-financial-grid" aria-label="Resumen financiero">
+        <article class="invoice-financial-card">
+            <span>Subtotal</span>
+            <strong>@Model.Subtotal.ToString("N2", culture) COP</strong>
+        </article>
+        <article class="invoice-financial-card">
+            <span>Descuento</span>
+            <strong>@Model.Descuento.ToString("N2", culture) COP</strong>
+        </article>
+        <article class="invoice-financial-card invoice-financial-card--total">
+            <span>Total</span>
+            <strong>@Model.Total.ToString("N2", culture) COP</strong>
+        </article>
+        <article class="invoice-financial-card">
+            <span>Abonado</span>
+            <strong>@Model.MontoPagado.ToString("N2", culture) COP</strong>
+        </article>
+        <article class="invoice-financial-card invoice-financial-card--balance">
+            <span>Saldo pendiente</span>
+            <strong>@Model.Pendiente.ToString("N2", culture) COP</strong>
+        </article>
+    </section>
+
+    <div class="invoice-detail-grid">
+        <section class="invoice-surface invoice-items-panel" aria-labelledby="invoiceItemsTitle">
+            <div class="invoice-section-heading">
+                <div>
+                    <p class="invoice-eyebrow">Conceptos facturados</p>
+                    <h2 id="invoiceItemsTitle">Servicios y tratamientos</h2>
+                </div>
+                <span class="invoice-count">@Model.Detalles.Count concepto(s)</span>
+            </div>
+
+            @if (Model.Detalles.Count == 0)
+            {
+                <p class="invoice-empty">Esta factura no tiene conceptos detallados.</p>
+            }
+            else
+            {
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Descripción</th>
+                                <th scope="col">Cant.</th>
+                                <th scope="col">Precio unitario</th>
+                                <th scope="col">Descuento total</th>
+                                <th scope="col">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var detalle in Model.Detalles)
+                            {
+                                <tr>
+                                    <td data-label="Descripción">@detalle.Descripcion</td>
+                                    <td data-label="Cantidad">@detalle.Cantidad</td>
+                                    <td data-label="Precio unitario">@detalle.PrecioUnitario.ToString("N2", culture) COP</td>
+                                    <td data-label="Descuento total">@((detalle.Descuento * detalle.Cantidad).ToString("N2", culture)) COP</td>
+                                    <td data-label="Subtotal"><strong>@detalle.Subtotal.ToString("N2", culture) COP</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <aside class="invoice-side-column">
+            <section class="invoice-surface invoice-patient-card" aria-labelledby="invoicePatientTitle">
+                <p class="invoice-eyebrow">Información</p>
+                <h2 id="invoicePatientTitle">Paciente</h2>
+                <dl class="invoice-metadata">
+                    <div><dt>Nombre</dt><dd>@Model.Paciente</dd></div>
+                    <div><dt>Documento</dt><dd>@Model.Documento</dd></div>
+                    <div><dt>Fecha de factura</dt><dd>@Model.Fecha.ToString("dd/MM/yyyy")</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Notas))
+                    {
+                        <div><dt>Notas</dt><dd>@Model.Notas</dd></div>
+                    }
+                </dl>
+            </section>
+
+            <section class="invoice-surface invoice-receipt-card" aria-labelledby="invoiceReceiptTitle">
+                <div class="invoice-receipt-icon" aria-hidden="true">✓</div>
+                <h2 id="invoiceReceiptTitle">Comprobante de pago</h2>
+                @if (Model.MontoPagado > 0 && Model.Estado != "anulada")
+                {
+                    <p>Consulta o descarga el comprobante académico de esta factura.</p>
+                    <img src="@Url.Action("Qr", "FacturaEntrega", new { id = Model.Id })"
+                         width="180" height="180" alt="Código QR para descargar el comprobante de la factura" />
+                    <a class="invoice-text-link" href="@Url.Action("Descargar", "FacturaEntrega", new { id = Model.Id })">Descargar comprobante PDF</a>
+                }
+                else
+                {
+                    <p>El comprobante estará disponible después de que se apruebe un primer pago.</p>
+                }
+            </section>
+        </aside>
+    </div>
+
+    <section class="invoice-surface invoice-history-panel" aria-labelledby="invoiceHistoryTitle">
+        <div class="invoice-section-heading">
+            <div>
+                <p class="invoice-eyebrow">Seguimiento</p>
+                <h2 id="invoiceHistoryTitle">Historial de abonos</h2>
+            </div>
+            <span class="invoice-count">@pagos.Count operación(es)</span>
+        </div>
+
+        @if (pagos.Count == 0)
         {
-            <p>Escanea el código con tu celular. El enlace dura 10 minutos.</p>
-            <img src="@Url.Action("Qr", "FacturaEntrega", new { id = Model.Id })"
-                 width="216" height="216" alt="Código QR para descargar la factura" />
-            <p><a href="@Url.Action("Descargar", "FacturaEntrega", new { id = Model.Id })">Descargar PDF</a></p>
+            <p class="invoice-empty">Todavía no hay pagos registrados para esta factura.</p>
         }
         else
         {
-            <p>El comprobante estará disponible después del primer pago aprobado.</p>
+            <div class="invoice-table-scroll">
+                <table class="invoice-table invoice-payments-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha y hora</th>
+                            <th scope="col">Referencia</th>
+                            <th scope="col">Método</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Abono</th>
+                            <th scope="col">Observaciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pago in pagos)
+                        {
+                            var paymentClass = pago.Estado?.ToLowerInvariant() switch
+                            {
+                                "aprobado" => "is-paid",
+                                "rechazado" => "is-void",
+                                _ => "is-partial"
+                            };
+                            <tr>
+                                <td data-label="Fecha y hora">@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td data-label="Referencia">@pago.Referencia</td>
+                                <td data-label="Método">@pago.MetodoPago</td>
+                                <td data-label="Estado"><span class="invoice-state @paymentClass">@pago.Estado</span></td>
+                                <td data-label="Abono"><strong>@pago.Monto.ToString("N2", culture) COP</strong></td>
+                                <td data-label="Observaciones">@(string.IsNullOrWhiteSpace(pago.Observaciones) ? "—" : pago.Observaciones)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
     </section>
 
-    <p><a class="btn-primary" href="@Url.Action("Index", "Pagos", new { id = Model.Id })">Pagos e historial de abonos</a></p>
-
-    <p><a href="@Url.Action("Stadm12Facturacion", "FacturacionPagos")">Volver a facturación</a></p>
+    <footer class="invoice-page-actions">
+        <a class="btn-secondary" href="@Url.Action("Stadm12Facturacion", "FacturacionPagos")">Volver a facturación</a>
+        <a class="btn-primary" href="@Url.Action("Index", "Pagos", new { id = Model.Id })">Ver pagos y registrar abono</a>
+    </footer>
 </main>

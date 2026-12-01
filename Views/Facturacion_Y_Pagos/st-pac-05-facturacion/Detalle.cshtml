@@ -1,0 +1,111 @@
+@using System.Globalization
+@using SmileTrack_MVC.Models.Api.Facturacion
+@model FacturaDto
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = $"Factura {Model.Numero}";
+    ViewData["UseGestionModulesDesignSystem"] = true;
+    var culturaCop = CultureInfo.GetCultureInfo("es-CO");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/Facturacion_Y_Pagos/pagos.css" asp-append-version="true" />
+}
+<main class="main payment-workspace invoice-delivery-page" id="main-content">
+    <header class="page-header">
+        <a href="/facturacion-y-pagos/st-pac-05-facturacion">Volver a mis facturas</a>
+        <h1>Factura @Model.Numero</h1>
+        <p>Emitida el @Model.Fecha.ToString("dd/MM/yyyy", culturaCop)</p>
+    </header>
+
+    <section class="card payment-panel" aria-labelledby="invoiceSummaryTitle">
+        <h2 id="invoiceSummaryTitle">Resumen</h2>
+        <dl class="payment-totals">
+            <div><dt>Subtotal</dt><dd>@Model.Subtotal.ToString("N2", culturaCop) COP</dd></div>
+            <div><dt>Descuento</dt><dd>@Model.Descuento.ToString("N2", culturaCop) COP</dd></div>
+            <div><dt>Total</dt><dd>@Model.Total.ToString("N2", culturaCop) COP</dd></div>
+            <div><dt>Abonado</dt><dd>@Model.MontoPagado.ToString("N2", culturaCop) COP</dd></div>
+            <div><dt>Saldo pendiente</dt><dd>@Model.Pendiente.ToString("N2", culturaCop) COP</dd></div>
+            <div><dt>Estado</dt><dd>@Model.Estado</dd></div>
+        </dl>
+        @if (Model.MontoPagado > 0 && Model.Estado != "anulada")
+        {
+            <p><a href="/facturacion-y-pagos/facturas/@Model.Id/pdf">Descargar comprobante PDF</a></p>
+        }
+        @if (Model.Pendiente > 0 && Model.Estado != "anulada")
+        {
+            <p>Para realizar un pago, comunícate con recepción de la clínica.</p>
+        }
+    </section>
+
+    <section class="card payment-panel" aria-labelledby="invoiceServicesTitle">
+        <h2 id="invoiceServicesTitle">Conceptos facturados</h2>
+        @if (Model.Detalles.Count == 0)
+        {
+            <p>Esta factura no tiene conceptos detallados.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Concepto</th>
+                            <th scope="col">Cantidad</th>
+                            <th scope="col">Precio unitario</th>
+                            <th scope="col">Descuento</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var detalle in Model.Detalles)
+                        {
+                            <tr>
+                                <td>@detalle.Descripcion</td>
+                                <td>@detalle.Cantidad</td>
+                                <td>@detalle.PrecioUnitario.ToString("N2", culturaCop) COP</td>
+                                <td>@((detalle.Descuento * detalle.Cantidad).ToString("N2", culturaCop)) COP</td>
+                                <td>@detalle.Subtotal.ToString("N2", culturaCop) COP</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card payment-panel" aria-labelledby="paymentHistoryTitle">
+        <h2 id="paymentHistoryTitle">Historial de abonos</h2>
+        @if (Model.Pagos.Count == 0)
+        {
+            <p>Aún no hay pagos registrados.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Método</th>
+                            <th scope="col">Referencia</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pago in Model.Pagos.OrderBy(pago => pago.FechaPago))
+                        {
+                            <tr>
+                                <td>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm", culturaCop)</td>
+                                <td>@pago.MetodoPago</td>
+                                <td>@(string.IsNullOrWhiteSpace(pago.Referencia) ? "—" : pago.Referencia)</td>
+                                <td>@pago.Estado</td>
+                                <td>@pago.Monto.ToString("N2", culturaCop) COP</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</main>

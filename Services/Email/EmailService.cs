@@ -552,7 +552,7 @@ Este es un mensaje automático, no respondas a este correo.
         {
             string numeroSeguro = WebUtility.HtmlEncode(factura.NumeroFactura);
             string fecha = factura.FechaFactura.ToString("dd/MM/yyyy", cultura);
-            string saldo = factura.SaldoPendiente.ToString("C0", cultura);
+            string saldo = $"{factura.SaldoPendiente.ToString("N2", cultura)} COP";
             filasHtml.Append(
                 $"<tr><td style=\"padding:8px;border-bottom:1px solid #e2e8f0;\">{numeroSeguro}</td>" +
                 $"<td style=\"padding:8px;border-bottom:1px solid #e2e8f0;\">{fecha}</td>" +
@@ -568,7 +568,8 @@ Hola {nombrePaciente},
 Te recordamos que tienes facturas pendientes de pago en SmileTrack:
 
 {detalleTexto}
-Para consultar las opciones de pago, comunícate con el equipo de recepción.
+Inicia sesión en SmileTrack y abre Facturación y Pagos para consultar el detalle.
+Para realizar un pago, comunícate con el equipo de recepción.
 
 SmileTrack | Sistema de Gestión Odontológica
 Este es un mensaje automático, por favor no respondas a este correo.
@@ -588,7 +589,8 @@ Este es un mensaje automático, por favor no respondas a este correo.
           <thead><tr><th style="padding:8px;text-align:left;">Factura</th><th style="padding:8px;text-align:left;">Fecha</th><th style="padding:8px;text-align:right;">Saldo pendiente</th></tr></thead>
           <tbody>{filasHtml}</tbody>
         </table>
-        <p>Para consultar las opciones de pago, comunícate con el equipo de recepción.</p>
+        <p>Inicia sesión en SmileTrack y abre Facturación y Pagos para consultar el detalle.</p>
+        <p>Para realizar un pago, comunícate con el equipo de recepción.</p>
       </div>
       <div style="padding:16px 24px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;text-align:center;">
         SmileTrack | Sistema de Gestión Odontológica<br />

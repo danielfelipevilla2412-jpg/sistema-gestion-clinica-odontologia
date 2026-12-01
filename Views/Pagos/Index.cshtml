@@ -8,128 +8,191 @@
     var factura = (FacturaDto)ViewData["Factura"]!;
     var pendiente = factura.Pendiente.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var puedePagar = User.IsInRole("Recepcionista") && factura.Pendiente > 0 && factura.Estado != "anulada";
+    var statusClass = factura.Estado?.ToLowerInvariant() switch
+    {
+        "pagada" => "is-paid",
+        "parcial" => "is-partial",
+        "anulada" => "is-void",
+        _ => "is-pending"
+    };
+    var pagos = factura.Pagos.OrderByDescending(p => p.FechaPago).ToList();
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("es-CO");
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/Facturacion_Y_Pagos/pagos.css" asp-append-version="true" />
 }
+
 <main class="main payment-workspace" id="main-content">
-    <header class="page-header"><h1>Pagos de la factura @factura.Numero</h1></header>
-    <section class="card payment-panel">
-        <h2>Resumen financiero de la demostración</h2>
-        <p>Usa pacientes y montos de prueba. Los registros actualizan el saldo de SmileTrack para la evaluación.</p>
+    <nav class="invoice-breadcrumb" aria-label="Ruta de navegación">
+        <a href="@Url.Action("Stadm12Facturacion", "FacturacionPagos")">Facturación</a>
+        <span aria-hidden="true">›</span>
+        <a href="@Url.Action("Entrega", "FacturaEntrega", new { id = factura.Id })">Factura @factura.Numero</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Pagos</span>
+    </nav>
+
+    <header class="invoice-page-header">
+        <div>
+            <p class="invoice-eyebrow">Gestión de abonos</p>
+            <h1>Pagos de la factura @factura.Numero</h1>
+            <p class="invoice-page-subtitle">@factura.Paciente · Documento @factura.Documento</p>
+        </div>
+        <span class="invoice-state @statusClass">@factura.Estado</span>
+    </header>
+
+    <section class="invoice-surface payment-overview" aria-labelledby="paymentOverviewTitle">
+        <div class="invoice-section-heading">
+            <div>
+                <p class="invoice-eyebrow">Estado de cuenta</p>
+                <h2 id="paymentOverviewTitle">Resumen financiero</h2>
+            </div>
+            <span class="payment-invoice-date">Factura del @factura.Fecha.ToString("dd/MM/yyyy")</span>
+        </div>
         <dl class="payment-totals">
-            <div><dt>Total</dt><dd>@factura.Total.ToString("N2") COP</dd></div>
-            <div><dt>Abonado</dt><dd>@factura.MontoPagado.ToString("N2") COP</dd></div>
-            <div><dt>Saldo pendiente</dt><dd>@factura.Pendiente.ToString("N2") COP</dd></div>
+            <div><dt>Total facturado</dt><dd>@factura.Total.ToString("N2", culture) COP</dd></div>
+            <div><dt>Abonado</dt><dd>@factura.MontoPagado.ToString("N2", culture) COP</dd></div>
+            <div class="payment-total-pending"><dt>Saldo pendiente</dt><dd>@factura.Pendiente.ToString("N2", culture) COP</dd></div>
         </dl>
         <progress aria-label="Progreso del pago" max="@(Math.Max(factura.Total, 1).ToString(System.Globalization.CultureInfo.InvariantCulture))"
                   value="@factura.MontoPagado.ToString(System.Globalization.CultureInfo.InvariantCulture)"></progress>
-        <p>Estado: @factura.Estado</p>
+        <div class="payment-progress-labels"><span>Abonado</span><strong>@(factura.Total > 0 ? Math.Min(factura.MontoPagado / factura.Total * 100, 100).ToString("N0") : "0")%</strong></div>
+        @if (factura.Detalles.Count > 0)
+        {
+            <p class="payment-invoice-concepts"><strong>Conceptos:</strong> @string.Join(", ", factura.Detalles.Select(d => d.Descripcion))</p>
+        }
     </section>
 
     @if (TempData["PagoMensaje"] is string mensaje)
     {
-        <p role="status">@mensaje</p>
+        <p class="payment-feedback" role="status">@mensaje</p>
     }
 
-    <div asp-validation-summary="All" role="alert"></div>
+    <div asp-validation-summary="All" class="payment-validation" role="alert"></div>
     <div class="payment-columns">
-    @if (puedePagar)
-    {
-        <section class="card payment-panel">
-            <h2>Registrar abono</h2>
-            <form class="payment-form" id="registroPago" method="post" action="@Url.Action("Registrar", new { id = factura.Id })" data-saldo="@pendiente">
-                @Html.AntiForgeryToken()
-                <input asp-for="Operacion" type="hidden" />
-                <div class="form-group">
-                    <label asp-for="Metodo">Método</label>
-                    <select asp-for="Metodo" class="form-select" required>
-                        <option value="1">Efectivo</option>
-                        <option value="2">Transferencia bancaria</option>
-                        <option value="3">Tarjeta</option>
-                    </select>
+        @if (puedePagar)
+        {
+            <section class="invoice-surface payment-panel" aria-labelledby="registerPaymentTitle">
+                <div class="invoice-section-heading">
+                    <div>
+                        <p class="invoice-eyebrow">Nuevo movimiento</p>
+                        <h2 id="registerPaymentTitle">Registrar abono</h2>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label asp-for="Monto">Monto del abono (COP)</label>
-                    <input asp-for="Monto" class="form-input" type="number" step="0.01" min="0.01" max="@pendiente" required />
-                </div>
-                <fieldset data-metodos="1">
-                    <legend>Efectivo</legend>
-                    <label asp-for="Recibido">Efectivo recibido (opcional)</label>
-                    <input asp-for="Recibido" class="form-input" type="number" min="0.01" step="0.01" />
-                    <output id="cambioPago" aria-live="polite"></output>
-                </fieldset>
-                <fieldset data-metodos="2" hidden disabled>
-                    <legend>Transferencia bancaria</legend>
-                    <label asp-for="Comprobante">Número de comprobante</label><input asp-for="Comprobante" class="form-input" required />
-                    <label asp-for="BancoOrigen">Banco de origen</label><input asp-for="BancoOrigen" class="form-input" required />
-                    <label asp-for="BancoDestino">Banco de destino</label><input asp-for="BancoDestino" class="form-input" required />
-                    <label asp-for="FechaTransferencia">Fecha de transferencia</label><input asp-for="FechaTransferencia" type="date" class="form-input" required />
-                </fieldset>
-                @if (ViewData["Demo"] is true)
-                {
-                    <fieldset data-metodos="3" hidden disabled>
-                        <legend>Modalidad de tarjeta</legend>
-                        <label for="canal">Cómo se procesa el pago</label>
-                        <select name="canal" id="canal"><option value="datafono">Datáfono</option><option value="online">En línea</option></select>
+                <form class="payment-form" id="registroPago" method="post" action="@Url.Action("Registrar", new { id = factura.Id })" data-saldo="@pendiente">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="Operacion" type="hidden" />
+                    <div class="form-group">
+                        <label asp-for="Metodo">Método de pago</label>
+                        <select asp-for="Metodo" class="form-select" required>
+                            <option value="1">Efectivo</option>
+                            <option value="2">Transferencia bancaria</option>
+                            <option value="3">Tarjeta</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Monto">Monto del abono (COP)</label>
+                        <input asp-for="Monto" class="form-input" type="number" step="0.01" min="0.01" max="@pendiente" required />
+                        <small class="payment-field-help">Máximo disponible: @factura.Pendiente.ToString("N2", culture) COP</small>
+                    </div>
+                    <fieldset data-metodos="1">
+                        <legend>Efectivo</legend>
+                        <label asp-for="Recibido">Efectivo recibido (opcional)</label>
+                        <input asp-for="Recibido" class="form-input" type="number" min="0.01" step="0.01" />
+                        <output id="cambioPago" aria-live="polite"></output>
                     </fieldset>
-                }
-                <fieldset data-metodos="3" data-datafono hidden disabled>
-                    <legend>Datáfono</legend>
-                    <label asp-for="UltimosCuatro">Últimos cuatro dígitos</label>
-                    <input asp-for="UltimosCuatro" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="form-input" required />
-                    <label asp-for="Franquicia">Franquicia</label>
-                    <select asp-for="Franquicia" class="form-select" required><option value="">Selecciona</option><option>Visa</option><option>Mastercard</option></select>
-                    <label asp-for="Aprobacion">Código de aprobación</label><input asp-for="Aprobacion" class="form-input" required />
-                </fieldset>
-                <fieldset data-metodos="2" hidden disabled>
-                    <legend>Resultado de la operación</legend>
-                    <label asp-for="Resultado">Estado (en transferencia, según verificación manual)</label>
-                    <select asp-for="Resultado" class="form-select" required>
-                        <option value="3">Pendiente</option>
-                        <option value="1">Aprobado</option>
-                        <option value="2">Rechazado</option>
-                    </select>
-                </fieldset>
-                <div class="form-group">
-                    <label asp-for="Observaciones">Observaciones</label>
-                    <textarea asp-for="Observaciones" class="form-input" maxlength="180"></textarea>
-                    <p>Evita incluir números completos de tarjeta o códigos de seguridad.</p>
-                </div>
-                <button type="submit" class="btn-primary">Guardar operación</button>
-            </form>
-        </section>
-    }
+                    <fieldset data-metodos="2" hidden disabled>
+                        <legend>Transferencia bancaria</legend>
+                        <label asp-for="Comprobante">Número de comprobante</label><input asp-for="Comprobante" class="form-input" required />
+                        <label asp-for="BancoOrigen">Banco de origen</label><input asp-for="BancoOrigen" class="form-input" required />
+                        <label asp-for="BancoDestino">Banco de destino</label><input asp-for="BancoDestino" class="form-input" required />
+                        <label asp-for="FechaTransferencia">Fecha de transferencia</label><input asp-for="FechaTransferencia" type="date" class="form-input" required />
+                    </fieldset>
+                    @if (ViewData["Demo"] is true)
+                    {
+                        <fieldset data-metodos="3" hidden disabled>
+                            <legend>Modalidad de tarjeta</legend>
+                            <label for="canal">Cómo se procesa el pago</label>
+                            <select name="canal" id="canal"><option value="datafono">Datáfono</option><option value="online">En línea</option></select>
+                        </fieldset>
+                    }
+                    <fieldset data-metodos="3" data-datafono hidden disabled>
+                        <legend>Datáfono</legend>
+                        <label asp-for="UltimosCuatro">Últimos cuatro dígitos</label>
+                        <input asp-for="UltimosCuatro" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="form-input" required />
+                        <label asp-for="Franquicia">Franquicia</label>
+                        <select asp-for="Franquicia" class="form-select" required><option value="">Selecciona</option><option>Visa</option><option>Mastercard</option></select>
+                        <label asp-for="Aprobacion">Código de aprobación</label><input asp-for="Aprobacion" class="form-input" required />
+                    </fieldset>
+                    <fieldset data-metodos="2" hidden disabled>
+                        <legend>Resultado de la operación</legend>
+                        <label asp-for="Resultado">Estado (en transferencia, según verificación manual)</label>
+                        <select asp-for="Resultado" class="form-select" required>
+                            <option value="3">Pendiente</option>
+                            <option value="1">Aprobado</option>
+                            <option value="2">Rechazado</option>
+                        </select>
+                    </fieldset>
+                    <div class="form-group">
+                        <label asp-for="Observaciones">Observaciones</label>
+                        <textarea asp-for="Observaciones" class="form-input" maxlength="180"></textarea>
+                        <small class="payment-field-help">No incluyas números completos de tarjeta ni códigos de seguridad.</small>
+                    </div>
+                    <button type="submit" class="btn-primary">Guardar operación</button>
+                </form>
+            </section>
+        }
 
-    @if (factura.MontoPagado > 0 && factura.Estado != "anulada")
-    {
-        <section class="card payment-panel payment-qr">
-            <h2>Comprobante académico</h2><p>Escanea el QR para descargarlo. El enlace dura 10 minutos.</p>
-            <img src="@Url.Action("Qr", "FacturaEntrega", new { id = factura.Id })" alt="Código QR del comprobante" width="170" height="170" />
-            <a href="@Url.Action("Descargar", "FacturaEntrega", new { id = factura.Id })">Descargar PDF</a>
-        </section>
-    }
+        @if (factura.MontoPagado > 0 && factura.Estado != "anulada")
+        {
+            <section class="invoice-surface payment-panel payment-qr" aria-labelledby="paymentReceiptTitle">
+                <p class="invoice-eyebrow">Comprobante</p>
+                <h2 id="paymentReceiptTitle">Recibo de pago</h2>
+                <p>Escanea el código para abrir el comprobante. El enlace QR es temporal.</p>
+                <img src="@Url.Action("Qr", "FacturaEntrega", new { id = factura.Id })" alt="Código QR del comprobante de pago" width="180" height="180" />
+                <a class="invoice-text-link" href="@Url.Action("Descargar", "FacturaEntrega", new { id = factura.Id })">Descargar comprobante PDF</a>
+            </section>
+        }
     </div>
 
-    <section class="table-card payment-panel">
-        <h2>Historial de operaciones</h2>
-        @if (factura.Pagos.Count == 0)
+    <section class="invoice-surface invoice-history-panel" aria-labelledby="paymentHistoryTitle">
+        <div class="invoice-section-heading">
+            <div>
+                <p class="invoice-eyebrow">Movimientos de la factura</p>
+                <h2 id="paymentHistoryTitle">Historial de abonos</h2>
+            </div>
+            <span class="invoice-count">@pagos.Count operación(es)</span>
+        </div>
+        @if (pagos.Count == 0)
         {
-            <p>Todavía no hay operaciones registradas.</p>
+            <p class="invoice-empty">Todavía no hay operaciones registradas.</p>
         }
         else
         {
-            <div class="table-wrap" style="overflow-x:auto">
-                <table class="table-base">
-                    <thead><tr><th>Recibo / referencia</th><th>Fecha y hora</th><th>Monto (COP)</th><th>Método</th><th>Estado</th><th>Usuario (ID)</th><th>Observaciones</th><th>Acción</th></tr></thead>
+            <div class="invoice-table-scroll">
+                <table class="invoice-table invoice-payments-table">
+                    <thead>
+                        <tr><th scope="col">Fecha y hora</th><th scope="col">Referencia</th><th scope="col">Monto</th><th scope="col">Método</th><th scope="col">Estado</th><th scope="col">Observaciones</th><th scope="col">Acción</th></tr>
+                    </thead>
                     <tbody>
-                    @foreach (var pago in factura.Pagos)
+                    @foreach (var pago in pagos)
                     {
-                        <tr><td>@pago.Referencia</td><td>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td><td>@pago.Monto.ToString("N2")</td><td>@pago.MetodoPago</td><td><span class="payment-badge @pago.Estado">@pago.Estado</span></td><td>@pago.RegistradoPor</td><td>@pago.Observaciones</td>
-                            <td>
+                        var paymentClass = pago.Estado?.ToLowerInvariant() switch
+                        {
+                            "aprobado" => "is-paid",
+                            "rechazado" => "is-void",
+                            _ => "is-partial"
+                        };
+                        <tr>
+                            <td data-label="Fecha y hora">@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td data-label="Referencia">@pago.Referencia</td>
+                            <td data-label="Monto"><strong>@pago.Monto.ToString("N2", culture) COP</strong></td>
+                            <td data-label="Método">@pago.MetodoPago</td>
+                            <td data-label="Estado"><span class="invoice-state @paymentClass">@pago.Estado</span></td>
+                            <td data-label="Observaciones">@(string.IsNullOrWhiteSpace(pago.Observaciones) ? "—" : pago.Observaciones)</td>
+                            <td data-label="Acción">
                                 @if (User.IsInRole("Recepcionista") && pago.Estado == "pendiente")
                                 {
-                                    <form method="post" action="@Url.Action("Resolver", new { id = factura.Id, pagoId = pago.Id })">
+                                    <form class="payment-resolution-form" method="post" action="@Url.Action("Resolver", new { id = factura.Id, pagoId = pago.Id })">
                                         @Html.AntiForgeryToken()
                                         @if (puedePagar && pago.Monto <= factura.Pendiente)
                                         {
@@ -138,13 +201,23 @@
                                         <button type="submit" class="btn-secondary" name="resultado" value="2">Rechazar</button>
                                     </form>
                                 }
-                            </td></tr>
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                        </tr>
                     }
                     </tbody>
                 </table>
             </div>
         }
     </section>
+
+    <footer class="invoice-page-actions">
+        <a class="btn-secondary" href="@Url.Action("Entrega", "FacturaEntrega", new { id = factura.Id })">Volver al detalle de factura</a>
+        <a class="btn-secondary" href="@Url.Action("Stadm12Facturacion", "FacturacionPagos")">Ir a facturación</a>
+    </footer>
 </main>
 
 @section Scripts {

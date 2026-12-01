@@ -15,7 +15,7 @@ public sealed class FacturacionServiceTests
     public async Task CrearDesdeCita_CreaFacturaConOrigenYPrecioHistorico()
     {
         await using var context = CrearContext();
-        AgregarDatosBase(context, "atendida");
+        AgregarDatosBase(context, "realizada");
         await context.SaveChangesAsync();
 
         var factura = await new FacturacionService(context).CrearDesdeCitaAsync(1, 99, default);
@@ -25,6 +25,8 @@ public sealed class FacturacionServiceTests
         Assert.Equal(125000m, factura.Total);
         Assert.Single(factura.Detalles);
         Assert.Equal(125000m, factura.Detalles[0].PrecioUnitario);
+        Assert.Equal("factura", (await context.Notificaciones.SingleAsync()).Tipo);
+        Assert.Single(await context.Auditorias.ToListAsync());
     }
 
     [Fact]
