@@ -59,6 +59,27 @@ public sealed class ReportesApiServiceTests
     }
 
     [Fact]
+    public async Task ObtenerResumenAsync_FacturaPagadaConMontoRegistrado_NoSumaTambienElTotal()
+    {
+        await using var context = CrearContext();
+        context.Facturas.Add(new Factura
+        {
+            IdFactura = 1,
+            IdPaciente = 1,
+            FechaFactura = new DateTime(2026, 1, 5),
+            Estado = "pagada",
+            Total = 50000m,
+            MontoPagado = 40000m
+        });
+        await context.SaveChangesAsync();
+
+        var resultado = await CrearServicio(context)
+            .ObtenerResumenAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 31));
+
+        Assert.Equal(40000m, resultado.IngresosPagados);
+    }
+
+    [Fact]
     public async Task ObtenerResumenAsync_SinCitas_RetornaTasaCeroYSeriesVacias()
     {
         await using var context = CrearContext();
