@@ -12,6 +12,10 @@
 @model SmileTrack_MVC.Models.ViewModels.PacienteViewModel
 @{
     Layout = "_Layout";
+    var admiteCualquierAdjunto = User.IsInRole("Administrador");
+    var nombreAdjunto = System.IO.Path.GetFileName(Model.ArchivoAdjunto) ?? "";
+    var separadorAdjunto = nombreAdjunto.IndexOf('~');
+    var urlAdjunto = $"/gestion-de-pacientes/{Model.Id}/archivo-adjunto";
     ViewData["Title"] = $"Paciente: {Model.Name}";
     ViewData["Description"] = "Detalle, información clínica y actividad del paciente.";
     ViewData["UseGestionModulesDesignSystem"] = true;
@@ -509,13 +513,14 @@
         @if (!string.IsNullOrWhiteSpace(Model.ArchivoAdjunto))
         {
           <div class="attachment-preview-box">
-            <img src="/gestion-de-pacientes/@Model.Id/archivo-adjunto"
-                 data-i18n-alt="detalle_paciente_archivo_adjunto_de"
-                 alt="Archivo adjunto de @Model.Name"
-                 class="attachment-img" />
+            @if (separadorAdjunto < 0)
+            {
+              <img src="@urlAdjunto" data-i18n-alt="detalle_paciente_archivo_adjunto_de"
+                   alt="Archivo adjunto de @Model.Name" class="attachment-img" />
+            }
             <div>
               <p class="attachment-info-text">
-                <span data-i18n="detalle_paciente_archivo_actual">Archivo actual:</span> <strong>@System.IO.Path.GetFileName(Model.ArchivoAdjunto)</strong>
+                <span data-i18n="detalle_paciente_archivo_actual">Archivo actual:</span> <a href="@urlAdjunto" download>@nombreAdjunto[(separadorAdjunto + 1)..]</a>
               </p>
               <button class="btn-secondary btn-action-sm" id="btnCambiarArchivo">
                 <span class="material-symbols-outlined" aria-hidden="true">sync</span>
@@ -535,11 +540,13 @@
 
         <!-- Input de subida (oculto, se activa con los botones) -->
         <div id="uploadZone" class="upload-zone @(string.IsNullOrWhiteSpace(Model.ArchivoAdjunto) ? "" : "d-none")">
-          <input type="file" id="inputArchivo" accept="image/jpeg,image/png,image/webp"
+          <input type="file" id="inputArchivo" accept="@(admiteCualquierAdjunto ? null : "image/jpeg,image/png,image/webp")"
                  class="visually-hidden" data-i18n-aria-label="detalle_paciente_seleccionar_archivo_adjunto" aria-label="Seleccionar archivo adjunto" />
           <button class="btn-secondary btn-file-sm" id="btnSeleccionarArchivo">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-            <span data-i18n="detalle_paciente_seleccionar_imagen">Seleccionar imagen (JPG, PNG o WEBP — máx. 5 MB)</span>
+            <span data-i18n="@(admiteCualquierAdjunto ? "detalle_paciente_seleccionar_adjunto" : "detalle_paciente_seleccionar_imagen")">
+              @(admiteCualquierAdjunto ? "Seleccionar archivo (máx. 5 MB)" : "Seleccionar imagen (JPG, PNG o WEBP - máx. 5 MB)")
+            </span>
           </button>
           <span id="archivoNombre" class="file-name-hint"></span>
           <button class="btn-primary btn-file-sm ml-8" id="btnSubirArchivo" disabled>
@@ -816,9 +823,17 @@
     // Al seleccionar archivo: mostrar nombre y habilitar botón Subir
     document.getElementById('inputArchivo')?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
-      if (!file) return;
-      document.getElementById('archivoNombre').textContent = file.name;
       const btn = document.getElementById('btnSubirArchivo');
+      const nombre = document.getElementById('archivoNombre');
+      if (btn) btn.disabled = true;
+      nombre.textContent = '';
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast(window.I18N?.t('detalle_paciente_adjunto_limite') || 'El archivo supera el límite de 5 MB.', 'error');
+        e.target.value = '';
+        return;
+      }
+      nombre.textContent = file.name;
       if (btn) btn.disabled = false;
     });
 

@@ -49,7 +49,7 @@ async function apiRequest(path, options = {}) {
     }
 
     const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) return await res.json();
+    if (contentType.includes('application/json') || contentType.includes('+json')) return await res.json();
     return await res.text();
   } catch (err) {
     console.error('[apiRequest] Error:', err);

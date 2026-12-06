@@ -102,7 +102,7 @@ const updatePagination = (totalRecords) => {
   const controls = safeGetElement('paginationControls');
   const pageShowing = safeGetElement('pageShowing');
   const pageTotal = safeGetElement('pageTotal');
-  const pageInfo = safeGetElement('pageSummary');
+  const pageInfo = safeGetElement('pageInfo');
   const btnPrev = safeGetElement('btnPrev');
   const btnNext = safeGetElement('btnNext');
 
@@ -112,7 +112,7 @@ const updatePagination = (totalRecords) => {
     controls.style.display = 'flex';
     if (pageShowing) pageShowing.textContent = String(pacientes.length);
     if (pageTotal) pageTotal.textContent = String(totalRecords);
-    if (pageInfo) pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+    if (pageInfo) pageInfo.textContent = `${currentPage} de ${totalPages}`;
     if (btnPrev) btnPrev.disabled = currentPage <= 1;
     if (btnNext) btnNext.disabled = currentPage >= totalPages;
   }
@@ -192,11 +192,12 @@ const renderTable = (list) => {
     actionButton.type = 'button';
     actionButton.className = 'btn-secondary btn-view';
     actionButton.textContent = 'Historial';
+    actionButton.setAttribute('aria-haspopup', 'dialog');
     actionCell.appendChild(actionButton);
     tr.append(patientCell, documentCell, dentistCell, lastVisitCell, alertCell, stateCell, actionCell);
     tbody.appendChild(tr);
 
-    actionButton.addEventListener('click', () => renderHistoryDetails(p));
+    actionButton.addEventListener('click', () => renderHistoryDetails(p, actionButton));
   });
   updatePagination(totalRecords);
 };
@@ -206,31 +207,59 @@ const renderHistoryList = (elementId, items, renderItem) => {
   if (!element) return;
   element.replaceChildren();
   if (!items.length) {
-    const emptyItem = document.createElement('li');
+    const emptyItem = document.createElement('p');
     emptyItem.textContent = 'No hay registros disponibles.';
     element.appendChild(emptyItem);
     return;
   }
   items.forEach((item) => {
-    const listItem = document.createElement('li');
+    const listItem = document.createElement('div');
     renderItem(listItem, item);
     element.appendChild(listItem);
   });
 };
 
-const renderHistoryDetails = (paciente) => {
-  const elName = safeGetElement('historyPatientName');
-  if (elName) elName.textContent = paciente.nombre;
-  const elCedula = safeGetElement('historyCedula');
-  if (elCedula) elCedula.textContent = paciente.cedula;
-  const elOdontologo = safeGetElement('historyOdontologo');
-  if (elOdontologo) elOdontologo.textContent = paciente.odontologo;
-  const elUltima = safeGetElement('historyUltimaConsulta');
-  if (elUltima) elUltima.textContent = paciente.ultimaConsulta;
-  const elAlerta = safeGetElement('historyAlerta');
-  if (elAlerta) elAlerta.textContent = paciente.alerta ? '⚠️ Sí' : '— No';
+let historyTrigger = null;
+let previousBodyOverflow = '';
 
-  renderHistoryList('historyConsultations', paciente.consultas || [], (itemElement, item) => {
+const selectHistoryTab = (id) => {
+  safeGetElement('panelLateral').querySelectorAll('[role="tab"]').forEach(tab => {
+    const selected = tab.dataset.tab === id;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', String(selected));
+    const content = safeGetElement(tab.getAttribute('aria-controls'));
+    content.hidden = !selected;
+    content.classList.toggle('active', selected);
+  });
+};
+
+const renderHistoryDetails = (paciente, trigger) => {
+  const panel = safeGetElement('panelLateral');
+  safeGetElement('panelNombre').textContent = paciente.nombre;
+  safeGetElement('panelCedula').textContent = [paciente.tipoDocumento, paciente.cedula].filter(Boolean).join(' ');
+  safeGetElement('panelAlerta').hidden = !paciente.alerta;
+  safeGetElement('panelAlertaTexto').textContent = paciente.alertaTexto || '';
+
+  const info = safeGetElement('panelInfoGrid');
+  info.replaceChildren();
+  for (const [label, value] of [
+    ['Odontólogo tratante', paciente.odontologo],
+    ['Última consulta', paciente.ultimaConsulta]
+  ]) {
+    const row = document.createElement('div');
+    row.className = 'info-item';
+    const title = document.createElement('span');
+    title.className = 'info-label';
+    title.textContent = label;
+    const detail = document.createElement('span');
+    detail.className = 'info-val';
+    detail.textContent = value;
+    row.append(title, detail);
+    info.appendChild(row);
+  }
+
+  renderHistoryList('consultasList', paciente.consultas, (itemElement, item) => {
+    itemElement.className = 'consulta-item';
     const title = document.createElement('strong');
     title.textContent = `${item.fecha} · ${item.descripcion}`;
     itemElement.appendChild(title);
@@ -269,7 +298,8 @@ const renderHistoryDetails = (paciente) => {
     }
   });
 
-  renderHistoryList('historyTreatments', paciente.tratamientos || [], (itemElement, item) => {
+  renderHistoryList('tratamientosList', paciente.tratamientos, (itemElement, item) => {
+    itemElement.className = 'trat-item';
     const title = document.createElement('strong');
     title.textContent = item.nombre || 'Tratamiento';
     const progress = document.createElement('span');
@@ -277,7 +307,8 @@ const renderHistoryDetails = (paciente) => {
     itemElement.append(title, progress);
   });
 
-  renderHistoryList('historyDocuments', paciente.documentos || [], (itemElement, item) => {
+  renderHistoryList('documentosList', paciente.documentos, (itemElement, item) => {
+    itemElement.className = 'doc-item';
     const title = document.createElement('strong');
     title.textContent = item.nombre || 'Documento clínico';
     const type = document.createElement('span');
@@ -285,16 +316,54 @@ const renderHistoryDetails = (paciente) => {
     itemElement.append(title, type);
   });
 
-  const panel = safeGetElement('historyPanel');
-  if (panel) {
-    panel.style.display = 'block';
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  selectHistoryTab('consultas');
+  panel.querySelector('.panel-body').scrollTop = 0;
+  historyTrigger = trigger;
+  previousBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  panel.removeAttribute('inert');
+  panel.setAttribute('aria-hidden', 'false');
+  panel.classList.add('open');
+  safeGetElement('panelOverlay').classList.add('open');
+  safeGetElement('panelClose').focus();
 };
 
 const hideHistoryPanel = () => {
-  const panel = safeGetElement('historyPanel');
-  if (panel) panel.style.display = 'none';
+  const panel = safeGetElement('panelLateral');
+  if (!panel.classList.contains('open')) return;
+  document.body.style.overflow = previousBodyOverflow;
+  (historyTrigger?.isConnected ? historyTrigger : safeGetElement('searchInput'))?.focus();
+  panel.classList.remove('open');
+  panel.setAttribute('aria-hidden', 'true');
+  panel.setAttribute('inert', '');
+  safeGetElement('panelOverlay').classList.remove('open');
+  historyTrigger = null;
+};
+
+const initHistoryPanel = () => {
+  const panel = safeGetElement('panelLateral');
+  safeGetElement('panelClose').addEventListener('click', hideHistoryPanel);
+  safeGetElement('panelOverlay').addEventListener('click', hideHistoryPanel);
+  const tabs = [...panel.querySelectorAll('[role="tab"]')];
+  tabs.forEach(tab => tab.addEventListener('click', () => selectHistoryTab(tab.dataset.tab)));
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      hideHistoryPanel();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const first = safeGetElement('panelClose');
+    const last = tabs.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 };
 
 const filterPatients = () => {
@@ -342,7 +411,6 @@ const initFilters = () => {
       cargarPacientesRec();
     }
   });
-  safeGetElement('closeHistoryPanel')?.addEventListener('click', hideHistoryPanel);
 };
 
 const initNavGroups = () => {
@@ -366,6 +434,7 @@ const init = () => {
   initSidebar();
   initNavGroups();
   initFilters();
+  initHistoryPanel();
   cargarPacientesRec();
 };
 

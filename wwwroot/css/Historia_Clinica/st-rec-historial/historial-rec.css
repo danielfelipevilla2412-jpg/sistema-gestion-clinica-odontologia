@@ -148,6 +148,7 @@
 .info-val { font-weight: 600; overflow-wrap: anywhere; }
 
 .panel-alerta { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid #fcd34d; border-radius: var(--radius-sm); background: #fef3c7; color: #78350f; }
+.panel-alerta[hidden] { display: none; }
 .alerta-titulo { font-weight: 700; }
 .alerta-texto { margin-top: 4px; overflow-wrap: anywhere; }
 

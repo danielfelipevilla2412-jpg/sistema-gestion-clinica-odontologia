@@ -25,7 +25,6 @@ public sealed class ServicioRequest
         ErrorMessage = "Categoría inválida.")]
     public string Category { get; set; } = "general";
 
-    [Required(ErrorMessage = "Seleccione una especialidad clínica.")]
     [Range(1, int.MaxValue, ErrorMessage = "La especialidad seleccionada no es válida.")]
     public int? IdEspecialidad { get; set; }
 

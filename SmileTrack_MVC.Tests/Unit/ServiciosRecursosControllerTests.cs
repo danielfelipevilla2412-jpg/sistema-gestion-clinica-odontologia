@@ -335,4 +335,40 @@ public sealed class ServiciosRecursosControllerTests
         Assert.Equal(70000m, servicio.Precio);
         Assert.Equal(45, servicio.DuracionMinutos);
     }
+
+    [Fact]
+    public async Task ApiActualizarServicio_SinEspecialidadAnterior_PermiteActualizarPrecio()
+    {
+        await using var db = CrearContext();
+        var servicio = new Servicio
+        {
+            IdServicio = 1, Nombre = "Implante dental", Categoria = "general",
+            Estado = "inactivo", Precio = 80000m, DuracionMinutos = 30
+        };
+        db.Servicios.Add(servicio);
+        await db.SaveChangesAsync();
+
+        var request = new ServicioRequest
+        {
+            Nombre = servicio.Nombre, Category = servicio.Categoria,
+            Precio = 90000m, Duration = servicio.DuracionMinutos
+        };
+
+        Assert.IsType<OkObjectResult>(await CrearControlador(db).ApiActualizarServicio(1, request));
+        var actualizado = await db.Servicios.AsNoTracking().SingleAsync();
+        Assert.Equal(90000m, actualizado.Precio);
+        Assert.Null(actualizado.IdEspecialidad);
+    }
+
+    [Fact]
+    public async Task ApiCrearServicio_SinEspecialidad_RechazaSinPersistir()
+    {
+        await using var db = CrearContext();
+        var request = new ServicioRequest { Nombre = "Implante dental", Precio = 90000m };
+
+        var result = await CrearControlador(db).ApiCrearServicio(request);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.False(await db.Servicios.AnyAsync());
+    }
 }

@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SmileTrack_MVC.Data;
 using SmileTrack_MVC.Services;
+using SmileTrack_MVC.Services.Facturacion;
 using SmileTrack_MVC.Services.Perfiles;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
@@ -615,6 +616,19 @@ builder.Services.AddAuthentication(options =>
                 return;
             }
 
+            var lastLogoutClaim = principal.FindFirst("LastLogoutUtc")?.Value;
+            if (lastLogoutClaim is not null)
+            {
+                if (!DateTime.TryParse(lastLogoutClaim, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out var ultimoLogoutDelToken) ||
+                    usuario.UltimoLogout.GetValueOrDefault() > ultimoLogoutDelToken)
+                {
+                    context.Fail("Token revocado por logout.");
+                }
+                return;
+            }
+
+            // Los tokens anteriores al cambio siguen comprobando la fecha de emisión.
             string? issuedAtClaim =
                 principal.FindFirst(
                     JwtRegisteredClaimNames.Iat)?.Value;
@@ -739,7 +753,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     ActualizacionPerfilPacienteService>();
 
-
+builder.Services.AddScoped<FacturaPdfService>();
 // -----------------------------------------------------------------------------
 // URL DE ESCUCHA
 // -----------------------------------------------------------------------------

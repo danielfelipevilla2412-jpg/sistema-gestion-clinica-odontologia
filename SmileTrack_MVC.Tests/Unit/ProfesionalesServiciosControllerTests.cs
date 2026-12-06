@@ -144,6 +144,22 @@ public sealed class ProfesionalesServiciosControllerTests
     }
 
     [Fact]
+    public async Task GuardarServicioAsignado_PrecioCeroOVacio_ActualizaLaMismaRelacion()
+    {
+        await using var db = CrearContexto();
+        SembrarProfesionalServicio(db);
+        await db.SaveChangesAsync();
+        var controller = CrearControlador(db);
+
+        await controller.GuardarServicioAsignado(7, 1, "0", CancellationToken.None);
+        Assert.Equal(0m, (await db.ProfesionalServicios.SingleAsync()).PrecioPersonalizado);
+        await controller.GuardarServicioAsignado(7, 1, "texto", CancellationToken.None);
+        Assert.Equal(0m, (await db.ProfesionalServicios.SingleAsync()).PrecioPersonalizado);
+        await controller.GuardarServicioAsignado(7, 1, "", CancellationToken.None);
+        Assert.Null((await db.ProfesionalServicios.SingleAsync()).PrecioPersonalizado);
+    }
+
+    [Fact]
     public async Task GuardarServicioAsignado_PrecioInvalido_RegistraError()
     {
         await using var db = CrearContexto();

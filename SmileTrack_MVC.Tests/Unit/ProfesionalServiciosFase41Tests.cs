@@ -68,6 +68,23 @@ public sealed class ProfesionalServiciosFase41Tests
     }
 
     [Fact]
+    public async Task ActualizarServiciosAsync_RechazaProfesionalInactivoSinPersistir()
+    {
+        await using var db = CrearContexto();
+        var (profesional, servicio, _) = await PrepararAsync(db);
+        profesional.Estado = "inactivo";
+        await db.SaveChangesAsync();
+
+        var sut = new ProfesionalService(db, NullLogger<ProfesionalService>.Instance);
+        var resultado = await sut.ActualizarServiciosAsync(profesional.IdProfesional,
+            new[] { new ServicioProfesionalAsignacionApiRequest { IdServicio = servicio.IdServicio } });
+
+        Assert.False(resultado.Success);
+        Assert.Equal(422, resultado.ErrorStatusCode);
+        Assert.Empty(await db.ProfesionalServicios.ToListAsync());
+    }
+
+    [Fact]
     public async Task ActualizarServiciosAsync_RechazaEspecialidadIncompatibleSinPersistir()
     {
         await using var db = CrearContexto();

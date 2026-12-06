@@ -502,6 +502,7 @@ public class AccesoYSeguridadController(AppDbContext context, IAuthService authS
         }
 
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        Response.Cookies.Delete("SmileTrack-JWT");
         TempData["SuccessMessage"] = response.Message;
         return RedirectToAction("Login");
     }

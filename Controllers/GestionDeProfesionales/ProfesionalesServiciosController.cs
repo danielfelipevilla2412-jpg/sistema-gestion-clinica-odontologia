@@ -70,10 +70,11 @@ public partial class GestionProfesionalesController
         decimal? precio = null;
         if (!string.IsNullOrWhiteSpace(precioPersonalizado))
         {
-            if (!decimal.TryParse(precioPersonalizado, NumberStyles.Number, CultureInfo.InvariantCulture, out var valor)
-                || valor <= 0 || valor > 999999999m || decimal.Round(valor, 2) != valor)
+            if (!decimal.TryParse(precioPersonalizado.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out var valor)
+                || valor < 0 || valor > 999999999m || decimal.Round(valor, 2) != valor)
             {
-                EstablecerErrorAsignacion("asignados.error_invalid_price", "El precio personalizado debe ser mayor que cero, con máximo dos decimales; o déjalo vacío para usar el precio base.");
+                EstablecerErrorAsignacion("asignados.error_invalid_price", "El precio personalizado debe estar entre 0 y 999.999.999 COP, con máximo dos decimales; o déjalo vacío para usar el precio base.");
                 return volver;
             }
             precio = valor;

@@ -1299,6 +1299,12 @@ public class GestionPacientesController : Controller
         if (ruta is null || !System.IO.File.Exists(ruta))
             return NotFound();
 
+        var nombreFisico = Path.GetFileName(ruta);
+        var separador = nombreFisico.IndexOf('~');
+        Response.Headers.XContentTypeOptions = "nosniff";
+        if (separador >= 0)
+            return PhysicalFile(ruta, "application/octet-stream", nombreFisico[(separador + 1)..]);
+
         var contentType = Path.GetExtension(ruta).ToLowerInvariant() switch
         {
             ".jpg" or ".jpeg" => "image/jpeg",
@@ -1309,7 +1315,6 @@ public class GestionPacientesController : Controller
         if (contentType is null)
             return NotFound();
 
-        Response.Headers.XContentTypeOptions = "nosniff";
         return PhysicalFile(ruta, contentType);
     }
 
@@ -1327,8 +1332,7 @@ public class GestionPacientesController : Controller
     //   Ruta física: App_Data/private-uploads/pacientes/{idPaciente}/{guid}{ext}
     //   Valor en BD: pacientes/{idPaciente}/{guid}{ext}
     //
-    // TIPOS PERMITIDOS: image/jpeg, image/png, image/webp — máximo 5 MB.
-    //   No se permiten PDFs aquí (para documentos extensos usar Documento_Clinico).
+    // TIPOS PERMITIDOS: cualquier formato para Administración; imágenes JPG, PNG y WEBP para los demás roles.
     //
     // SEGURIDAD:
     //   - Nombre físico = GUID + extensión validada (anti path-traversal).
@@ -1354,7 +1358,8 @@ public class GestionPacientesController : Controller
 
         string[] tiposPermitidos = ["image/jpeg", "image/png", "image/webp"];
         string contentType = archivo.ContentType.ToLowerInvariant();
-        if (!tiposPermitidos.Contains(contentType))
+        bool esAdministrador = User.IsInRole("Administrador");
+        if (!esAdministrador && !tiposPermitidos.Contains(contentType))
             return BadRequest(new { ok = false, message = "Solo se permiten imágenes JPG, PNG o WEBP." });
 
         // ── Buscar paciente ─────────────────────────────────────────────────
@@ -1380,7 +1385,9 @@ public class GestionPacientesController : Controller
         string carpetaFisica   = PrivateUploadStorage.GetPrivatePath(env, carpetaRelativa);
         Directory.CreateDirectory(carpetaFisica);
 
-        string nombreFisico = $"{Guid.NewGuid()}{extension}";
+        string nombreFisico = esAdministrador
+            ? $"{Guid.NewGuid():N}~{NombreSeguroAdjunto(archivo.FileName)}"
+            : $"{Guid.NewGuid()}{extension}";
         string rutaRelativa = Path.Combine(carpetaRelativa, nombreFisico).Replace('\\', '/');
         string rutaFisica   = Path.Combine(carpetaFisica, nombreFisico);
 
@@ -1434,6 +1441,21 @@ public class GestionPacientesController : Controller
     // PARA QUÉ SIRVE: elimina el archivo del disco y pone ArchivoAdjunto = null
     // en la BD. Permite "quitar" la foto/documento del paciente sin borrarlo.
     // ─────────────────────────────────────────────────────────────────────────
+    private static string NombreSeguroAdjunto(string nombreCliente)
+    {
+        var nombre = Path.GetFileName(nombreCliente.Replace('\\', '/'));
+        var seguro = new string(nombre.Select(caracter =>
+            char.IsLetterOrDigit(caracter) || caracter is '.' or '-' or '_' or ' '
+                ? caracter
+                : '_').ToArray()).Trim(' ', '.');
+        var extension = Path.GetExtension(seguro);
+        var baseNombre = Path.GetFileNameWithoutExtension(seguro).TrimEnd(' ', '.');
+        if (baseNombre.Length == 0)
+            baseNombre = "adjunto";
+        return baseNombre[..Math.Min(baseNombre.Length, 90)]
+            + extension[..Math.Min(extension.Length, 20)];
+    }
+
     [HttpPost]
     [Authorize(Roles = "Administrador,Recepcionista,Profesional")]
     [Route("gestion-de-pacientes/{idPaciente:int}/archivo-adjunto/eliminar")]

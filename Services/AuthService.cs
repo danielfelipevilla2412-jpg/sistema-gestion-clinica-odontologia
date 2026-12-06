@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -19,6 +21,17 @@ namespace SmileTrack_MVC.Services
     {
         private const string MensajeErrorSeguridad =
             "No fue posible completar la operación. Por favor intente nuevamente en unos momentos.";
+        private static readonly PasswordHasher<Usuario> PasswordHasher =
+            new(Options.Create(new PasswordHasherOptions { IterationCount = 600_000 }));
+
+        private static bool VerificarContrasena(Usuario usuario, string contrasena)
+        {
+            return usuario.Contrasena.StartsWith("$2", StringComparison.Ordinal)
+                ? BCrypt.Net.BCrypt.Verify(contrasena, usuario.Contrasena)
+                : PasswordHasher.VerifyHashedPassword(usuario, usuario.Contrasena, contrasena)
+                    != PasswordVerificationResult.Failed;
+        }
+
         private const string CorreoRedactadoParaLog = "[redacted]";
 
         private const string MensajeCredencialesInvalidas =
@@ -253,9 +266,7 @@ namespace SmileTrack_MVC.Services
                 try
                 {
                     isPasswordValid =
-                        BCrypt.Net.BCrypt.Verify(
-                            request.Contrasena,
-                            user.Contrasena);
+                        VerificarContrasena(user, request.Contrasena);
                 }
                 catch (FormatException fEx)
                 {
@@ -407,7 +418,7 @@ namespace SmileTrack_MVC.Services
                 string token = GenerateJwtToken(
                     user.Correo,
                     user.Rol.NombreRol,
-                    user.IdUsuario);
+                    user.IdUsuario, user.UltimoLogout);
 
                 var userPayload = new
                 {
@@ -845,7 +856,7 @@ namespace SmileTrack_MVC.Services
                 string token = GenerateJwtToken(
                     newUser.Correo,
                     role.NombreRol,
-                    newUser.IdUsuario);
+                    newUser.IdUsuario, newUser.UltimoLogout);
 
                 var userPayload = new
                 {
@@ -1416,9 +1427,7 @@ namespace SmileTrack_MVC.Services
                 try
                 {
                     nuevoHash =
-                        BCrypt.Net.BCrypt.HashPassword(
-                            request.NuevaContrasena,
-                            workFactor: 11);
+                        PasswordHasher.HashPassword(user, request.NuevaContrasena);
                 }
                 catch (Exception bcEx)
                 {
@@ -1767,9 +1776,7 @@ namespace SmileTrack_MVC.Services
                 try
                 {
                     isCurrentPasswordValid =
-                        BCrypt.Net.BCrypt.Verify(
-                            request.ContrasenaActual,
-                            user.Contrasena);
+                        VerificarContrasena(user, request.ContrasenaActual);
                 }
                 catch (Exception bcEx)
                 {
@@ -1818,7 +1825,7 @@ namespace SmileTrack_MVC.Services
                 {
                     _logger.LogError(
                         bcEx,
-                        "Error al generar hash BCrypt en cambio de contraseña. IdUsuario={IdUsuario}, IpCliente={IpCliente}",
+                        "Error al generar hash en cambio de contraseña. IdUsuario={IdUsuario}, IpCliente={IpCliente}",
                         user.IdUsuario,
                         ipCliente);
 
@@ -1996,7 +2003,8 @@ namespace SmileTrack_MVC.Services
         private string GenerateJwtToken(
             string correo,
             string rol,
-            int idUsuario = 0)
+            int idUsuario,
+            DateTime? ultimoLogout)
         {
             try
             {
@@ -2056,6 +2064,8 @@ namespace SmileTrack_MVC.Services
                     new(
                         JwtRegisteredClaimNames.Jti,
                         Guid.NewGuid().ToString()),
+
+                    new("LastLogoutUtc", (ultimoLogout ?? DateTime.MinValue).ToString("O")),
 
                     new(
                         JwtRegisteredClaimNames.Iat,

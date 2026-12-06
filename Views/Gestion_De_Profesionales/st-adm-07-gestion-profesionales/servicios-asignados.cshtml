@@ -101,7 +101,7 @@ Dependencias: ProfesionalesServiciosController, componentes compartidos del layo
                     <p id="estadoSeleccionServicio" class="assigned-selection-status" role="status" aria-live="polite" data-i18n="asignados.select_service_hint">Selecciona un servicio para consultar su estado.</p>
                     <div class="assigned-field">
                     <label for="precioPersonalizado" data-i18n="asignados.custom_price">Precio personalizado (COP, opcional)</label>
-                    <input id="precioPersonalizado" name="precioPersonalizado" class="filter-select" type="number" inputmode="decimal" min="0.01" max="999999999" step="0.01" placeholder="Vacío = precio base" data-i18n-ph="asignados.base_price_placeholder" aria-describedby="ayudaPrecio" />
+                    <input id="precioPersonalizado" name="precioPersonalizado" class="filter-select" type="number" inputmode="decimal" min="0" max="999999999" step="0.01" placeholder="Vacío = precio base" data-i18n-ph="asignados.base_price_placeholder" aria-describedby="ayudaPrecio" />
                     <small id="ayudaPrecio" class="form-hint" data-i18n="asignados.price_help">Deja el campo vacío para utilizar el precio base. Si el servicio ya está asignado, se cargará su precio actual.</small>
                     </div>
                     <p id="resumenPrecioAsignacion" class="assigned-selection-status" aria-live="polite" hidden></p>

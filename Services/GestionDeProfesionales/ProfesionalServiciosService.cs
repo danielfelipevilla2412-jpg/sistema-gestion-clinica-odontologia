@@ -17,12 +17,17 @@ public sealed class ProfesionalServiciosService(AppDbContext context)
         if (servicios is null)
             return ProfesionalApiOperationResult.Fail("Debe enviar la lista de servicios.", 422);
 
-        bool profesionalExiste = await _context.Profesionales.AsNoTracking()
-            .AnyAsync(p => p.IdProfesional == id, ct);
-        if (!profesionalExiste)
+        var profesional = await _context.Profesionales.AsNoTracking()
+            .Where(p => p.IdProfesional == id)
+            .Select(p => new { p.Estado })
+            .SingleOrDefaultAsync(ct);
+        if (profesional is null)
             return ProfesionalApiOperationResult.NotFound();
+        if (servicios.Count > 0 && profesional.Estado != "activo")
+            return ProfesionalApiOperationResult.Fail("El profesional debe estar activo para guardar asignaciones.", 422);
 
-        if (servicios.Any(s => s is null || s.IdServicio <= 0 || s.PrecioPersonalizado < 0) ||
+        if (servicios.Any(s => s is null || s.IdServicio <= 0 || (s.PrecioPersonalizado is decimal precio &&
+                (precio < 0 || precio > 999999999m || decimal.Round(precio, 2) != precio))) ||
             servicios.Select(s => s.IdServicio).Distinct().Count() != servicios.Count)
             return ProfesionalApiOperationResult.Fail("La lista de servicios contiene datos inválidos.", 422);
 

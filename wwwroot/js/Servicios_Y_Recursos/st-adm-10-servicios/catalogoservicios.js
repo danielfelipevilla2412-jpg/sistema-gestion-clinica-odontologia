@@ -81,6 +81,8 @@
   let searchQuery = '';
   let filterCategory = '';
   let filterStatus = '';
+  let filterSpecialty = '';
+  const canEdit = Boolean(document.getElementById('serviceForm'));
   let currentPage = 1;
   let editingServiceId = null;
   let drawerFocusTarget = null;
@@ -99,22 +101,12 @@
     }
   };
 
-  const updateSaveButtonState = () => {
-    const button = document.getElementById('serviceSaveButton');
-    const category = document.getElementById('serviceCategory')?.value;
-    const specialty = document.getElementById('serviceSpecialty')?.value;
-    if (!button) return;
-    const compatible = Array.isArray(window.RAZOR_COMPATIBILIDADES) &&
-      window.RAZOR_COMPATIBILIDADES.some(item =>
-        item.categoria === category && Number(item.idEspecialidad) === Number(specialty));
-    button.disabled = !category || !specialty || !compatible;
-  };
-
   const loadSpecialties = () => {
     const select = document.getElementById('serviceSpecialty');
     if (!select) return;
 
     const previousValue = select.value;
+    const existing = servicesStorage.getService(editingServiceId);
     const category = document.getElementById('serviceCategory')?.value;
     const allowedIds = new Set((window.RAZOR_COMPATIBILIDADES || [])
       .filter(item => item.categoria === category)
@@ -125,7 +117,9 @@
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = translate('servicios.select_specialty');
-    placeholder.disabled = true;
+    const keepsUnconfiguredSpecialty = existing && !existing.specialtyId && normalizeCategory(existing.category) === category;
+    placeholder.disabled = !keepsUnconfiguredSpecialty;
+    if (keepsUnconfiguredSpecialty) placeholder.textContent = translate('servicios.specialty_not_configured');
     placeholder.selected = true;
     select.replaceChildren(placeholder);
 
@@ -136,19 +130,27 @@
       select.appendChild(option);
     });
 
-    if (specialties.some(specialty => String(specialty.id) === previousValue)) {
+    const keepsLegacySpecialty = existing?.specialtyId && normalizeCategory(existing.category) === category
+      && !allowedIds.has(Number(existing.specialtyId));
+    if (keepsLegacySpecialty) {
+      const option = document.createElement('option');
+      option.value = String(existing.specialtyId);
+      option.textContent = existing.specialtyName;
+      select.appendChild(option);
+    }
+
+    if (Array.from(select.options).some(option => option.value === previousValue)) {
       select.value = previousValue;
     } else {
       select.value = '';
     }
-    select.disabled = specialties.length === 0;
+    select.disabled = !specialties.length && !keepsLegacySpecialty && !keepsUnconfiguredSpecialty;
     const hint = document.getElementById('serviceSpecialtyHint');
     if (hint) {
-      hint.textContent = translate(specialties.length
-        ? 'servicios.specialty_required_hint'
-        : 'servicios.no_specialties');
+      hint.textContent = translate(keepsLegacySpecialty || keepsUnconfiguredSpecialty
+        ? 'servicios.legacy_specialty_hint'
+        : specialties.length ? 'servicios.specialty_required_hint' : 'servicios.no_specialties');
     }
-    updateSaveButtonState();
   };
 
   const getFilteredServices = () => {
@@ -158,6 +160,7 @@
       const description = String(service.description || '').toLocaleLowerCase();
       if (query && !name.includes(query) && !description.includes(query)) return false;
       if (filterCategory && normalizeCategory(service.category) !== filterCategory) return false;
+      if (filterSpecialty && String(service.specialtyId ?? 'none') !== filterSpecialty) return false;
       if (filterStatus && String(Boolean(service.active)) !== filterStatus) return false;
       return true;
     });
@@ -208,7 +211,7 @@
         <div class="services-empty-state empty-state" role="status">
           <span class="material-symbols-outlined empty-state-icon" aria-hidden="true">medical_services</span>
           <h3>${escapeHtml(translate('servicios.empty_title'))}</h3>
-          <p>${escapeHtml(translate(filtered.length || searchQuery || filterCategory || filterStatus
+          <p>${escapeHtml(translate(filtered.length || searchQuery || filterCategory || filterSpecialty || filterStatus
             ? 'servicios.empty_filtered'
             : 'servicios.no_services'))}</p>
         </div>
@@ -227,11 +230,14 @@
       const toggleLabel = translate(toggleKey, { name });
 
       return `
-        <div class="table-row" role="row" tabindex="0" data-id="${escapeHtml(service.id)}" aria-label="${escapeHtml(translate('servicios.service_aria', { name }))}">
+        <div class="table-row" role="row"${canEdit ? ' tabindex="0"' : ''} data-id="${escapeHtml(service.id)}" aria-label="${escapeHtml(translate('servicios.service_aria', { name }))}">
           <div class="table-col col-nombre" role="cell" data-label="${escapeHtml(translate('servicios.column_name'))}">
             <div class="service-info">
               <span class="material-symbols-outlined service-icon" aria-hidden="true">medical_services</span>
-              <span class="service-name">${escapeHtml(name)}</span>
+              <div>
+                <span class="service-name">${escapeHtml(name)}</span>
+                ${service.description ? `<small class="service-specialty">${escapeHtml(service.description)}</small>` : ''}
+              </div>
             </div>
           </div>
           <div class="table-col col-categoria" role="cell" data-label="${escapeHtml(translate('servicios.category'))}">
@@ -245,7 +251,7 @@
           <div class="table-col col-estado text-center" role="cell" data-label="${escapeHtml(translate('facturacion.status'))}">
             <span class="status-badge ${status.className}" role="status" aria-label="${escapeHtml(translate('servicios.status_aria', { status: status.label }))}">${escapeHtml(status.label)}</span>
           </div>
-          <div class="table-col col-acciones text-right" role="cell" data-label="${escapeHtml(translate('table.actions'))}">
+          ${canEdit ? `<div class="table-col col-acciones text-right" role="cell" data-label="${escapeHtml(translate('table.actions'))}">
             <div class="actions-cell">
               <button type="button" class="action-btn btn-edit" data-action="edit" data-id="${escapeHtml(service.id)}" aria-label="${escapeHtml(editLabel)}" title="${escapeHtml(translate('servicios.edit'))}">
                 <span class="material-symbols-outlined" aria-hidden="true">edit</span><span class="btn-text">${escapeHtml(translate('common.edit'))}</span>
@@ -254,7 +260,7 @@
                 <span class="material-symbols-outlined" aria-hidden="true">${service.active ? 'pause_circle' : 'play_circle'}</span><span class="btn-text">${escapeHtml(translate(service.active ? 'servicios.deactivate' : 'servicios.activate'))}</span>
               </button>
             </div>
-          </div>
+          </div>` : ''}
         </div>
       `;
     }).join('');
@@ -319,7 +325,6 @@
       document.getElementById('serviceCategory').value = normalizeCategory(service.category) || '';
       loadSpecialties();
       document.getElementById('serviceSpecialty').value = service.specialtyId ? String(service.specialtyId) : '';
-      updateSaveButtonState();
       document.getElementById('serviceCost').value = service.cost;
       document.getElementById('serviceDuration').value = service.duration;
       setDrawerStatus(service.active);
@@ -348,10 +353,17 @@
     drawerFocusTarget = null;
   };
 
+  const getSaveError = (result, fallback) => {
+    const errors = Object.values(result?.errors || {}).flat();
+    return result?.message || (errors.length ? errors.join(' ') : translate(fallback));
+  };
+
   const saveService = async (event) => {
     event.preventDefault();
 
     const serviceId = editingServiceId;
+    const saveButton = document.getElementById('serviceSaveButton');
+    if (saveButton.disabled) return;
     const specialtyValue = document.getElementById('serviceSpecialty').value;
     const service = {
       name: document.getElementById('serviceName').value.trim(),
@@ -363,11 +375,14 @@
       duration: Number(document.getElementById('serviceDuration').value)
     };
 
-    if (!service.name || !service.category || !Number.isInteger(service.specialtyId)) {
+    const existing = servicesStorage.getService(serviceId);
+    const keepsUnconfiguredSpecialty = existing && !existing.specialtyId
+      && normalizeCategory(existing.category) === service.category;
+    if (!service.name || !service.category || (!Number.isInteger(service.specialtyId) && !keepsUnconfiguredSpecialty)) {
       showToast(translate('servicios.required_fields_error'), 'warning');
       return;
     }
-    if (!Number.isFinite(service.cost) || service.cost <= 0) {
+    if (!Number.isInteger(service.cost) || service.cost <= 0 || service.cost > 999999999) {
       showToast(translate('servicios.price_error'), 'warning');
       return;
     }
@@ -376,7 +391,8 @@
       return;
     }
 
-    const saveButton = document.getElementById('serviceSaveButton');
+    if (!event.currentTarget.reportValidity()) return;
+
     saveButton.disabled = true;
     try {
       const payload = {
@@ -389,7 +405,6 @@
       };
 
       if (serviceId !== null) {
-        const existing = servicesStorage.getService(serviceId);
         let result;
         try {
           result = await window.apiRequest(`/servicios-y-recursos/api/servicios/${serviceId}`, {
@@ -413,7 +428,7 @@
           });
         }
         if (result?.success !== true) {
-          showToast(result?.message || translate('servicios.update_error'), 'error');
+          showToast(getSaveError(result, 'servicios.update_error'), 'error');
           return;
         }
 
@@ -430,7 +445,7 @@
           body: payload
         });
         if (result?.success !== true || !result.data?.id) {
-          showToast(result?.message || translate('servicios.create_error'), 'error');
+          showToast(getSaveError(result, 'servicios.create_error'), 'error');
           return;
         }
 
@@ -451,7 +466,7 @@
       console.error('Error guardando el servicio.', error);
       showToast(translate(serviceId === null ? 'servicios.create_error' : 'servicios.update_error'), 'error');
     } finally {
-      updateSaveButtonState();
+      saveButton.disabled = false;
     }
   };
 
@@ -513,6 +528,19 @@
   };
 
   const initFilters = () => {
+    const specialtyFilter = document.getElementById('filterSpecialty');
+    for (const specialty of window.RAZOR_ESPECIALIDADES || []) {
+      const option = document.createElement('option');
+      option.value = String(specialty.id);
+      option.textContent = specialty.nombre;
+      specialtyFilter.appendChild(option);
+    }
+    specialtyFilter.addEventListener('change', event => {
+      filterSpecialty = event.target.value;
+      currentPage = 1;
+      renderServices();
+    });
+
     document.getElementById('searchServices')?.addEventListener('input', debounce(event => {
       searchQuery = event.target.value;
       currentPage = 1;
@@ -575,7 +603,6 @@
     document.getElementById('btnNewService')?.addEventListener('click', () => openDrawer());
     document.getElementById('serviceForm')?.addEventListener('submit', saveService);
     document.getElementById('serviceCategory')?.addEventListener('change', loadSpecialties);
-    document.getElementById('serviceSpecialty')?.addEventListener('change', updateSaveButtonState);
     drawer?.addEventListener('click', event => {
       if (event.target === drawer) closeDrawer();
     });
@@ -614,7 +641,7 @@
     loadSpecialties();
     initFilters();
     initPagination();
-    initTableActions();
+    if (canEdit) initTableActions();
     initDrawer();
     updateStats();
     renderServices();

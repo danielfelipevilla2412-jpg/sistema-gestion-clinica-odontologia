@@ -1,4 +1,7 @@
+
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using SmileTrack_MVC.Models.ViewModels;
 using SmileTrack_MVC.Services;
 
@@ -14,6 +17,8 @@ public class MobileAuthController : ControllerBase
     {
         _authService = authService;
     }
+
+    // INICIAR SESIÓN
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(
@@ -48,6 +53,35 @@ public class MobileAuthController : ControllerBase
             message = result.Message,
             token = result.Token,
             user = result.User
+        });
+    }
+
+    // REGISTRAR NUEVO PACIENTE
+
+    [HttpPost("register")]
+    [AllowAnonymous]
+    [EnableRateLimiting("RegisterByIp")]
+    public async Task<IActionResult> Register(
+        [FromBody] RegisterRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _authService.RegisterAsync(
+            request,
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = result.Message
+            });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            message = result.Message
         });
     }
 }

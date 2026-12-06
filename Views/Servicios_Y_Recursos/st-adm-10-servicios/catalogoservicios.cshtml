@@ -1,6 +1,7 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
   Layout = "_Layout";
+  var puedeEditar = User.IsInRole("Administrador");
   ViewData["Title"] = "Catálogo de Servicios";
   ViewData["Description"] = "Configura y gestiona el catálogo de servicios odontológicos en SmileTrack.";
   ViewData["UseGestionModulesDesignSystem"] = true;
@@ -10,17 +11,23 @@
   <link rel="stylesheet" href="~/css/Servicios_Y_Recursos/st-adm-10-servicios/catalogoservicios.css" asp-append-version="true" />
 }
 
-<main class="main services-page" id="main-content">
+<main class="main services-page @(puedeEditar ? "" : "services-read-only")" id="main-content">
   <header class="page-header">
+    @if (puedeEditar)
+    {
     <nav class="breadcrumb" aria-label="Ruta de navegación" data-i18n-aria-label="layout_breadcrumb_aria">
       <a href="/gestion-de-citas/st-adm-01-dashboard" data-i18n="common_bc_administracion">Administración</a>
       <span class="bc-sep" aria-hidden="true">›</span>
       <span aria-current="page" data-i18n="servicios.catalog_title">Catálogo de servicios</span>
     </nav>
+    }
     <div class="page-header-content">
       <div class="page-header-title">
         <h1 class="page-title" data-i18n="servicios.catalog_title">Catálogo de servicios</h1>
-        <p class="page-subtitle" data-i18n="servicios.catalog_subtitle">Administra precios, categorías y disponibilidad.</p>
+        @if (puedeEditar)
+        {
+          <p class="page-subtitle" data-i18n="servicios.catalog_subtitle">Administra precios, categorías y disponibilidad.</p>
+        }
       </div>
     </div>
   </header>
@@ -69,6 +76,12 @@
         </select>
       </label>
       <label class="filter-field">
+        <span class="visually-hidden" data-i18n="servicios.filter_specialty">Filtrar por especialidad</span>
+        <select id="filterSpecialty" class="filter-select" data-i18n-aria-label="servicios.filter_specialty" aria-label="Filtrar por especialidad">
+          <option value="" data-i18n="servicios.all_specialties">Todas las especialidades</option>
+        </select>
+      </label>
+      <label class="filter-field">
         <span class="visually-hidden" data-i18n="servicios.filter_status">Filtrar por estado</span>
         <select id="filterStatus" class="filter-select" aria-label="Filtrar por estado" data-i18n-aria-label="servicios.filter_status">
           <option value="" data-i18n="servicios.all_statuses">Todos los estados</option>
@@ -76,11 +89,14 @@
           <option value="false" data-i18n="status.inactive">Inactivo</option>
         </select>
       </label>
+      @if (puedeEditar)
+      {
       <button type="button" class="btn-primary" id="btnNewService" aria-label="Crear nuevo servicio"
               data-i18n-aria-label="servicios.new">
         <span class="material-symbols-outlined" aria-hidden="true">add</span>
         <span data-i18n="servicios.new">Nuevo servicio</span>
       </button>
+      }
     </div>
   </section>
 
@@ -94,7 +110,10 @@
           <div class="table-col col-duracion" role="columnheader" data-i18n="servicios.duration">Duración</div>
           <div class="table-col col-costo" role="columnheader" data-i18n="servicios.price">Precio base</div>
           <div class="table-col col-estado text-center" role="columnheader" data-i18n="facturacion.status">Estado</div>
-          <div class="table-col col-acciones text-right" role="columnheader" data-i18n="table.actions">Acciones</div>
+          @if (puedeEditar)
+          {
+            <div class="table-col col-acciones text-right" role="columnheader" data-i18n="table.actions">Acciones</div>
+          }
         </div>
         <div id="servicesBody" class="table-body" role="rowgroup" aria-live="polite" aria-busy="false"></div>
       </div>
@@ -112,6 +131,8 @@
   </div>
 </main>
 
+@if (puedeEditar)
+{
 <div class="drawer-overlay" id="drawerOverlay" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"
      aria-hidden="true" inert>
   <section class="drawer-panel" id="drawerPanel">
@@ -121,7 +142,7 @@
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
     </header>
-    <form id="serviceForm" class="drawer-form">
+    <form id="serviceForm" class="drawer-form" novalidate>
       @Html.AntiForgeryToken()
       <div class="form-group">
         <label for="serviceName" class="form-label" data-i18n="servicios.name">Nombre del servicio</label>
@@ -149,7 +170,7 @@
       </div>
       <div class="form-group">
         <label for="serviceSpecialty" class="form-label" data-i18n="servicios.specialty">Especialidad clínica</label>
-        <select id="serviceSpecialty" class="form-select" required>
+        <select id="serviceSpecialty" class="form-select" aria-describedby="serviceSpecialtyHint">
           <option value="" selected disabled data-i18n="servicios.select_specialty">Selecciona una especialidad</option>
         </select>
         <small class="form-hint" id="serviceSpecialtyHint" data-i18n="servicios.specialty_required_hint">
@@ -206,6 +227,7 @@
     </footer>
   </form>
 </dialog>
+}
 
 @section Scripts {
   <script>

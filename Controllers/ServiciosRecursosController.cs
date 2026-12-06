@@ -21,8 +21,9 @@ public class ServiciosRecursosController : Controller
     }
 
     [HttpGet]
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador,Recepcionista,Profesional")]
     [Route("servicios-y-recursos/st-adm-10-servicios")]
+    [Route("servicios-y-recursos/catalogo")]
     public async Task<IActionResult> Stadm10Servicios(CancellationToken ct)
     {
         // Consultar servicios incluyendo su especialidad.
@@ -37,9 +38,7 @@ public class ServiciosRecursosController : Controller
         {
             id = s.IdServicio,
             name = s.Nombre,
-            description = string.IsNullOrWhiteSpace(s.Descripcion)
-                ? "Sin descripción registrada."
-                : s.Descripcion,
+            description = s.Descripcion,
             category = s.Categoria,
             duration = s.DuracionMinutos,
             cost = s.Precio,
@@ -256,6 +255,7 @@ public class ServiciosRecursosController : Controller
     public async Task<IActionResult> ApiCrearServicio([FromBody] ServicioRequest request, CancellationToken ct = default)
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        if (request is null) return BadRequest();
 
         var nombre = request.Nombre.Trim();
         var descripcion = string.IsNullOrWhiteSpace(request.Descripcion) ? null : request.Descripcion.Trim();
@@ -264,6 +264,9 @@ public class ServiciosRecursosController : Controller
 
         try
         {
+            if (request.IdEspecialidad is null)
+                return BadRequest(new { success = false, message = "Seleccione una especialidad clínica." });
+
             if (!await _context.Especialidades.AsNoTracking()
                     .AnyAsync(e => e.IdEspecialidad == request.IdEspecialidad, ct))
                 return BadRequest(new { success = false, message = "La especialidad seleccionada no existe." });
@@ -329,6 +332,7 @@ public class ServiciosRecursosController : Controller
     public async Task<IActionResult> ApiActualizarServicio(int id, [FromBody] ServicioRequest request, CancellationToken ct = default)
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        if (request is null) return BadRequest();
 
         var nombre = request.Nombre.Trim();
         if (request.Precio <= 0)
@@ -340,12 +344,19 @@ public class ServiciosRecursosController : Controller
             if (servicio is null)
                 return NotFound(new { success = false, message = "El servicio no existe." });
 
-            if (!await _context.Especialidades.AsNoTracking()
-                    .AnyAsync(e => e.IdEspecialidad == request.IdEspecialidad, ct))
-                return BadRequest(new { success = false, message = "La especialidad seleccionada no existe." });
+            var cambiaEspecialidad = servicio.IdEspecialidad != request.IdEspecialidad;
+            if (cambiaEspecialidad || servicio.Categoria != request.Category)
+            {
+                if (request.IdEspecialidad is null)
+                    return BadRequest(new { success = false, message = "Seleccione una especialidad clínica." });
 
-            if (!await CategoriaCompatibleAsync(request.Category, request.IdEspecialidad!.Value, ct))
-                return BadRequest(new { success = false, message = "La especialidad no está habilitada para la categoría seleccionada." });
+                if (!await _context.Especialidades.AsNoTracking()
+                        .AnyAsync(e => e.IdEspecialidad == request.IdEspecialidad, ct))
+                    return BadRequest(new { success = false, message = "La especialidad seleccionada no existe." });
+
+                if (!await CategoriaCompatibleAsync(request.Category, request.IdEspecialidad!.Value, ct))
+                    return BadRequest(new { success = false, message = "La especialidad no está habilitada para la categoría seleccionada." });
+            }
 
             if (await _context.Servicios.AsNoTracking()
                     .AnyAsync(s => s.IdServicio != id && s.Nombre == nombre, ct))
@@ -353,9 +364,9 @@ public class ServiciosRecursosController : Controller
 
             // Solo se revisan las asignaciones activas; un profesional puede tener varias especialidades.
             var incompatibles = await _context.ProfesionalServicios
-                .Where(ps => ps.IdServicio == id && ps.Activo &&
+                .Where(ps => cambiaEspecialidad && ps.IdServicio == id && ps.Activo &&
                     !_context.ProfesionalEspecialidades.Any(pe =>
-                        pe.IdProfesional == ps.IdProfesional && pe.IdEspecialidad == request.IdEspecialidad.Value))
+                        pe.IdProfesional == ps.IdProfesional && pe.IdEspecialidad == request.IdEspecialidad))
                 .ToListAsync(ct);
 
             if (incompatibles.Count > 0 && !request.ConfirmarDesactivacion)
