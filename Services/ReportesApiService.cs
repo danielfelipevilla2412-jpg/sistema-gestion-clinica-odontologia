@@ -24,7 +24,8 @@ public sealed class ReportesApiService(AppDbContext context, ILogger<ReportesApi
         var facturasDelPeriodo = _context.Facturas
             .AsNoTracking()
             .Where(f => f.FechaFactura >= start && f.FechaFactura < endExclusive && f.Estado != "anulada");
-        decimal pagados = await facturasDelPeriodo.SumAsync(f => (decimal?)f.MontoPagado, ct) ?? 0m;
+        decimal pagados = await facturasDelPeriodo
+            .SumAsync(f => (decimal?)(f.MontoPagado > 0 ? f.MontoPagado : f.Estado == "pagada" ? f.Total : 0m), ct) ?? 0m;
         decimal pendientes = await facturasDelPeriodo
             .Where(f => (f.Estado == "pendiente" || f.Estado == "parcial") && f.Total > f.MontoPagado)
             .SumAsync(f => (decimal?)(f.Total - f.MontoPagado), ct) ?? 0m;
