@@ -66,7 +66,8 @@
                 const rawStatus = option.dataset.estado || '';
                 const statusKey = statusKeys[rawStatus.trim().toLowerCase()];
                 const status = statusKey ? translate(statusKey) : rawStatus;
-                option.textContent = `${option.dataset.nombres} ${option.dataset.apellidos} (${status})`;
+                const specialties = option.dataset.especialidades || translate('asignados.no_registered_specialty');
+                option.textContent = `${option.dataset.nombres} ${option.dataset.apellidos} (${status}) · ${specialties}`;
             });
         };
 
@@ -81,6 +82,13 @@
                 option.textContent = `${option.dataset.nombre} — ${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 }).format(Number(option.dataset.precioBase))} COP · ${translate(stateKey)}`;
             });
         };
+
+        const consultaProfesional = profesionalSelector?.form;
+        if (consultaProfesional) {
+            profesionalSelector.addEventListener('change', () => consultaProfesional.requestSubmit());
+            const botonConsultar = consultaProfesional.querySelector('button[type="submit"]');
+            if (botonConsultar) botonConsultar.hidden = true;
+        }
 
         selector?.addEventListener('change', actualizarFormulario);
         precio?.addEventListener('input', actualizarResumenPrecio);

@@ -12,6 +12,7 @@ Dependencias: ProfesionalesServiciosController, componentes compartidos del layo
     ViewData["Title"] = "Servicios asignados a profesionales";
     ViewData["UseGestionModulesDesignSystem"] = true;
     var profesionales = ViewData["ProfesionalesLista"] as List<Profesional> ?? new();
+    var especialidadesPorProfesional = ViewData["EspecialidadesPorProfesional"] as Dictionary<int, string> ?? new();
     var profesional = ViewData["ProfesionalSeleccionado"] as Profesional;
     var servicios = ViewData["ServiciosLista"] as List<Servicio> ?? new();
     var especialidades = ViewData["EspecialidadesProfesional"] as List<int> ?? new();
@@ -51,11 +52,13 @@ Dependencias: ProfesionalesServiciosController, componentes compartidos del layo
             <select id="profesionalId" name="profesionalId" class="filter-select" required>
                 <option value="" disabled selected data-i18n="asignados.choose_professional">Selecciona un profesional</option>
                 @foreach (var p in profesionales) {
+                    var especialidadesOpcion = especialidadesPorProfesional.GetValueOrDefault(p.IdProfesional);
                     <option value="@p.IdProfesional"
                             selected="@(profesional?.IdProfesional == p.IdProfesional)"
                             data-nombres="@p.Nombres"
                             data-apellidos="@p.Apellidos"
-                            data-estado="@p.Estado">@p.Nombres @p.Apellidos (@p.Estado)</option>
+                            data-especialidades="@especialidadesOpcion"
+                            data-estado="@p.Estado">@p.Nombres @p.Apellidos (@p.Estado) · @(especialidadesOpcion ?? "Sin especialidad registrada")</option>
                 }
             </select>
             </div>

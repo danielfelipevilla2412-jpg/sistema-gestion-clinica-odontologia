@@ -22,16 +22,22 @@ public partial class GestionProfesionalesController
             : profesionales.FirstOrDefault(p => p.Estado == "activo");
         var servicios = await _context.Servicios.AsNoTracking()
             .Include(s => s.Especialidad).OrderBy(s => s.Nombre).ToListAsync(ct);
-        var especialidades = seleccionado is null ? new List<int>() : await _context.ProfesionalEspecialidades
-            .AsNoTracking().Where(pe => pe.IdProfesional == seleccionado.IdProfesional)
-            .Select(pe => pe.IdEspecialidad).ToListAsync(ct);
-        var nombresEspecialidades = especialidades.Count == 0
+        var especialidadesRegistradas = await (
+            from relacion in _context.ProfesionalEspecialidades.AsNoTracking()
+            join especialidad in _context.Especialidades.AsNoTracking()
+                on relacion.IdEspecialidad equals especialidad.IdEspecialidad
+            orderby especialidad.Nombre
+            select new { relacion.IdProfesional, relacion.IdEspecialidad, especialidad.Nombre }
+        ).ToListAsync(ct);
+        var porProfesional = especialidadesRegistradas.ToLookup(e => e.IdProfesional);
+        var especialidadesSeleccionadas = seleccionado is null
+            ? Enumerable.Empty<int>()
+            : porProfesional[seleccionado.IdProfesional].Select(e => e.IdEspecialidad);
+        var nombresEspecialidades = seleccionado is null
             ? new List<string>()
-            : await _context.Especialidades.AsNoTracking()
-                .Where(e => especialidades.Contains(e.IdEspecialidad))
-                .OrderBy(e => e.Nombre)
-                .Select(e => e.Nombre)
-                .ToListAsync(ct);
+            : porProfesional[seleccionado.IdProfesional].Select(e => e.Nombre).ToList();
+        ViewData["EspecialidadesPorProfesional"] = porProfesional.ToDictionary(
+            grupo => grupo.Key, grupo => string.Join(", ", grupo.Select(e => e.Nombre)));
         var asignaciones = seleccionado is null ? new List<ProfesionalServicio>() : await _context.ProfesionalServicios
             .AsNoTracking().Include(ps => ps.Servicio)
             .Where(ps => ps.IdProfesional == seleccionado.IdProfesional)
@@ -39,7 +45,7 @@ public partial class GestionProfesionalesController
         ViewData["ProfesionalesLista"] = profesionales;
         ViewData["ProfesionalSeleccionado"] = seleccionado;
         ViewData["ServiciosLista"] = servicios;
-        ViewData["EspecialidadesProfesional"] = especialidades;
+        ViewData["EspecialidadesProfesional"] = especialidadesSeleccionadas.ToList();
         ViewData["NombresEspecialidadesProfesional"] = nombresEspecialidades;
         ViewData["AsignacionesLista"] = asignaciones;
         return View("~/Views/Gestion_De_Profesionales/st-adm-07-gestion-profesionales/servicios-asignados.cshtml");

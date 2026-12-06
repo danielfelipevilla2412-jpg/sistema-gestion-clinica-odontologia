@@ -116,6 +116,30 @@
     color: #4b5563; /* Gray 600 */
 }
 
+[data-st-theme="dark"] .toast-container .toast {
+    background-color: var(--st-panel);
+    outline: 1px solid var(--st-border);
+}
+
+[data-st-theme="dark"] .toast-container .toast-title {
+    color: var(--st-text);
+}
+
+[data-st-theme="dark"] .toast-container .toast-message,
+[data-st-theme="dark"] .toast-container .toast-close {
+    color: var(--st-muted);
+}
+
+[data-st-theme="dark"] .toast-container .toast-close:hover,
+[data-st-theme="dark"] .toast-container .toast-close:focus-visible {
+    color: var(--st-text);
+}
+
+[data-st-theme="dark"] .toast-container .toast-close:focus-visible {
+    outline: 2px solid var(--st-link);
+    outline-offset: 3px;
+}
+
 @media (max-width: 640px) {
     .toast-container {
         bottom: 16px;

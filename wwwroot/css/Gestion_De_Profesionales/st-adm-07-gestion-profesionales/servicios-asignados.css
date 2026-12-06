@@ -44,6 +44,14 @@
   gap: var(--space-3);
 }
 
+.assigned-services-page .assigned-professional-form:has(> button[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.assigned-services-page .assigned-professional-form > button[hidden] {
+  display: none;
+}
+
 .assigned-services-page .assigned-service-form {
   display: grid;
   gap: var(--space-3);
@@ -101,6 +109,24 @@
   background: var(--primary-light);
   color: var(--text);
   font-weight: 600;
+}
+
+[data-st-theme="dark"] .assigned-services-page .assigned-selection-status {
+  background: var(--st-raised);
+  color: var(--st-text);
+  box-shadow: inset 0 0 0 1px var(--st-border);
+}
+
+[data-st-theme="dark"] .assigned-services-page .assigned-feedback-error {
+  color: #fda4af;
+}
+
+[data-st-theme="dark"] .assigned-services-page .assigned-feedback-success {
+  color: #86efac;
+}
+
+[data-st-theme="dark"] .assigned-services-page .assigned-table td:nth-child(4) {
+  color: var(--st-link);
 }
 
 .assigned-services-page .assigned-table-wrap {
