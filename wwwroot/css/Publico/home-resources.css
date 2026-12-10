@@ -209,11 +209,6 @@
   text-align: right;
 }
 
-.home-resource-card .home-resource-note {
-  margin-top: 14px !important;
-  font-size: 11px !important;
-}
-
 .home-install-details {
   width: 100%;
   margin: 15px 0;
@@ -297,26 +292,46 @@
   }
 }
 
-[data-st-theme="dark"] .home-demo-role-card,
-[data-st-theme="dark"] .home-resource-card {
-  border-color: var(--st-border);
-  background: var(--st-panel);
-}
+@media screen {
+  [data-st-theme="dark"] .home-demo-section {
+    background: radial-gradient(ellipse at 2% 2%, var(--st-raised), transparent 55%), var(--st-bg);
+  }
 
-[data-st-theme="dark"] .home-demo-role-card :is(h3, p),
-[data-st-theme="dark"] .home-resource-card :is(h3, p, dt, dd),
-[data-st-theme="dark"] .home-install-details {
-  color: var(--st-text);
-}
+  [data-st-theme="dark"] :is(.home-demo-role-card, .home-resource-card, .home-demo-cta) {
+    border-color: var(--st-border);
+    background: var(--st-panel);
+  }
 
-[data-st-theme="dark"] .home-resource-disabled {
-  border-color: var(--st-border);
-  background: var(--st-raised);
-  color: var(--st-muted);
-}
+  [data-st-theme="dark"] .home-demo-cta {
+    border: 1px solid var(--st-border);
+    color: var(--st-text);
+  }
 
-[data-st-theme="dark"] .home-resource-status-available {
-  border-color: #287844;
-  background: #143522;
-  color: #b6f2c5;
+  [data-st-theme="dark"] .home-resource-status {
+    border-color: #8b6735;
+    background: #392a18;
+    color: #ffe2ad;
+  }
+
+  [data-st-theme="dark"] .home-resource-status-available {
+    border-color: #287844;
+    background: #143522;
+    color: #b6f2c5;
+  }
+
+  [data-st-theme="dark"] .home-resource-link {
+    border-color: #638dce;
+    background: #1c51ab;
+    color: #fff;
+  }
+
+  [data-st-theme="dark"] .home-resource-link:hover {
+    background: #174383;
+  }
+
+  [data-st-theme="dark"] .home-resource-disabled {
+    border-color: var(--st-border);
+    background: var(--st-raised);
+    color: var(--st-muted);
+  }
 }

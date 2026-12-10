@@ -1,11 +1,15 @@
 @model SmileTrack_MVC.Models.ViewModels.PublicHomeViewModel
 @using System.Globalization
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostingEnvironment
 @addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 @addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.ScriptTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     ViewData["Title"] = "SmileTrack | Plataforma odontológica";
     ViewData["Description"] = "Consulta los servicios odontológicos activos y gestiona tus citas desde SmileTrack.";
     ViewData["HideHeaderSpacer"] = true;
+    const string androidPackagePath = "descargas/app/smiletrack.apk";
+    var androidPackage = HostingEnvironment.WebRootFileProvider.GetFileInfo(androidPackagePath);
+    var hasAndroidPackage = androidPackage.Exists && androidPackage.Length > 0;
 }
 
 @section Styles {
@@ -224,33 +228,40 @@
             <div class="home-resource-grid">
                 <article class="home-resource-card">
                     <div class="home-resource-icon"><span class="material-symbols-outlined" aria-hidden="true">phone_android</span></div>
-                    <p class="home-resource-status" data-i18n="home.resource_pending">Disponibilidad pendiente</p>
+                    @if (hasAndroidPackage)
+                    {
+                        <p class="home-resource-status home-resource-status-available" data-i18n="home.resource_available">Disponible</p>
+                    }
+                    else
+                    {
+                        <p class="home-resource-status" data-i18n="home.resource_pending">Disponibilidad pendiente</p>
+                    }
                     <h3 data-i18n="home.mobile_title">SmileTrack Mobile</h3>
-                    <p data-i18n="home.mobile_description">
-                        Aplicación Android de demostración. El repositorio incluye API móvil, pero no contiene el proyecto cliente ni un APK para verificar.
-                    </p>
-                    <dl class="home-resource-meta">
-                        <div><dt data-i18n="home.resource_version">Versión</dt><dd data-i18n="home.resource_pending_value">Pendiente</dd></div>
-                        <div><dt data-i18n="home.resource_size">Tamaño</dt><dd data-i18n="home.resource_pending_value">Pendiente</dd></div>
-                        <div><dt data-i18n="home.android_minimum">Android mínimo</dt><dd data-i18n="home.resource_pending_value">Pendiente</dd></div>
-                    </dl>
-                    <p class="home-resource-note" data-i18n="home.mobile_api_note">
-                        Los endpoints disponibles cubren autenticación, solicitudes y consulta de citas, perfil e historia clínica; no permiten confirmar la experiencia de una app Android.
-                    </p>
-                    <details class="home-install-details">
-                        <summary data-i18n="home.install_instructions">Instrucciones de instalación (cuando se publique)</summary>
-                        <ol>
-                            <li data-i18n="home.install_step_1">Descargar el APK oficial.</li>
-                            <li data-i18n="home.install_step_2">Abrir el archivo desde Android.</li>
-                            <li data-i18n="home.install_step_3">Si se solicita, autorizar temporalmente la instalación desde esa fuente.</li>
-                            <li data-i18n="home.install_step_4">Instalar y abrir SmileTrack Mobile.</li>
-                            <li data-i18n="home.install_step_5">Revocar después ese permiso desde los ajustes de Android.</li>
-                            <li data-i18n="home.install_step_6">No es necesario desactivar Google Play Protect.</li>
-                        </ol>
-                    </details>
-                    <button class="home-resource-disabled" type="button" disabled data-i18n="home.apk_pending">
-                        APK no disponible
-                    </button>
+                    <p data-i18n="home.mobile_description">Aplicación Android de SmileTrack para consultar y solicitar citas y acceder a tu perfil.</p>
+                    @if (hasAndroidPackage)
+                    {
+                        <dl class="home-resource-meta">
+                            <div><dt data-i18n="home.resource_version">Versión</dt><dd>1.0.0</dd></div>
+                            <div><dt data-i18n="home.resource_size">Tamaño</dt><dd>@((androidPackage.Length / 1048576d).ToString("0.0", CultureInfo.InvariantCulture)) MiB</dd></div>
+                            <div><dt data-i18n="home.android_minimum">Android mínimo</dt><dd>5.0</dd></div>
+                        </dl>
+                        <details class="home-install-details">
+                            <summary data-i18n="home.install_instructions">Instrucciones de instalación</summary>
+                            <ol>
+                                <li data-i18n="home.install_step_1">Descargar el APK oficial.</li>
+                                <li data-i18n="home.install_step_2">Abrir el archivo desde Android.</li>
+                                <li data-i18n="home.install_step_3">Si se solicita, autorizar temporalmente la instalación desde esa fuente.</li>
+                                <li data-i18n="home.install_step_4">Instalar y abrir SmileTrack Mobile.</li>
+                                <li data-i18n="home.install_step_5">Revocar después ese permiso desde los ajustes de Android.</li>
+                                <li data-i18n="home.install_step_6">No es necesario desactivar Google Play Protect.</li>
+                            </ol>
+                        </details>
+                        <a class="home-resource-link" href="@Url.Content("~/" + androidPackagePath)" download="smiletrack.apk" data-i18n="home.apk_download">Descargar APK para Android</a>
+                    }
+                    else
+                    {
+                        <button class="home-resource-disabled" type="button" disabled data-i18n="home.apk_pending">APK no disponible</button>
+                    }
                 </article>
 
                 <article class="home-resource-card">
